@@ -24,6 +24,7 @@
   <a href="internal/mcpserver/mcp.go"><img src="https://img.shields.io/badge/MCP-14%20Built--in%20Tools-1f2937" alt="MCP 14 Built-in Tools"/></a>
   <a href="specs/"><img src="https://img.shields.io/badge/A--Lang%20%CE%A9-Z3%20%2B%20Farkas%20Certs-118d4f" alt="A-Lang Omega Z3 + Farkas"/></a>
   <a href="specs/modules/"><img src="https://img.shields.io/badge/Dimensions-4%20Enterprise%20Modules-4338ca" alt="4 Enterprise Modules"/></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-3b4248" alt="License: MIT / Apache-2.0"/></a>
 </p>
 
 </div>
@@ -84,7 +85,7 @@ Read the full 20-probe breakdown, latency percentiles, and honest methodology in
 
 ```powershell
 $z3Bin = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\Microsoft.Z3_Microsoft.Winget.Source_8wekyb3d8bbwe\z3-5.1.0-x64-win\bin"
-$env:PATH = "$z3Bin;C:\Program Files\Go\bin;C:\Users\JL.Lai\.local\bin;$env:PATH"
+$env:PATH = "$z3Bin;C:\Program Files\Go\bin;$env:USERPROFILE\.local\bin;$env:PATH"
 alang check specs/ --z3 --strict
 go vet ./...
 go test -count=1 -v ./...
@@ -228,3 +229,11 @@ phycord/
 - **A/B Benchmark**: [`docs/benchmarks/AB_BENCHMARK_REPORT.md`](docs/benchmarks/AB_BENCHMARK_REPORT.md) · [`ab_telemetry.json`](docs/benchmarks/ab_telemetry.json) · [`bench/ab/ab_benchmark_test.go`](bench/ab/ab_benchmark_test.go)
 - **Specs & Skill**: [`skills/phycord/SKILL.md`](skills/phycord/SKILL.md) · [`specs/core/coordinate_omega.alang`](specs/core/coordinate_omega.alang)
 - **Languages**: [English](README.md) · [繁體中文](docs/translations/README.zh-TW.md)
+
+---
+
+## License
+
+Dual-licensed under your choice of [MIT License](LICENSE-MIT) or [Apache License, Version 2.0](LICENSE-APACHE). See [NOTICE](NOTICE) for copyright notices.
+
+For vulnerability disclosures and contribution guidelines, see [SECURITY.md](SECURITY.md) and [CONTRIBUTING.md](CONTRIBUTING.md).

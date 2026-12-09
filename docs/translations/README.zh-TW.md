@@ -24,6 +24,7 @@
   <a href="../../internal/mcpserver/mcp.go"><img src="https://img.shields.io/badge/MCP-14%20Built--in%20Tools-1f2937" alt="MCP 14 Built-in Tools"/></a>
   <a href="../../specs/"><img src="https://img.shields.io/badge/A--Lang%20%CE%A9-Z3%20%2B%20Farkas%20Certs-118d4f" alt="A-Lang Omega Z3 + Farkas"/></a>
   <a href="../../specs/modules/"><img src="https://img.shields.io/badge/Dimensions-4%20Enterprise%20Modules-4338ca" alt="4 Enterprise Modules"/></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/badge/%E6%8E%88%E6%AC%8A-MIT%20%2F%20Apache--2.0-3b4248" alt="授權：MIT / Apache-2.0"/></a>
 </p>
 
 </div>
@@ -84,7 +85,7 @@ AI Agent 很擅長讀程式碼與快速探索專案，但只要歷經 **跨視�
 
 ```powershell
 $z3Bin = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\Microsoft.Z3_Microsoft.Winget.Source_8wekyb3d8bbwe\z3-5.1.0-x64-win\bin"
-$env:PATH = "$z3Bin;C:\Program Files\Go\bin;C:\Users\JL.Lai\.local\bin;$env:PATH"
+$env:PATH = "$z3Bin;C:\Program Files\Go\bin;$env:USERPROFILE\.local\bin;$env:PATH"
 alang check specs/ --z3 --strict
 go vet ./...
 go test -count=1 -v ./...
@@ -228,3 +229,11 @@ phycord/
 - **A/B 實測報告**：[`docs/benchmarks/AB_BENCHMARK_REPORT.zh-TW.md`](../benchmarks/AB_BENCHMARK_REPORT.zh-TW.md) · [`ab_telemetry.json`](../benchmarks/ab_telemetry.json) · [`bench/ab/ab_benchmark_test.go`](../../bench/ab/ab_benchmark_test.go)
 - **規格與技能**：[`skills/phycord/SKILL.md`](../../skills/phycord/SKILL.md) · [`specs/core/coordinate_omega.alang`](../../specs/core/coordinate_omega.alang)
 - **語言切換**：[English](../../README.md) · [繁體中文](README.zh-TW.md)
+
+---
+
+## 授權
+
+採用 [MIT License](../../LICENSE-MIT) 與 [Apache License, Version 2.0](../../LICENSE-APACHE) 雙授權（可自由二擇一），版權聲明詳見 [NOTICE](../../NOTICE)。
+
+安全漏洞回報與貢獻規範請見 [SECURITY.md](../../SECURITY.md) 與 [CONTRIBUTING.md](../../CONTRIBUTING.md)。
