@@ -1,0 +1,708 @@
+package mcpserver
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"strconv"
+	"strings"
+	"sync"
+)
+
+const (
+	MCPProtocolVersion = "2024-11-05"
+	maxFrameBytes      = 16 * 1024 * 1024
+)
+
+// Service defines the domain operations exposed over both stdio MCP and HTTP.
+// Phase 2 injects the real Engine-backed implementation.
+type Service interface {
+	ListModules(ctx context.Context) (any, error)
+	InitRun(ctx context.Context, req InitRunRequest) (any, error)
+	Focus(ctx context.Context, req FocusRequest) (any, error)
+	Sense(ctx context.Context, req SenseRequest) (any, error)
+	Pending(ctx context.Context, req PendingRequest) (any, error)
+	Gate(ctx context.Context, req GateRequest) (any, error)
+	Mark(ctx context.Context, req MarkRequest) (any, error)
+	ProposeNote(ctx context.Context, req NoteRequest) (any, error)
+	Verify(ctx context.Context, req VerifyRequest) (any, error)
+	Resolve(ctx context.Context, req ResolveRequest) (any, error)
+	VowKeygen(ctx context.Context, req VowKeygenRequest) (any, error)
+	VowSign(ctx context.Context, req VowSignRequest) (any, error)
+	VowRevoke(ctx context.Context, req VowRevokeRequest) (any, error)
+	CASStatus(ctx context.Context, req CASStatusRequest) (any, error)
+}
+
+type InitRunRequest struct {
+	Module   string `json:"module"`
+	RunID    string `json:"run_id,omitempty"`
+	TenantID string `json:"tenant_id,omitempty"`
+}
+
+type FocusRequest struct {
+	Module string `json:"module"`
+	RunID  string `json:"run_id,omitempty"`
+}
+
+type SenseRequest struct {
+	Module  string `json:"module"`
+	MaxHops int    `json:"max_hops,omitempty"`
+}
+
+type PendingRequest struct {
+	Module string `json:"module"`
+}
+
+type GateRequest struct {
+	RunID            string         `json:"run_id"`
+	Action           string         `json:"action"`
+	IdempotencyKey   string         `json:"idempotency_key,omitempty"`
+	TenantID         string         `json:"tenant_id,omitempty"`
+	CapabilityTokens []string       `json:"capability_tokens,omitempty"`
+	RequireSignedVow bool           `json:"require_signed_vow,omitempty"`
+	Targets          []string       `json:"targets,omitempty"`
+	Params           map[string]any `json:"params,omitempty"`
+}
+
+// UnmarshalJSON decodes GateRequest while merging any extra top-level fields into Params.
+func (g *GateRequest) UnmarshalJSON(data []byte) error {
+	type alias GateRequest
+	var a alias
+	if err := json.Unmarshal(data, &a); err != nil {
+		return err
+	}
+	var raw map[string]any
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	known := map[string]bool{
+		"run_id": true, "action": true, "idempotency_key": true,
+		"tenant_id": true, "capability_tokens": true, "require_signed_vow": true,
+		"targets": true, "params": true,
+	}
+	merged := make(map[string]any)
+	for k, v := range raw {
+		if !known[k] {
+			merged[k] = v
+		}
+	}
+	for k, v := range a.Params {
+		merged[k] = v
+	}
+	*g = GateRequest(a)
+	if len(merged) > 0 {
+		g.Params = merged
+	}
+	return nil
+}
+
+type MarkRequest struct {
+	Module        string `json:"module"`
+	Target        string `json:"target"`
+	Symbol        string `json:"symbol"`
+	Until         string `json:"until,omitempty"`
+	Note          string `json:"note,omitempty"`
+	Actor         string `json:"actor,omitempty"`
+	HumanVerified bool   `json:"human_verified,omitempty"`
+	EvidenceHash  string `json:"evidence_hash,omitempty"`
+	EpistemicTier string `json:"epistemic_tier,omitempty"`
+}
+
+type NoteRequest struct {
+	Module  string `json:"module"`
+	Content string `json:"content"`
+}
+
+type VerifyRequest struct {
+	Kind             string   `json:"kind"`
+	ID               string   `json:"id"`
+	Module           string   `json:"module,omitempty"`
+	Approve          *bool    `json:"approve,omitempty"`
+	Actor            string   `json:"actor,omitempty"`
+	CapabilityTokens []string `json:"capability_tokens,omitempty"`
+	RequireSignedVow bool     `json:"require_signed_vow,omitempty"`
+}
+
+type ResolveRequest struct {
+	ID               string   `json:"id"`
+	Reason           string   `json:"reason"`
+	Actor            string   `json:"actor,omitempty"`
+	HumanVerified    bool     `json:"human_verified,omitempty"`
+	CapabilityTokens []string `json:"capability_tokens,omitempty"`
+	RequireSignedVow bool     `json:"require_signed_vow,omitempty"`
+}
+
+type VowKeygenRequest struct {
+	KeyID string `json:"key_id"`
+	Role  string `json:"role"`
+	Actor string `json:"actor,omitempty"`
+}
+
+type VowSignRequest struct {
+	PrivateSeedHex string   `json:"private_seed_hex"`
+	KeyID          string   `json:"key_id"`
+	Role           string   `json:"role"`
+	TenantID       string   `json:"tenant_id,omitempty"`
+	RunID          string   `json:"run_id"`
+	Module         string   `json:"module"`
+	Action         string   `json:"action"`
+	Targets        []string `json:"targets,omitempty"`
+	TTLSeconds     int64    `json:"ttl_seconds,omitempty"`
+	FencingToken   uint64   `json:"fencing_token,omitempty"`
+}
+
+type VowRevokeRequest struct {
+	KeyID   string `json:"key_id,omitempty"`
+	TokenID uint64 `json:"token_id,omitempty"`
+	Reason  string `json:"reason"`
+	Actor   string `json:"actor,omitempty"`
+}
+
+type CASStatusRequest struct {
+	StoreDir string `json:"store_dir,omitempty"`
+}
+
+// ToolDefinition describes one MCP tool exposed in tools/list.
+type ToolDefinition struct {
+	Name        string         `json:"name"`
+	Description string         `json:"description"`
+	InputSchema map[string]any `json:"inputSchema"`
+}
+
+type rpcRequest struct {
+	JSONRPC string          `json:"jsonrpc"`
+	ID      json.RawMessage `json:"id,omitempty"`
+	Method  string          `json:"method"`
+	Params  json.RawMessage `json:"params,omitempty"`
+}
+
+type rpcResponse struct {
+	JSONRPC string          `json:"jsonrpc"`
+	ID      json.RawMessage `json:"id"`
+	Result  any             `json:"result,omitempty"`
+	Error   *rpcError       `json:"error,omitempty"`
+}
+
+type rpcError struct {
+	Code    int    `json:"code"`
+	Message string `json:"message"`
+}
+
+type toolCallParams struct {
+	Name      string          `json:"name"`
+	Arguments json.RawMessage `json:"arguments"`
+}
+
+type toolContent struct {
+	Type string `json:"type"`
+	Text string `json:"text"`
+}
+
+type toolCallResult struct {
+	Content []toolContent `json:"content"`
+	IsError bool          `json:"isError,omitempty"`
+}
+
+// Server serves JSON-RPC 2.0 MCP requests over stdio streams.
+type Server struct {
+	svc     Service
+	version string
+	writeMu sync.Mutex
+}
+
+// NewServer constructs an MCP stdio server backed by svc.
+func NewServer(svc Service) *Server {
+	return &Server{
+		svc:     svc,
+		version: "2.0.0",
+	}
+}
+
+// Tools returns the 14 Phycord MCP tool definitions.
+func Tools() []ToolDefinition {
+	return []ToolDefinition{
+		{
+			Name:        "phycord_modules",
+			Description: "List registered Phycord dimension modules, specs, and Farkas certificate status.",
+			InputSchema: objSchema(nil, nil),
+		},
+		{
+			Name:        "phycord_init_run",
+			Description: "Initialize a new dimension run locked to the current A-Lang policy SHA-256.",
+			InputSchema: objSchema(map[string]any{
+				"module":    strProp("Dimension module name (e.g. release, data_etl, sec_incident, infra_change)."),
+				"run_id":    strProp("Optional unique run identifier."),
+				"tenant_id": strProp("Optional tenant scope identifier."),
+			}, []string{"module"}),
+		},
+		{
+			Name:        "phycord_focus",
+			Description: "Fetch sparse-activated RUNBOOK stage guidance, verified notes, and target signals.",
+			InputSchema: objSchema(map[string]any{
+				"module": strProp("Dimension module name."),
+				"run_id": strProp("Optional run ID; defaults to latest non-terminal run."),
+			}, []string{"module"}),
+		},
+		{
+			Name:        "phycord_sense",
+			Description: "Compute 128-bit fixed-point subjective logic routing scores and blast-radius conductance.",
+			InputSchema: objSchema(map[string]any{
+				"module":   strProp("Dimension module name."),
+				"max_hops": intProp("Maximum dependency blast-radius hops (default 3)."),
+			}, []string{"module"}),
+		},
+		{
+			Name:        "phycord_pending",
+			Description: "List proposed signals, active blocking red shields, and proposed notes awaiting human review.",
+			InputSchema: objSchema(map[string]any{
+				"module": strProp("Dimension module name."),
+			}, []string{"module"}),
+		},
+		{
+			Name:        "phycord_gate",
+			Description: "Evaluate deterministic A-Lang rules, zero-trust capability tokens, fencing, and red shields before advancing state.",
+			InputSchema: objSchema(map[string]any{
+				"run_id":             strProp("Run ID to advance."),
+				"action":             strProp("Lifecycle transition action."),
+				"idempotency_key":    strProp("Optional idempotency key to prevent duplicate execution or budget consumption."),
+				"tenant_id":          strProp("Optional tenant identifier."),
+				"capability_tokens":  strArrayProp("Optional phcap_v1_... Ed25519 capability tokens."),
+				"require_signed_vow": boolProp("Force cryptographic capability verification even without an active trust store."),
+				"targets":            strArrayProp("Target identifiers checked against direct and upstream blast-radius red shields."),
+				"params": map[string]any{
+					"type":        "object",
+					"description": "Module-specific rule input parameters.",
+				},
+			}, []string{"run_id", "action"}),
+		},
+		{
+			Name:        "phycord_mark",
+			Description: "Record a stigmergy signal (+, -, x, ~, !) with optional evidence hash and epistemic tier.",
+			InputSchema: objSchema(map[string]any{
+				"module":         strProp("Dimension module name."),
+				"target":         strProp("Target system or node identifier."),
+				"symbol":         strProp("Signal symbol: +, -, x, ~, or !."),
+				"until":          strProp("Cooldown end date (YYYY-MM-DD), required for ~."),
+				"note":           strProp("Short explanation for the signal."),
+				"actor":          strProp("Actor recording the signal."),
+				"human_verified": boolProp("Explicit human verification flag."),
+				"evidence_hash":  strProp("Optional lineage/evidence SHA-256 for echo-chamber deduplication."),
+				"epistemic_tier": strProp("Optional epistemic tier: untrusted, claim, grounded, verified, axiom."),
+			}, []string{"module", "target", "symbol"}),
+		},
+		{
+			Name:        "phycord_note",
+			Description: "Propose a procedural lesson note (enters proposed state until human verification).",
+			InputSchema: objSchema(map[string]any{
+				"module":  strProp("Dimension module name."),
+				"content": strProp("Lesson content (5..500 chars)."),
+			}, []string{"module", "content"}),
+		},
+		{
+			Name:        "phycord_verify",
+			Description: "Approve or reject a proposed signal or note.",
+			InputSchema: objSchema(map[string]any{
+				"kind":               strProp("Entry kind: signal or note."),
+				"id":                 strProp("Signal or note ID."),
+				"module":             strProp("Module name (required when kind=note)."),
+				"approve":            boolProp("True to verify/approve, false to reject/archive (default true)."),
+				"actor":              strProp("Verifier identity."),
+				"capability_tokens":  strArrayProp("Optional capability tokens when trust store is enabled."),
+				"require_signed_vow": boolProp("Force capability token verification."),
+			}, []string{"kind", "id"}),
+		},
+		{
+			Name:        "phycord_resolve",
+			Description: "Resolve an active red-shield signal with audit reason and human confirmation.",
+			InputSchema: objSchema(map[string]any{
+				"id":                 strProp("Signal ID to resolve."),
+				"reason":             strProp("Resolution explanation (>= 5 chars)."),
+				"actor":              strProp("Resolver identity."),
+				"human_verified":     boolProp("Explicit human verification confirmation."),
+				"capability_tokens":  strArrayProp("Optional capability tokens when trust store is enabled."),
+				"require_signed_vow": boolProp("Force capability token verification."),
+			}, []string{"id", "reason"}),
+		},
+		{
+			Name:        "phycord_vow_keygen",
+			Description: "Generate an Ed25519 keypair and register the public key in the workspace trust store.",
+			InputSchema: objSchema(map[string]any{
+				"key_id": strProp("Unique key identifier."),
+				"role":   strProp("Principal role: agent, verifier, or human."),
+				"actor":  strProp("Owner/actor identity."),
+			}, []string{"key_id", "role"}),
+		},
+		{
+			Name:        "phycord_vow_sign",
+			Description: "Sign a scoped, time-bounded Ed25519 capability token (phcap_v1_...).",
+			InputSchema: objSchema(map[string]any{
+				"private_seed_hex": strProp("64-hex Ed25519 private seed returned by keygen."),
+				"key_id":           strProp("Registered key ID."),
+				"role":             strProp("Principal role: agent, verifier, or human."),
+				"tenant_id":        strProp("Optional tenant identifier."),
+				"run_id":           strProp("Run ID bound to the capability."),
+				"module":           strProp("Dimension module bound to the capability."),
+				"action":           strProp("Action bound to the capability."),
+				"targets":          strArrayProp("Targets bound to the capability digest."),
+				"ttl_seconds":      intProp("Token lifetime in seconds (default 300)."),
+				"fencing_token":    intProp("Optional explicit fencing token; 0 auto-issues next monotonic token."),
+			}, []string{"private_seed_hex", "key_id", "role", "run_id", "module", "action"}),
+		},
+		{
+			Name:        "phycord_vow_revoke",
+			Description: "Revoke a trust key or capability token ID and refresh revocation heartbeat.",
+			InputSchema: objSchema(map[string]any{
+				"key_id":   strProp("Key ID to revoke (optional if token_id set)."),
+				"token_id": intProp("Token ID to revoke (optional if key_id set)."),
+				"reason":   strProp("Revocation reason."),
+				"actor":    strProp("Actor performing revocation."),
+			}, []string{"reason"}),
+		},
+		{
+			Name:        "phycord_cas_status",
+			Description: "Inspect the .alang-cas Merkle-DAG crystallized memory ledger status.",
+			InputSchema: objSchema(map[string]any{
+				"store_dir": strProp("CAS store relative path (default .alang-cas)."),
+			}, nil),
+		},
+	}
+}
+
+func objSchema(props map[string]any, required []string) map[string]any {
+	if props == nil {
+		props = map[string]any{}
+	}
+	schema := map[string]any{
+		"type":       "object",
+		"properties": props,
+	}
+	if len(required) > 0 {
+		schema["required"] = required
+	}
+	return schema
+}
+
+func strProp(desc string) map[string]any  { return map[string]any{"type": "string", "description": desc} }
+func intProp(desc string) map[string]any  { return map[string]any{"type": "integer", "description": desc} }
+func boolProp(desc string) map[string]any { return map[string]any{"type": "boolean", "description": desc} }
+func strArrayProp(desc string) map[string]any {
+	return map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": desc}
+}
+
+// ServeStdio reads JSON-RPC 2.0 requests (single-line JSON or LSP Content-Length framed)
+// from r and writes single-line JSON-RPC 2.0 responses to w until EOF or ctx cancellation.
+func (s *Server) ServeStdio(ctx context.Context, r io.Reader, w io.Writer) error {
+	br := bufio.NewReader(r)
+	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		frame, err := readFrame(br)
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				return nil
+			}
+			return err
+		}
+		resp := s.HandleJSONRPC(ctx, frame)
+		if resp == nil {
+			continue
+		}
+		line, err := json.Marshal(resp)
+		if err != nil {
+			return err
+		}
+		s.writeMu.Lock()
+		_, werr := w.Write(append(line, '\n'))
+		s.writeMu.Unlock()
+		if werr != nil {
+			return werr
+		}
+	}
+}
+
+func readFrame(r *bufio.Reader) ([]byte, error) {
+	for {
+		line, err := r.ReadString('\n')
+		if err != nil && !errors.Is(err, io.EOF) {
+			return nil, err
+		}
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" {
+			if errors.Is(err, io.EOF) {
+				return nil, io.EOF
+			}
+			continue
+		}
+		// Single-line JSON-RPC payload.
+		if strings.HasPrefix(trimmed, "{") || strings.HasPrefix(trimmed, "[") {
+			return []byte(trimmed), nil
+		}
+		// LSP-style Content-Length header framing.
+		contentLen := -1
+		cur := trimmed
+		for {
+			if idx := strings.IndexByte(cur, ':'); idx > 0 {
+				k := strings.ToLower(strings.TrimSpace(cur[:idx]))
+				v := strings.TrimSpace(cur[idx+1:])
+				if k == "content-length" {
+					n, perr := strconv.Atoi(v)
+					if perr != nil || n <= 0 || n > maxFrameBytes {
+						return nil, fmt.Errorf("mcp: invalid Content-Length %q", v)
+					}
+					contentLen = n
+				}
+			}
+			if errors.Is(err, io.EOF) {
+				break
+			}
+			nextLine, nerr := r.ReadString('\n')
+			if nerr != nil && !errors.Is(nerr, io.EOF) {
+				return nil, nerr
+			}
+			cur = strings.TrimSpace(nextLine)
+			err = nerr
+			if cur == "" {
+				break
+			}
+		}
+		if contentLen <= 0 {
+			return nil, fmt.Errorf("mcp: missing Content-Length header")
+		}
+		buf := make([]byte, contentLen)
+		if _, rerr := io.ReadFull(r, buf); rerr != nil {
+			return nil, rerr
+		}
+		return bytes.TrimSpace(buf), nil
+	}
+}
+
+// HandleJSONRPC processes a single JSON-RPC 2.0 request and returns nil for notifications.
+func (s *Server) HandleJSONRPC(ctx context.Context, raw []byte) *rpcResponse {
+	var req rpcRequest
+	if err := json.Unmarshal(raw, &req); err != nil {
+		return &rpcResponse{
+			JSONRPC: "2.0",
+			ID:      json.RawMessage("null"),
+			Error:   &rpcError{Code: -32700, Message: fmt.Sprintf("parse error: %v", err)},
+		}
+	}
+	isNotification := len(bytes.TrimSpace(req.ID)) == 0 || bytes.Equal(bytes.TrimSpace(req.ID), []byte("null"))
+	if strings.HasPrefix(req.Method, "notifications/") && isNotification {
+		return nil
+	}
+
+	id := req.ID
+	if len(bytes.TrimSpace(id)) == 0 {
+		id = json.RawMessage("null")
+	}
+
+	switch req.Method {
+	case "initialize":
+		return &rpcResponse{
+			JSONRPC: "2.0",
+			ID:      id,
+			Result: map[string]any{
+				"protocolVersion": MCPProtocolVersion,
+				"capabilities": map[string]any{
+					"tools": map[string]any{"listChanged": false},
+				},
+				"serverInfo": map[string]any{
+					"name":    "phycord",
+					"version": s.version,
+				},
+			},
+		}
+	case "notifications/initialized":
+		if isNotification {
+			return nil
+		}
+		return &rpcResponse{JSONRPC: "2.0", ID: id, Result: map[string]any{}}
+	case "ping":
+		return &rpcResponse{JSONRPC: "2.0", ID: id, Result: map[string]any{}}
+	case "tools/list":
+		return &rpcResponse{
+			JSONRPC: "2.0",
+			ID:      id,
+			Result:  map[string]any{"tools": Tools()},
+		}
+	case "tools/call":
+		var params toolCallParams
+		if err := json.Unmarshal(req.Params, &params); err != nil {
+			return &rpcResponse{
+				JSONRPC: "2.0",
+				ID:      id,
+				Error:   &rpcError{Code: -32602, Message: fmt.Sprintf("invalid params: %v", err)},
+			}
+		}
+		if strings.TrimSpace(params.Name) == "" {
+			return &rpcResponse{
+				JSONRPC: "2.0",
+				ID:      id,
+				Error:   &rpcError{Code: -32602, Message: "tool name is required"},
+			}
+		}
+		res, known, err := s.dispatchTool(ctx, params.Name, params.Arguments)
+		if !known {
+			return &rpcResponse{
+				JSONRPC: "2.0",
+				ID:      id,
+				Error:   &rpcError{Code: -32602, Message: fmt.Sprintf("unknown tool: %s", params.Name)},
+			}
+		}
+		if err != nil {
+			return &rpcResponse{
+				JSONRPC: "2.0",
+				ID:      id,
+				Result: toolCallResult{
+					Content: []toolContent{{Type: "text", Text: err.Error()}},
+					IsError: true,
+				},
+			}
+		}
+		encoded, merr := json.Marshal(res)
+		if merr != nil {
+			return &rpcResponse{
+				JSONRPC: "2.0",
+				ID:      id,
+				Error:   &rpcError{Code: -32603, Message: merr.Error()},
+			}
+		}
+		return &rpcResponse{
+			JSONRPC: "2.0",
+			ID:      id,
+			Result: toolCallResult{
+				Content: []toolContent{{Type: "text", Text: string(encoded)}},
+				IsError: false,
+			},
+		}
+	default:
+		if isNotification {
+			return nil
+		}
+		return &rpcResponse{
+			JSONRPC: "2.0",
+			ID:      id,
+			Error:   &rpcError{Code: -32601, Message: fmt.Sprintf("method not found: %s", req.Method)},
+		}
+	}
+}
+
+func decodeArgs[T any](raw json.RawMessage) (T, error) {
+	var v T
+	if len(bytes.TrimSpace(raw)) == 0 {
+		return v, nil
+	}
+	if err := json.Unmarshal(raw, &v); err != nil {
+		return v, fmt.Errorf("invalid arguments: %w", err)
+	}
+	return v, nil
+}
+
+func (s *Server) dispatchTool(ctx context.Context, name string, rawArgs json.RawMessage) (any, bool, error) {
+	if s.svc == nil {
+		return nil, true, errors.New("mcp: service not configured")
+	}
+	switch name {
+	case "phycord_modules":
+		res, err := s.svc.ListModules(ctx)
+		return res, true, err
+	case "phycord_init_run":
+		req, err := decodeArgs[InitRunRequest](rawArgs)
+		if err != nil {
+			return nil, true, err
+		}
+		res, err := s.svc.InitRun(ctx, req)
+		return res, true, err
+	case "phycord_focus":
+		req, err := decodeArgs[FocusRequest](rawArgs)
+		if err != nil {
+			return nil, true, err
+		}
+		res, err := s.svc.Focus(ctx, req)
+		return res, true, err
+	case "phycord_sense":
+		req, err := decodeArgs[SenseRequest](rawArgs)
+		if err != nil {
+			return nil, true, err
+		}
+		res, err := s.svc.Sense(ctx, req)
+		return res, true, err
+	case "phycord_pending":
+		req, err := decodeArgs[PendingRequest](rawArgs)
+		if err != nil {
+			return nil, true, err
+		}
+		res, err := s.svc.Pending(ctx, req)
+		return res, true, err
+	case "phycord_gate":
+		req, err := decodeArgs[GateRequest](rawArgs)
+		if err != nil {
+			return nil, true, err
+		}
+		res, err := s.svc.Gate(ctx, req)
+		return res, true, err
+	case "phycord_mark":
+		req, err := decodeArgs[MarkRequest](rawArgs)
+		if err != nil {
+			return nil, true, err
+		}
+		res, err := s.svc.Mark(ctx, req)
+		return res, true, err
+	case "phycord_note":
+		req, err := decodeArgs[NoteRequest](rawArgs)
+		if err != nil {
+			return nil, true, err
+		}
+		res, err := s.svc.ProposeNote(ctx, req)
+		return res, true, err
+	case "phycord_verify":
+		req, err := decodeArgs[VerifyRequest](rawArgs)
+		if err != nil {
+			return nil, true, err
+		}
+		res, err := s.svc.Verify(ctx, req)
+		return res, true, err
+	case "phycord_resolve":
+		req, err := decodeArgs[ResolveRequest](rawArgs)
+		if err != nil {
+			return nil, true, err
+		}
+		res, err := s.svc.Resolve(ctx, req)
+		return res, true, err
+	case "phycord_vow_keygen":
+		req, err := decodeArgs[VowKeygenRequest](rawArgs)
+		if err != nil {
+			return nil, true, err
+		}
+		res, err := s.svc.VowKeygen(ctx, req)
+		return res, true, err
+	case "phycord_vow_sign":
+		req, err := decodeArgs[VowSignRequest](rawArgs)
+		if err != nil {
+			return nil, true, err
+		}
+		res, err := s.svc.VowSign(ctx, req)
+		return res, true, err
+	case "phycord_vow_revoke":
+		req, err := decodeArgs[VowRevokeRequest](rawArgs)
+		if err != nil {
+			return nil, true, err
+		}
+		res, err := s.svc.VowRevoke(ctx, req)
+		return res, true, err
+	case "phycord_cas_status":
+		req, err := decodeArgs[CASStatusRequest](rawArgs)
+		if err != nil {
+			return nil, true, err
+		}
+		res, err := s.svc.CASStatus(ctx, req)
+		return res, true, err
+	default:
+		return nil, false, nil
+	}
+}

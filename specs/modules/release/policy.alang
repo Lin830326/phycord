@@ -1,0 +1,80 @@
+; Phycord 軟體發版維度（release）不戰契約規格
+(module "phycord_module_release")
+
+(type FailedTestCount (int 0 10000))
+(type RedSignalCount (int 0 100))
+
+; 測試通過規則
+(rule test_pass_rule
+  (inputs
+    (tests_passed bool)
+    (failed_tests FailedTestCount))
+  (require (= tests_passed true) "tests_not_passed")
+  (require (= failed_tests 0) "failed_tests_nonzero"))
+
+; PR 與 CI 規則
+(rule pr_ci_rule
+  (inputs
+    (ci_green bool)
+    (head_sha_matched bool))
+  (require (= ci_green true) "ci_not_green")
+  (require (= head_sha_matched true) "head_sha_mismatch"))
+
+; 正式機部署不戰契約：必須人工簽核、維護核准、流量排空、備份確認、且無阻斷紅盾
+(rule deploy_vow_rule
+  (inputs
+    (human_signoff bool)
+    (maintenance_approved bool)
+    (traffic_drained bool)
+    (backup_verified bool)
+    (blocking_red_signals RedSignalCount))
+  (require (= human_signoff true) "human_signoff_required")
+  (require (= maintenance_approved true) "maintenance_approval_required")
+  (require (= traffic_drained true) "traffic_not_drained")
+  (require (= backup_verified true) "backup_not_verified")
+  (require (= blocking_red_signals 0) "blocking_red_signals_present"))
+
+; 回滾規則：必須有可用快照，且處於部署失敗或中止狀態
+(rule rollback_rule
+  (inputs
+    (snapshot_available bool)
+    (deploy_failed_or_aborted bool))
+  (require (= snapshot_available true) "snapshot_unavailable")
+  (require (= deploy_failed_or_aborted true) "rollback_not_triggered"))
+
+(flow release_lifecycle
+  (states draft tested pr_ci_passed merged_main prod_deployed verified rolled_back aborted)
+  (start draft)
+  (ends verified rolled_back aborted)
+  (effects merge_to_main deploy_prod rollback_prod)
+  (gates tests_gate ci_gate signoff_gate drain_gate)
+  (budget fix_cycle 5)
+
+  (require_gate merge_to_main tests_gate)
+  (require_gate merge_to_main ci_gate)
+  (require_rule merge_to_main test_pass_rule)
+  (require_rule merge_to_main pr_ci_rule)
+
+  (require_gate deploy_prod tests_gate)
+  (require_gate deploy_prod ci_gate)
+  (require_gate deploy_prod signoff_gate)
+  (require_gate deploy_prod drain_gate)
+  (require_rule deploy_prod test_pass_rule)
+  (require_rule deploy_prod pr_ci_rule)
+  (require_rule deploy_prod deploy_vow_rule)
+
+  (require_gate rollback_prod drain_gate)
+  (require_rule rollback_prod rollback_rule)
+
+  (edge draft tested (action "pass_tests") (passes tests_gate) (requires_rule test_pass_rule))
+  (edge tested draft (action "rework_tests") (clears_gates tests_gate ci_gate signoff_gate drain_gate) (clears_rules test_pass_rule pr_ci_rule deploy_vow_rule) (uses_budget fix_cycle))
+  (edge tested pr_ci_passed (action "pass_ci") (passes ci_gate) (requires_rule pr_ci_rule))
+  (edge pr_ci_passed draft (action "rework_pr") (clears_gates tests_gate ci_gate signoff_gate drain_gate) (clears_rules test_pass_rule pr_ci_rule deploy_vow_rule) (uses_budget fix_cycle))
+  (edge pr_ci_passed merged_main (action "merge_main") (effects merge_to_main))
+  (edge merged_main prod_deployed (action "deploy_prod") (passes signoff_gate drain_gate) (requires_rule deploy_vow_rule) (effects deploy_prod))
+  (edge prod_deployed verified (action "verify_prod"))
+  (edge prod_deployed rolled_back (action "rollback_prod") (requires_rule rollback_rule) (effects rollback_prod))
+  (edge draft aborted (action "abort"))
+  (edge tested aborted (action "abort"))
+  (edge pr_ci_passed aborted (action "abort"))
+  (edge merged_main aborted (action "abort")))

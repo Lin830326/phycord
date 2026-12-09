@@ -1,0 +1,87 @@
+; Phycord 企業資安事件處置維度（sec_incident）不戰契約規格
+(module "phycord_module_sec_incident")
+
+(type SeverityLevel (int 0 5))
+(type AffectedAssetsCount (int 0 100000))
+(type RedSignalCount (int 0 100))
+(type EvidenceDigestLen (int 0 256))
+
+; 資安事件分級研判規則：須完成嚴重度分級、盤點受影響資產、確認 IOC 與爆炸半徑範圍
+(rule triage_severity_rule
+  (inputs
+    (severity_level SeverityLevel)
+    (affected_assets AffectedAssetsCount)
+    (iocs_verified bool)
+    (blast_scope_mapped bool))
+  (require (>= severity_level 1) "severity_unclassified")
+  (require (>= affected_assets 1) "no_affected_assets_identified")
+  (require (= iocs_verified true) "iocs_not_verified")
+  (require (= blast_scope_mapped true) "blast_scope_not_mapped"))
+
+; 隔離與封鎖憑證不戰契約：須先防誤殺複核、評估核心服務影響、驗證者背書、人工簽核與零紅盾
+(rule containment_vow_rule
+  (inputs
+    (false_positive_checked bool)
+    (critical_service_impact_assessed bool)
+    (verifier_attested bool)
+    (human_signoff bool)
+    (blocking_red_signals RedSignalCount))
+  (require (= false_positive_checked true) "false_positive_check_required")
+  (require (= critical_service_impact_assessed true) "critical_impact_not_assessed")
+  (require (= verifier_attested true) "verifier_attestation_required")
+  (require (= human_signoff true) "human_signoff_required")
+  (require (= blocking_red_signals 0) "blocking_red_signals_present"))
+
+; 鑑識證據鎖定規則：未完成 WORM 鑑識快照、SHA-256 雜湊校驗與人間／驗證者授權前嚴禁銷毀或復原容器
+(rule forensic_lock_rule
+  (inputs
+    (worm_snapshot_locked bool)
+    (evidence_hash_len EvidenceDigestLen)
+    (verifier_attested bool)
+    (human_signoff bool))
+  (require (= worm_snapshot_locked true) "worm_snapshot_not_locked")
+  (require (= evidence_hash_len 64) "evidence_sha256_invalid")
+  (require (= verifier_attested true) "verifier_attestation_required")
+  (require (= human_signoff true) "human_signoff_required"))
+
+(flow incident_lifecycle
+  (states reported triaged contained forensics_locked recovered escalated aborted)
+  (start reported)
+  (ends recovered escalated aborted)
+  (effects isolate_target lock_forensics recover_service escalate_incident)
+  (gates (triage_gate agent) (containment_gate human) (forensic_gate verifier) (recovery_gate human))
+  (budget rework_budget 5)
+
+  (require_gate isolate_target triage_gate)
+  (require_gate isolate_target containment_gate)
+  (require_rule isolate_target triage_severity_rule)
+  (require_rule isolate_target containment_vow_rule)
+
+  (require_gate lock_forensics triage_gate)
+  (require_gate lock_forensics containment_gate)
+  (require_gate lock_forensics forensic_gate)
+  (require_rule lock_forensics triage_severity_rule)
+  (require_rule lock_forensics containment_vow_rule)
+  (require_rule lock_forensics forensic_lock_rule)
+
+  (require_gate recover_service triage_gate)
+  (require_gate recover_service containment_gate)
+  (require_gate recover_service forensic_gate)
+  (require_gate recover_service recovery_gate)
+  (require_rule recover_service triage_severity_rule)
+  (require_rule recover_service containment_vow_rule)
+  (require_rule recover_service forensic_lock_rule)
+
+  (edge reported triaged (action "triage_incident") (passes triage_gate) (requires_rule triage_severity_rule))
+  (edge triaged contained (action "contain_target") (passes containment_gate) (requires_rule containment_vow_rule) (effects isolate_target))
+  (edge triaged reported (action "rework_triage") (clears_gates triage_gate containment_gate forensic_gate recovery_gate) (clears_rules triage_severity_rule containment_vow_rule forensic_lock_rule) (uses_budget rework_budget))
+  (edge contained forensics_locked (action "lock_forensics") (passes forensic_gate) (requires_rule forensic_lock_rule) (effects lock_forensics))
+  (edge contained triaged (action "reassess_containment") (clears_gates containment_gate forensic_gate recovery_gate) (clears_rules containment_vow_rule forensic_lock_rule) (uses_budget rework_budget))
+  (edge forensics_locked recovered (action "recover_service") (passes recovery_gate) (effects recover_service))
+  (edge triaged escalated (action "escalate") (effects escalate_incident))
+  (edge contained escalated (action "escalate") (effects escalate_incident))
+  (edge forensics_locked escalated (action "escalate") (effects escalate_incident))
+  (edge reported aborted (action "abort"))
+  (edge triaged aborted (action "abort"))
+  (edge contained aborted (action "abort"))
+  (edge forensics_locked aborted (action "abort")))

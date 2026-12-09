@@ -1,0 +1,114 @@
+; Phycord v2.0 Omega 核心：結晶記憶帳本、主觀邏輯電導晉升、主體綁定乘積自動機與 MPST 蜂群協作契約
+(module "phycord_coordinate_omega")
+
+(skill "phycord-coordinate-omega"
+  (when "當執行跨視窗多步驟發版、資料 ETL、資安隔離或基礎設施變更，需校驗結晶記憶上限、Fencing 單調水位、主觀邏輯電導晉升與三主體簽核閘門時觸發"))
+
+(type NoteCount (int 0 100))
+(type FenceCounter (int 0 1000000000))
+(type RedSignalCount (int 0 100))
+(type PpmValue (int 0 1000000))
+
+(type CoordinateProposal
+  (record
+    (module_name (str 1 64))
+    (target_name (str 1 128))
+    (fencing_token FenceCounter)
+    (conductance_ppm PpmValue)))
+
+(type CoordinateReject
+  (record
+    (reason_code (int 1 999))
+    (detail (str 1 200))))
+
+(type CoordinateReceipt
+  (record
+    (module_name (str 1 64))
+    (fencing_token FenceCounter)
+    (spec_sha256 (str 64 64))))
+
+; 結晶安全帳本：限制已驗證避坑筆記數 <= 12、強制 Fencing Token 嚴格單調遞增、阻斷紅盾必須為 0
+(memory coordinate_safety_ledger
+  (epoch 1)
+  (parent_hash "genesis")
+  (evolution tighten)
+  (inputs
+    (active_verified_notes NoteCount)
+    (fencing_token FenceCounter)
+    (last_committed_fencing FenceCounter)
+    (blocking_red_signals RedSignalCount))
+  (invariant (<= active_verified_notes 12) "verified_notes_cap_12"
+    (note "已驗證避坑筆記上限鎖定 12 條，防止長對話記憶膨脹與注意力稀釋")
+    (author "principal:human:phycord_architect"))
+  (invariant (> fencing_token last_committed_fencing) "fencing_token_must_increase"
+    (note "Fencing Token 必須嚴格大於已提交水位，徹底防堵過期視窗重放與雙腦寫入")
+    (author "principal:human:phycord_architect"))
+  (invariant (= blocking_red_signals 0) "blocking_red_signals_present"
+    (note "座標推進前不得存在未解除之阻斷性紅盾（含上游爆炸半徑傳播）")
+    (author "principal:human:phycord_architect")))
+
+; 目標電導率主觀邏輯融合與認知晉升：融合獨立本地證據與拓撲證據，檢核共識信心並晉升 AI 估測電導值
+(transform evaluate_target_conductance
+  (inputs
+    (local_opinion opinion)
+    (topology_opinion opinion)
+    (quorum_op opinion)
+    (raw_conductance_ppm PpmValue (epistemic claim))
+    (min_conductance_ppm PpmValue))
+  (outputs
+    (fused_opinion opinion)
+    (expected_prob_ppm PpmValue)
+    (grounded_conductance_ppm PpmValue)
+    (adjusted_conductance_ppm PpmValue))
+  (require (and (>= (belief quorum_op) 700000)
+                (<= (uncertainty quorum_op) 200000))
+           "quorum_confidence_insufficient")
+  (require (>= raw_conductance_ppm min_conductance_ppm) "conductance_below_threshold")
+  (emit fused_opinion (consensus local_opinion topology_opinion))
+  (emit expected_prob_ppm (expected_prob (opinion (belief quorum_op) (disbelief quorum_op) (uncertainty quorum_op) 500000)))
+  (emit grounded_conductance_ppm (promote_quorum raw_conductance_ppm quorum_op 700000 200000))
+  (emit adjusted_conductance_ppm
+    (scale_mul (promote_quorum raw_conductance_ppm quorum_op 700000 200000) 9500 10000 round_half_even))
+  (ensures (>= expected_prob_ppm (belief quorum_op)) "expected_prob_ge_belief")
+  (ensures (<= adjusted_conductance_ppm grounded_conductance_ppm) "adjusted_le_grounded"))
+
+; 主體綁定執行乘積自動機：綁定 agent / verifier / human 三方不可自簽閘門與重試預算
+(flow coordinate_execution_flow
+  (states idle sense_checked verifier_audited human_authorized committed aborted)
+  (start idle)
+  (ends committed aborted)
+  (effects commit_coordinate_action)
+  (gates (agent_sense agent) (verifier_audit verifier) (human_vow human))
+  (budget rework_budget 3)
+
+  (require_gate commit_coordinate_action agent_sense)
+  (require_gate commit_coordinate_action verifier_audit)
+  (require_gate commit_coordinate_action human_vow)
+  (require_memory commit_coordinate_action coordinate_safety_ledger)
+
+  (edge idle sense_checked (action "sense_and_propose") (passes agent_sense) (requires_memory coordinate_safety_ledger))
+  (edge sense_checked verifier_audited (action "verifier_attest") (passes verifier_audit))
+  (edge sense_checked idle (action "rework_sense") (clears_gates agent_sense verifier_audit human_vow) (clears_memories coordinate_safety_ledger) (uses_budget rework_budget))
+  (edge verifier_audited human_authorized (action "human_sign_vow") (passes human_vow))
+  (edge verifier_audited idle (action "verifier_reject") (clears_gates agent_sense verifier_audit human_vow) (clears_memories coordinate_safety_ledger) (uses_budget rework_budget))
+  (edge human_authorized committed (action "commit_action") (effects commit_coordinate_action))
+  (edge idle aborted (action "abort"))
+  (edge sense_checked aborted (action "abort"))
+  (edge verifier_audited aborted (action "abort"))
+  (edge human_authorized aborted (action "abort")))
+
+; 多方會話協定（MPST）：蜂群零信任交接與簽核迴圈
+(protocol coordinate_swarm_handover
+  (roles coordinator_agent audit_verifier human_approver)
+  (budget max_turns 6)
+  (deadline_ms 30000)
+  (step s1 (from coordinator_agent) (to audit_verifier) (msg ProposeExecution CoordinateProposal) (requires_memory coordinate_safety_ledger))
+  (choice (at audit_verifier)
+    (branch attest
+      (step s2 (from audit_verifier) (to human_approver) (msg AttestProposal CoordinateProposal))
+      (step s3 (from human_approver) (to coordinator_agent) (msg IssueCapability CoordinateReceipt)))
+    (branch rework
+      (step s_rework (from audit_verifier) (to coordinator_agent) (msg RejectForRework CoordinateReject))
+      (loop_to s1 (uses_budget max_turns)))
+    (branch abort
+      (step s_abort (from audit_verifier) (to coordinator_agent) (msg AbortExecution CoordinateReject)))))

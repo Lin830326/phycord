@@ -1,0 +1,128 @@
+[
+  {
+    "version": "1.0",
+    "module_hash": "9db1562dfd8a93712d56eb736fe73250a9a8eb7bd189d926cf0a35cb4b29f945",
+    "unit": "schema_drift_rule",
+    "kind": "rule",
+    "rlimit": 500000,
+    "proven_properties": [
+      "all_requires_satisfiable",
+      "no_dead_requires"
+    ],
+    "witness": {
+      "breaking_drift_detected": false,
+      "schema_hash_matched": true,
+      "source_schema_version": 1,
+      "target_schema_version": 1
+    },
+    "counterexamples": {
+      "breaking_schema_drift_detected": {
+        "breaking_drift_detected": true,
+        "schema_hash_matched": true,
+        "source_schema_version": 1,
+        "target_schema_version": 1
+      },
+      "schema_hash_mismatch": {
+        "breaking_drift_detected": false,
+        "schema_hash_matched": false,
+        "source_schema_version": 1,
+        "target_schema_version": 1
+      },
+      "target_schema_version_behind": {
+        "breaking_drift_detected": false,
+        "schema_hash_matched": true,
+        "source_schema_version": 2,
+        "target_schema_version": 1
+      }
+    },
+    "digest": "24ae0ebdfbc681d149d4c1d241ff087231561f9f90ee79376a1cf4f348a56b84"
+  },
+  {
+    "version": "1.0",
+    "module_hash": "9db1562dfd8a93712d56eb736fe73250a9a8eb7bd189d926cf0a35cb4b29f945",
+    "unit": "balance_reconcile_rule",
+    "kind": "rule",
+    "rlimit": 500000,
+    "proven_properties": [
+      "all_requires_satisfiable",
+      "no_dead_requires"
+    ],
+    "witness": {
+      "amount_diff_cents": 0,
+      "blocking_red_signals": 0,
+      "reconcile_verified": true,
+      "row_count_diff": 0
+    },
+    "counterexamples": {
+      "amount_reconcile_diff_nonzero": {
+        "amount_diff_cents": 1,
+        "blocking_red_signals": 0,
+        "reconcile_verified": true,
+        "row_count_diff": 0
+      },
+      "blocking_red_signals_present": {
+        "amount_diff_cents": 0,
+        "blocking_red_signals": 1,
+        "reconcile_verified": true,
+        "row_count_diff": 0
+      },
+      "reconcile_not_verified": {
+        "amount_diff_cents": 0,
+        "blocking_red_signals": 0,
+        "reconcile_verified": false,
+        "row_count_diff": 0
+      },
+      "row_count_reconcile_mismatch": {
+        "amount_diff_cents": 0,
+        "blocking_red_signals": 0,
+        "reconcile_verified": true,
+        "row_count_diff": 1
+      }
+    },
+    "digest": "6d6bcc7fb871d44241162748bd3d4abbe5180fa60a9f4454cc7def42f3468b20"
+  },
+  {
+    "version": "1.0",
+    "module_hash": "9db1562dfd8a93712d56eb736fe73250a9a8eb7bd189d926cf0a35cb4b29f945",
+    "unit": "ods_dw_commit_rule",
+    "kind": "rule",
+    "rlimit": 500000,
+    "proven_properties": [
+      "all_requires_satisfiable",
+      "no_dead_requires"
+    ],
+    "witness": {
+      "backup_snapshot_ready": true,
+      "blocking_red_signals": 0,
+      "human_signoff": true,
+      "verifier_attested": true
+    },
+    "counterexamples": {
+      "backup_snapshot_not_ready": {
+        "backup_snapshot_ready": false,
+        "blocking_red_signals": 0,
+        "human_signoff": true,
+        "verifier_attested": true
+      },
+      "blocking_red_signals_present": {
+        "backup_snapshot_ready": true,
+        "blocking_red_signals": 1,
+        "human_signoff": true,
+        "verifier_attested": true
+      },
+      "human_signoff_required": {
+        "backup_snapshot_ready": true,
+        "blocking_red_signals": 0,
+        "human_signoff": false,
+        "verifier_attested": true
+      },
+      "verifier_attestation_required": {
+        "backup_snapshot_ready": true,
+        "blocking_red_signals": 0,
+        "human_signoff": true,
+        "verifier_attested": false
+      }
+    },
+    "digest": "81641f9775887737799b85e92e3acf528028b56a844b86c91e085cc793fae02d"
+  }
+]

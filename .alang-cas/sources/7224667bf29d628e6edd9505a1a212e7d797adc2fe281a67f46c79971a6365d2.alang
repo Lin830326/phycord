@@ -1,0 +1,77 @@
+; Phycord 基礎設施變更維度（infra_change）不戰契約規格
+(module "phycord_module_infra_change")
+
+(type BlastNodeCount (int 0 10000))
+(type RedSignalCount (int 0 100))
+(type PlanDigestLen (int 0 256))
+
+; IaC Plan SHA 釘選規則：計畫雜湊吻合（64 位 SHA-256）且無未預期狀態漂移
+(rule plan_pin_rule
+  (inputs
+    (plan_sha_matched bool)
+    (plan_sha_len PlanDigestLen)
+    (drift_check_passed bool))
+  (require (= plan_sha_matched true) "iac_plan_sha_mismatch")
+  (require (= plan_sha_len 64) "iac_plan_sha_invalid_length")
+  (require (= drift_check_passed true) "iac_state_drift_detected"))
+
+; 爆炸半徑規則：graphify 影響節點數受限，且直接紅盾與上游傳播紅盾皆必須為 0
+(rule blast_radius_rule
+  (inputs
+    (impacted_nodes BlastNodeCount)
+    (max_allowed_nodes BlastNodeCount)
+    (blocking_red_signals RedSignalCount)
+    (upstream_red_signals RedSignalCount))
+  (require (>= max_allowed_nodes 1) "max_allowed_nodes_must_be_positive")
+  (require (<= impacted_nodes max_allowed_nodes) "blast_radius_exceeded")
+  (require (= blocking_red_signals 0) "blocking_red_signals_present")
+  (require (= upstream_red_signals 0) "upstream_red_signals_present"))
+
+; 變更套用不戰契約：須處於維護窗口、快照備份已驗證、人工簽核、驗證者背書且無直接／上游紅盾
+(rule apply_vow_rule
+  (inputs
+    (maintenance_window_open bool)
+    (backup_snapshot_verified bool)
+    (human_signoff bool)
+    (verifier_attested bool)
+    (blocking_red_signals RedSignalCount)
+    (upstream_red_signals RedSignalCount))
+  (require (= maintenance_window_open true) "maintenance_window_closed")
+  (require (= backup_snapshot_verified true) "backup_snapshot_not_verified")
+  (require (= human_signoff true) "human_signoff_required")
+  (require (= verifier_attested true) "verifier_attestation_required")
+  (require (= blocking_red_signals 0) "blocking_red_signals_present")
+  (require (= upstream_red_signals 0) "upstream_red_signals_present"))
+
+(flow infra_lifecycle
+  (states planned blast_checked canary_applied verified rolled_back aborted)
+  (start planned)
+  (ends verified rolled_back aborted)
+  (effects apply_canary promote_infra rollback_infra)
+  (gates (plan_gate agent) (blast_gate verifier) (apply_gate human) (verify_gate verifier))
+  (budget rework_budget 5)
+
+  (require_gate apply_canary plan_gate)
+  (require_gate apply_canary blast_gate)
+  (require_gate apply_canary apply_gate)
+  (require_rule apply_canary plan_pin_rule)
+  (require_rule apply_canary blast_radius_rule)
+  (require_rule apply_canary apply_vow_rule)
+
+  (require_gate promote_infra plan_gate)
+  (require_gate promote_infra blast_gate)
+  (require_gate promote_infra apply_gate)
+  (require_gate promote_infra verify_gate)
+  (require_rule promote_infra plan_pin_rule)
+  (require_rule promote_infra blast_radius_rule)
+  (require_rule promote_infra apply_vow_rule)
+
+  (require_gate rollback_infra apply_gate)
+
+  (edge planned blast_checked (action "check_blast_radius") (passes plan_gate blast_gate) (requires_rule plan_pin_rule blast_radius_rule))
+  (edge blast_checked planned (action "rework_plan") (clears_gates plan_gate blast_gate apply_gate verify_gate) (clears_rules plan_pin_rule blast_radius_rule apply_vow_rule) (uses_budget rework_budget))
+  (edge blast_checked canary_applied (action "apply_canary") (passes apply_gate) (requires_rule apply_vow_rule) (effects apply_canary))
+  (edge canary_applied verified (action "verify_infra") (passes verify_gate) (effects promote_infra))
+  (edge canary_applied rolled_back (action "rollback_infra") (effects rollback_infra))
+  (edge planned aborted (action "abort"))
+  (edge blast_checked aborted (action "abort")))

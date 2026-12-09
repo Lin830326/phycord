@@ -1,0 +1,146 @@
+[
+  {
+    "version": "1.0",
+    "module_hash": "89afea6570d1728cf9474cb125e0369cc6d5b55db1f1c319ca3bdf04674319b3",
+    "unit": "triage_severity_rule",
+    "kind": "rule",
+    "rlimit": 500000,
+    "proven_properties": [
+      "all_requires_satisfiable",
+      "no_dead_requires"
+    ],
+    "witness": {
+      "affected_assets": 1,
+      "blast_scope_mapped": true,
+      "iocs_verified": true,
+      "severity_level": 1
+    },
+    "counterexamples": {
+      "blast_scope_not_mapped": {
+        "affected_assets": 1,
+        "blast_scope_mapped": false,
+        "iocs_verified": true,
+        "severity_level": 1
+      },
+      "iocs_not_verified": {
+        "affected_assets": 1,
+        "blast_scope_mapped": true,
+        "iocs_verified": false,
+        "severity_level": 1
+      },
+      "no_affected_assets_identified": {
+        "affected_assets": 0,
+        "blast_scope_mapped": true,
+        "iocs_verified": true,
+        "severity_level": 1
+      },
+      "severity_unclassified": {
+        "affected_assets": 1,
+        "blast_scope_mapped": true,
+        "iocs_verified": true,
+        "severity_level": 0
+      }
+    },
+    "digest": "1b3e4f2a97213e1c72d7ac9383a3e50abd53178eb231627925235c1877e5bed1"
+  },
+  {
+    "version": "1.0",
+    "module_hash": "89afea6570d1728cf9474cb125e0369cc6d5b55db1f1c319ca3bdf04674319b3",
+    "unit": "containment_vow_rule",
+    "kind": "rule",
+    "rlimit": 500000,
+    "proven_properties": [
+      "all_requires_satisfiable",
+      "no_dead_requires"
+    ],
+    "witness": {
+      "blocking_red_signals": 0,
+      "critical_service_impact_assessed": true,
+      "false_positive_checked": true,
+      "human_signoff": true,
+      "verifier_attested": true
+    },
+    "counterexamples": {
+      "blocking_red_signals_present": {
+        "blocking_red_signals": 1,
+        "critical_service_impact_assessed": true,
+        "false_positive_checked": true,
+        "human_signoff": true,
+        "verifier_attested": true
+      },
+      "critical_impact_not_assessed": {
+        "blocking_red_signals": 0,
+        "critical_service_impact_assessed": false,
+        "false_positive_checked": true,
+        "human_signoff": true,
+        "verifier_attested": true
+      },
+      "false_positive_check_required": {
+        "blocking_red_signals": 0,
+        "critical_service_impact_assessed": true,
+        "false_positive_checked": false,
+        "human_signoff": true,
+        "verifier_attested": true
+      },
+      "human_signoff_required": {
+        "blocking_red_signals": 0,
+        "critical_service_impact_assessed": true,
+        "false_positive_checked": true,
+        "human_signoff": false,
+        "verifier_attested": true
+      },
+      "verifier_attestation_required": {
+        "blocking_red_signals": 0,
+        "critical_service_impact_assessed": true,
+        "false_positive_checked": true,
+        "human_signoff": true,
+        "verifier_attested": false
+      }
+    },
+    "digest": "b190ddacb8813cfff4e4cb82de0e7a0418b1b54d3309e4b1ee514e8cbde9041b"
+  },
+  {
+    "version": "1.0",
+    "module_hash": "89afea6570d1728cf9474cb125e0369cc6d5b55db1f1c319ca3bdf04674319b3",
+    "unit": "forensic_lock_rule",
+    "kind": "rule",
+    "rlimit": 500000,
+    "proven_properties": [
+      "all_requires_satisfiable",
+      "no_dead_requires"
+    ],
+    "witness": {
+      "evidence_hash_len": 64,
+      "human_signoff": true,
+      "verifier_attested": true,
+      "worm_snapshot_locked": true
+    },
+    "counterexamples": {
+      "evidence_sha256_invalid": {
+        "evidence_hash_len": 63,
+        "human_signoff": true,
+        "verifier_attested": true,
+        "worm_snapshot_locked": true
+      },
+      "human_signoff_required": {
+        "evidence_hash_len": 64,
+        "human_signoff": false,
+        "verifier_attested": true,
+        "worm_snapshot_locked": true
+      },
+      "verifier_attestation_required": {
+        "evidence_hash_len": 64,
+        "human_signoff": true,
+        "verifier_attested": false,
+        "worm_snapshot_locked": true
+      },
+      "worm_snapshot_not_locked": {
+        "evidence_hash_len": 64,
+        "human_signoff": true,
+        "verifier_attested": true,
+        "worm_snapshot_locked": false
+      }
+    },
+    "digest": "fcef312c6fd084b8d7f8f5aa2f75f7632ac7099939a4bf61f2b0906118ee305f"
+  }
+]

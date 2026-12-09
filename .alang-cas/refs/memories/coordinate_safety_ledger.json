@@ -1,0 +1,8 @@
+{
+  "unit": "coordinate_safety_ledger",
+  "module": "phycord_coordinate_omega",
+  "epoch": 1,
+  "head_hash": "6a34742a44b952341b94b5f0f8ac5fec6cbe8f041c2fd5ea5d55f2ab37b46064",
+  "parent_hash": "genesis",
+  "updated_at_unix_micro": 1796799007612755
+}

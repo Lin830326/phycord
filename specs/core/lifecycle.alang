@@ -1,0 +1,54 @@
+; Phycord 通用生命週期與不戰契約規格
+(module "phycord_core_lifecycle")
+
+(type AttemptCount (int 1 10))
+(type RedSignalCount (int 0 100))
+
+; 步驟閘門規則：產物有效、無阻斷性紅盾、且在重試預算內
+(rule step_gate_rule
+  (inputs
+    (artifacts_valid bool)
+    (blocking_red_signals RedSignalCount)
+    (attempt AttemptCount)
+    (max_attempts AttemptCount))
+  (require (= artifacts_valid true) "artifacts_invalid")
+  (require (= blocking_red_signals 0) "blocking_red_signals_present")
+  (require (<= attempt max_attempts) "attempt_budget_exceeded"))
+
+; 人工簽核與規格鎖定規則：規格雜湊必須吻合，若需人工簽核則必須已簽核
+(rule signoff_policy_rule
+  (inputs
+    (requires_human_signoff bool)
+    (human_signed_off bool)
+    (spec_hash_matched bool))
+  (require (= spec_hash_matched true) "spec_hash_mismatch")
+  (require (implies requires_human_signoff human_signed_off) "human_signoff_required"))
+
+(flow sop_lifecycle
+  (states idle active awaiting_checkpoint awaiting_signoff completed blocked aborted)
+  (start idle)
+  (ends completed aborted)
+  (effects advance_step commit_irreversible)
+  (gates step_verified checkpoint_passed human_signoff)
+  (budget rework 5)
+
+  (require_gate advance_step step_verified)
+  (require_rule advance_step step_gate_rule)
+
+  (require_gate commit_irreversible step_verified)
+  (require_gate commit_irreversible checkpoint_passed)
+  (require_gate commit_irreversible human_signoff)
+  (require_rule commit_irreversible step_gate_rule)
+  (require_rule commit_irreversible signoff_policy_rule)
+
+  (edge idle active (action "start"))
+  (edge active awaiting_checkpoint (action "verify_step") (passes step_verified) (requires_rule step_gate_rule) (effects advance_step))
+  (edge awaiting_checkpoint active (action "rework_from_checkpoint") (clears_gates step_verified checkpoint_passed human_signoff) (clears_rules step_gate_rule signoff_policy_rule) (uses_budget rework))
+  (edge awaiting_checkpoint awaiting_signoff (action "pass_checkpoint") (passes checkpoint_passed))
+  (edge awaiting_signoff active (action "reject_signoff") (clears_gates step_verified checkpoint_passed human_signoff) (clears_rules step_gate_rule signoff_policy_rule) (uses_budget rework))
+  (edge awaiting_signoff completed (action "approve_and_commit") (passes human_signoff) (requires_rule signoff_policy_rule) (effects commit_irreversible))
+  (edge active blocked (action "mark_blocked"))
+  (edge blocked active (action "resume_blocked") (max_loops 5))
+  (edge idle aborted (action "abort"))
+  (edge active aborted (action "abort"))
+  (edge blocked aborted (action "abort")))

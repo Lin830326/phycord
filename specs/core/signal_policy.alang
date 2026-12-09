@@ -1,0 +1,58 @@
+; Phycord 留痕訊號（Stigmergy）路由與防污染策略
+(module "phycord_signal_policy")
+
+(type SignalSymbol (enum "plus" "minus" "red" "cooldown" "timeout"))
+(type RouteStatus (enum "red_blocked" "cooldown_active" "friction" "overgrown" "healthy"))
+(type WriteMode (enum "direct_commit" "proposed_only"))
+(type DaysCount (int 0 3650))
+(type ScoreMilli (int -100000 100000))
+(type NoteLength (int 0 2000))
+
+; 紅盾訊號寫入規則：只有人工確認後才允許正式生效
+(rule signal_write_rule
+  (inputs
+    (symbol SignalSymbol)
+    (human_verified bool))
+  (require (implies (= symbol "red") (= human_verified true)) "red_signal_requires_human_verification"))
+
+; 紅盾訊號解除規則：只有人工確認且填寫至少 5 字元解除原因才允許解除阻斷
+(rule signal_resolve_rule
+  (inputs
+    (symbol SignalSymbol)
+    (human_verified bool)
+    (reason_len NoteLength))
+  (require (= symbol "red") "only_red_signal_requires_resolve")
+  (require (= human_verified true) "red_resolve_requires_human_verification")
+  (require (>= reason_len 5) "resolve_reason_too_short"))
+
+; 寫入模式分類：未經人工確認的紅盾一律只能進 proposed_only
+(transform classify_write_mode
+  (inputs
+    (symbol SignalSymbol)
+    (human_verified bool))
+  (outputs
+    (mode WriteMode))
+  (emit mode
+    (if (and (= symbol "red") (= human_verified false))
+      "proposed_only"
+      "direct_commit")))
+
+; 路由狀態分類：紅盾 > 冷卻 > 負向摩擦 > 長草(>90天) > 健康
+(transform classify_route_status
+  (inputs
+    (has_verified_red bool)
+    (in_cooldown bool)
+    (days_since_last DaysCount)
+    (score_milli ScoreMilli))
+  (outputs
+    (status RouteStatus))
+  (emit status
+    (if has_verified_red
+      "red_blocked"
+      (if in_cooldown
+        "cooldown_active"
+        (if (< score_milli 0)
+          "friction"
+          (if (>= days_since_last 90)
+            "overgrown"
+            "healthy"))))))

@@ -1,0 +1,491 @@
+[
+  {
+    "version": "1.0",
+    "module_hash": "79516e7d8df3fa6a083164c0551087b1e34f33ebf241464049f055da2b50498c",
+    "unit": "evaluate_target_conductance",
+    "kind": "transform",
+    "rlimit": 500000,
+    "proven_properties": [
+      "all_requires_satisfiable",
+      "no_dead_requires",
+      "output_within_bounds:expected_prob_ppm",
+      "output_within_bounds:grounded_conductance_ppm",
+      "output_within_bounds:adjusted_conductance_ppm",
+      "postcondition_proven:expected_prob_ge_belief",
+      "postcondition_proven:adjusted_le_grounded",
+      "epistemic_promotion_proven:quorum",
+      "epistemic_promotion_proven:quorum"
+    ],
+    "witness": {
+      "local_opinion": {
+        "a": 0,
+        "b": 1000000,
+        "d": 0,
+        "u": 0
+      },
+      "min_conductance_ppm": 0,
+      "quorum_op": {
+        "a": 0,
+        "b": 700000,
+        "d": 300000,
+        "u": 0
+      },
+      "raw_conductance_ppm": 0,
+      "topology_opinion": {
+        "a": 0,
+        "b": 1000000,
+        "d": 0,
+        "u": 0
+      }
+    },
+    "counterexamples": {
+      "conductance_below_threshold": {
+        "local_opinion": {
+          "a": 0,
+          "b": 1000000,
+          "d": 0,
+          "u": 0
+        },
+        "min_conductance_ppm": 1,
+        "quorum_op": {
+          "a": 0,
+          "b": 700000,
+          "d": 300000,
+          "u": 0
+        },
+        "raw_conductance_ppm": 0,
+        "topology_opinion": {
+          "a": 0,
+          "b": 1000000,
+          "d": 0,
+          "u": 0
+        }
+      },
+      "quorum_confidence_insufficient": {
+        "local_opinion": {
+          "a": 0,
+          "b": 1000000,
+          "d": 0,
+          "u": 0
+        },
+        "min_conductance_ppm": 0,
+        "quorum_op": {
+          "a": 0,
+          "b": 699999,
+          "d": 300001,
+          "u": 0
+        },
+        "raw_conductance_ppm": 0,
+        "topology_opinion": {
+          "a": 0,
+          "b": 1000000,
+          "d": 0,
+          "u": 0
+        }
+      }
+    },
+    "farkas_proofs": [
+      {
+        "theorem": "output_within_bounds:expected_prob_ppm:lower",
+        "variables": [
+          "__sm_0",
+          "quorum_op__b",
+          "quorum_op__u"
+        ],
+        "constraints": [
+          {
+            "label": "domain quorum_op__u \u003e= 0",
+            "coeffs": {
+              "quorum_op__u": -1
+            },
+            "rhs": 0
+          },
+          {
+            "label": "require \"quorum_confidence_insufficient\"",
+            "coeffs": {
+              "quorum_op__b": -1
+            },
+            "rhs": -700000
+          },
+          {
+            "label": "expected_prob:floor_lb",
+            "coeffs": {
+              "__sm_0": -1000000,
+              "quorum_op__u": 500000
+            },
+            "rhs": 999999
+          },
+          {
+            "label": "negated_goal: expected_prob_ppm \u003c 0",
+            "coeffs": {
+              "__sm_0": 1,
+              "quorum_op__b": 1
+            },
+            "rhs": -1
+          }
+        ],
+        "multipliers": [
+          "500000",
+          "1000000",
+          "1",
+          "1000000"
+        ],
+        "contradiction_rhs": "-700000000001"
+      },
+      {
+        "theorem": "output_within_bounds:expected_prob_ppm:upper",
+        "variables": [
+          "__sm_0",
+          "quorum_op__b",
+          "quorum_op__d",
+          "quorum_op__u"
+        ],
+        "constraints": [
+          {
+            "label": "domain quorum_op__b \u003c= 1000000",
+            "coeffs": {
+              "quorum_op__b": 1
+            },
+            "rhs": 1000000
+          },
+          {
+            "label": "domain quorum_op__d \u003e= 0",
+            "coeffs": {
+              "quorum_op__d": -1
+            },
+            "rhs": 0
+          },
+          {
+            "label": "domain quorum_op simplex_ub",
+            "coeffs": {
+              "quorum_op__b": 1,
+              "quorum_op__d": 1,
+              "quorum_op__u": 1
+            },
+            "rhs": 1000000
+          },
+          {
+            "label": "expected_prob:floor_ub",
+            "coeffs": {
+              "__sm_0": 1000000,
+              "quorum_op__u": -500000
+            },
+            "rhs": 0
+          },
+          {
+            "label": "negated_goal: expected_prob_ppm \u003e 1000000",
+            "coeffs": {
+              "__sm_0": -1,
+              "quorum_op__b": -1
+            },
+            "rhs": -1000001
+          }
+        ],
+        "multipliers": [
+          "500000",
+          "500000",
+          "500000",
+          "1",
+          "1000000"
+        ],
+        "contradiction_rhs": "-1000000"
+      },
+      {
+        "theorem": "output_within_bounds:grounded_conductance_ppm:lower",
+        "variables": [
+          "raw_conductance_ppm"
+        ],
+        "constraints": [
+          {
+            "label": "domain raw_conductance_ppm \u003e= 0",
+            "coeffs": {
+              "raw_conductance_ppm": -1
+            },
+            "rhs": 0
+          },
+          {
+            "label": "negated_goal: grounded_conductance_ppm \u003c 0",
+            "coeffs": {
+              "raw_conductance_ppm": 1
+            },
+            "rhs": -1
+          }
+        ],
+        "multipliers": [
+          "1",
+          "1"
+        ],
+        "contradiction_rhs": "-1"
+      },
+      {
+        "theorem": "output_within_bounds:grounded_conductance_ppm:upper",
+        "variables": [
+          "raw_conductance_ppm"
+        ],
+        "constraints": [
+          {
+            "label": "domain raw_conductance_ppm \u003c= 1000000",
+            "coeffs": {
+              "raw_conductance_ppm": 1
+            },
+            "rhs": 1000000
+          },
+          {
+            "label": "negated_goal: grounded_conductance_ppm \u003e 1000000",
+            "coeffs": {
+              "raw_conductance_ppm": -1
+            },
+            "rhs": -1000001
+          }
+        ],
+        "multipliers": [
+          "1",
+          "1"
+        ],
+        "contradiction_rhs": "-1"
+      },
+      {
+        "theorem": "output_within_bounds:adjusted_conductance_ppm:lower",
+        "variables": [
+          "__sm_1",
+          "raw_conductance_ppm"
+        ],
+        "constraints": [
+          {
+            "label": "domain raw_conductance_ppm \u003e= 0",
+            "coeffs": {
+              "raw_conductance_ppm": -1
+            },
+            "rhs": 0
+          },
+          {
+            "label": "scale_mul:half_even_lb",
+            "coeffs": {
+              "__sm_1": -10000,
+              "raw_conductance_ppm": 9500
+            },
+            "rhs": 5000
+          },
+          {
+            "label": "negated_goal: adjusted_conductance_ppm \u003c 0",
+            "coeffs": {
+              "__sm_1": 1
+            },
+            "rhs": -1
+          }
+        ],
+        "multipliers": [
+          "9500",
+          "1",
+          "10000"
+        ],
+        "contradiction_rhs": "-5000"
+      },
+      {
+        "theorem": "output_within_bounds:adjusted_conductance_ppm:upper",
+        "variables": [
+          "__sm_1",
+          "raw_conductance_ppm"
+        ],
+        "constraints": [
+          {
+            "label": "domain raw_conductance_ppm \u003c= 1000000",
+            "coeffs": {
+              "raw_conductance_ppm": 1
+            },
+            "rhs": 1000000
+          },
+          {
+            "label": "scale_mul:half_even_ub",
+            "coeffs": {
+              "__sm_1": 10000,
+              "raw_conductance_ppm": -9500
+            },
+            "rhs": 5000
+          },
+          {
+            "label": "negated_goal: adjusted_conductance_ppm \u003e 1000000",
+            "coeffs": {
+              "__sm_1": -1
+            },
+            "rhs": -1000001
+          }
+        ],
+        "multipliers": [
+          "9500",
+          "1",
+          "10000"
+        ],
+        "contradiction_rhs": "-500005000"
+      },
+      {
+        "theorem": "postcondition_proven:expected_prob_ge_belief",
+        "variables": [
+          "__sm_0",
+          "quorum_op__u"
+        ],
+        "constraints": [
+          {
+            "label": "domain quorum_op__u \u003e= 0",
+            "coeffs": {
+              "quorum_op__u": -1
+            },
+            "rhs": 0
+          },
+          {
+            "label": "expected_prob:floor_lb",
+            "coeffs": {
+              "__sm_0": -1000000,
+              "quorum_op__u": 500000
+            },
+            "rhs": 999999
+          },
+          {
+            "label": "negated_ensures \"expected_prob_ge_belief\"",
+            "coeffs": {
+              "__sm_0": 1
+            },
+            "rhs": -1
+          }
+        ],
+        "multipliers": [
+          "500000",
+          "1",
+          "1000000"
+        ],
+        "contradiction_rhs": "-1"
+      },
+      {
+        "theorem": "postcondition_proven:adjusted_le_grounded",
+        "variables": [
+          "__sm_1",
+          "raw_conductance_ppm"
+        ],
+        "constraints": [
+          {
+            "label": "domain raw_conductance_ppm \u003e= 0",
+            "coeffs": {
+              "raw_conductance_ppm": -1
+            },
+            "rhs": 0
+          },
+          {
+            "label": "scale_mul:half_even_ub",
+            "coeffs": {
+              "__sm_1": 10000,
+              "raw_conductance_ppm": -9500
+            },
+            "rhs": 5000
+          },
+          {
+            "label": "negated_ensures \"adjusted_le_grounded\"",
+            "coeffs": {
+              "__sm_1": -1,
+              "raw_conductance_ppm": 1
+            },
+            "rhs": -1
+          }
+        ],
+        "multipliers": [
+          "500",
+          "1",
+          "10000"
+        ],
+        "contradiction_rhs": "-5000"
+      },
+      {
+        "theorem": "epistemic_promotion_proven:quorum:belief",
+        "variables": [
+          "quorum_op__b"
+        ],
+        "constraints": [
+          {
+            "label": "require \"quorum_confidence_insufficient\"",
+            "coeffs": {
+              "quorum_op__b": -1
+            },
+            "rhs": -700000
+          },
+          {
+            "label": "negated_goal: belief \u003c 700000",
+            "coeffs": {
+              "quorum_op__b": 1
+            },
+            "rhs": 699999
+          }
+        ],
+        "multipliers": [
+          "1",
+          "1"
+        ],
+        "contradiction_rhs": "-1"
+      },
+      {
+        "theorem": "epistemic_promotion_proven:quorum:uncertainty",
+        "variables": [
+          "quorum_op__u"
+        ],
+        "constraints": [
+          {
+            "label": "require \"quorum_confidence_insufficient\"",
+            "coeffs": {
+              "quorum_op__u": 1
+            },
+            "rhs": 200000
+          },
+          {
+            "label": "negated_goal: uncertainty \u003e 200000",
+            "coeffs": {
+              "quorum_op__u": -1
+            },
+            "rhs": -200001
+          }
+        ],
+        "multipliers": [
+          "1",
+          "1"
+        ],
+        "contradiction_rhs": "-1"
+      }
+    ],
+    "digest": "c958c7a71fd9534c890139436ab0a19be9057efd07dfb91e218211e4b829afb6"
+  },
+  {
+    "version": "1.0",
+    "module_hash": "79516e7d8df3fa6a083164c0551087b1e34f33ebf241464049f055da2b50498c",
+    "unit": "coordinate_safety_ledger",
+    "kind": "memory",
+    "rlimit": 500000,
+    "proven_properties": [
+      "all_requires_satisfiable",
+      "no_dead_requires"
+    ],
+    "witness": {
+      "active_verified_notes": 0,
+      "blocking_red_signals": 0,
+      "fencing_token": 1,
+      "last_committed_fencing": 0
+    },
+    "counterexamples": {
+      "blocking_red_signals_present": {
+        "active_verified_notes": 12,
+        "blocking_red_signals": 1,
+        "fencing_token": 1,
+        "last_committed_fencing": 0
+      },
+      "fencing_token_must_increase": {
+        "active_verified_notes": 12,
+        "blocking_red_signals": 0,
+        "fencing_token": 0,
+        "last_committed_fencing": 0
+      },
+      "verified_notes_cap_12": {
+        "active_verified_notes": 13,
+        "blocking_red_signals": 0,
+        "fencing_token": 1,
+        "last_committed_fencing": 0
+      }
+    },
+    "digest": "3ed4ba826bd560de86065685349cf06e177e25f9d295acbfff362eb1e3c3b176"
+  }
+]

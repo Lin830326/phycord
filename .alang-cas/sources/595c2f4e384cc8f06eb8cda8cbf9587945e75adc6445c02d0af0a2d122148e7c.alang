@@ -1,0 +1,78 @@
+; Phycord 企業資料 ETL 維度（data_etl）不戰契約規格
+(module "phycord_module_data_etl")
+
+(type RowCount (int 0 100000000))
+(type DiffCents (int 0 100000000))
+(type RedSignalCount (int 0 100))
+(type SchemaVersion (int 1 10000))
+
+; Schema 漂移檢核規則：Schema SHA 一致、無破壞性漂移、目標版本不落後來源
+(rule schema_drift_rule
+  (inputs
+    (schema_hash_matched bool)
+    (breaking_drift_detected bool)
+    (source_schema_version SchemaVersion)
+    (target_schema_version SchemaVersion))
+  (require (= schema_hash_matched true) "schema_hash_mismatch")
+  (require (= breaking_drift_detected false) "breaking_schema_drift_detected")
+  (require (>= target_schema_version source_schema_version) "target_schema_version_behind"))
+
+; 筆數／金額對帳與紅盾檢查規則：來源筆數與金額差異均為零誤差、對帳已驗證且無阻斷紅盾
+(rule balance_reconcile_rule
+  (inputs
+    (row_count_diff RowCount)
+    (amount_diff_cents DiffCents)
+    (reconcile_verified bool)
+    (blocking_red_signals RedSignalCount))
+  (require (= row_count_diff 0) "row_count_reconcile_mismatch")
+  (require (= amount_diff_cents 0) "amount_reconcile_diff_nonzero")
+  (require (= reconcile_verified true) "reconcile_not_verified")
+  (require (= blocking_red_signals 0) "blocking_red_signals_present"))
+
+; ODS/DW 正式落盤不戰契約：須人工簽核、驗證者背書、備份就緒、且無阻斷紅盾
+(rule ods_dw_commit_rule
+  (inputs
+    (human_signoff bool)
+    (verifier_attested bool)
+    (backup_snapshot_ready bool)
+    (blocking_red_signals RedSignalCount))
+  (require (= human_signoff true) "human_signoff_required")
+  (require (= verifier_attested true) "verifier_attestation_required")
+  (require (= backup_snapshot_ready true) "backup_snapshot_not_ready")
+  (require (= blocking_red_signals 0) "blocking_red_signals_present"))
+
+(flow etl_lifecycle
+  (states draft extracted validated ods_loaded dw_published quarantined aborted)
+  (start draft)
+  (ends dw_published quarantined aborted)
+  (effects load_ods publish_dw quarantine_batch)
+  (gates (extract_gate agent) (reconcile_gate verifier) (ods_gate verifier) (dw_signoff human))
+  (budget rework_budget 5)
+
+  (require_gate load_ods extract_gate)
+  (require_gate load_ods reconcile_gate)
+  (require_gate load_ods ods_gate)
+  (require_rule load_ods schema_drift_rule)
+  (require_rule load_ods balance_reconcile_rule)
+
+  (require_gate publish_dw extract_gate)
+  (require_gate publish_dw reconcile_gate)
+  (require_gate publish_dw ods_gate)
+  (require_gate publish_dw dw_signoff)
+  (require_rule publish_dw schema_drift_rule)
+  (require_rule publish_dw balance_reconcile_rule)
+  (require_rule publish_dw ods_dw_commit_rule)
+
+  (edge draft extracted (action "extract_source") (passes extract_gate) (requires_rule schema_drift_rule))
+  (edge extracted validated (action "validate_reconcile") (passes reconcile_gate) (requires_rule balance_reconcile_rule))
+  (edge extracted draft (action "rework_extract") (clears_gates extract_gate reconcile_gate ods_gate dw_signoff) (clears_rules schema_drift_rule balance_reconcile_rule ods_dw_commit_rule) (uses_budget rework_budget))
+  (edge validated ods_loaded (action "load_ods") (passes ods_gate) (effects load_ods))
+  (edge validated draft (action "rework_validation") (clears_gates extract_gate reconcile_gate ods_gate dw_signoff) (clears_rules schema_drift_rule balance_reconcile_rule ods_dw_commit_rule) (uses_budget rework_budget))
+  (edge ods_loaded dw_published (action "publish_dw") (passes dw_signoff) (requires_rule ods_dw_commit_rule) (effects publish_dw))
+  (edge extracted quarantined (action "quarantine") (effects quarantine_batch))
+  (edge validated quarantined (action "quarantine") (effects quarantine_batch))
+  (edge ods_loaded quarantined (action "quarantine") (effects quarantine_batch))
+  (edge draft aborted (action "abort"))
+  (edge extracted aborted (action "abort"))
+  (edge validated aborted (action "abort"))
+  (edge ods_loaded aborted (action "abort")))

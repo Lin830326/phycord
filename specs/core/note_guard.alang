@@ -1,0 +1,17 @@
+; Phycord 避坑筆記治理規格
+(module "phycord_note_guard")
+
+(type NoteCount (int 0 100))
+(type ContentLength (int 0 2000))
+
+; 避坑筆記核准規則：需人工確認、未達條數上限、且內容長度介於 5..500 字元
+(rule verify_note_rule
+  (inputs
+    (current_verified_count NoteCount)
+    (max_verified_count NoteCount)
+    (human_verified bool)
+    (content_len ContentLength))
+  (require (= human_verified true) "note_requires_human_verification")
+  (require (< current_verified_count max_verified_count) "note_limit_reached")
+  (require (>= content_len 5) "note_too_short")
+  (require (<= content_len 500) "note_too_long"))

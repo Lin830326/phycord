@@ -1,0 +1,4 @@
+bin/
+.phycord/
+.alang-cas/bus/
+*.exe

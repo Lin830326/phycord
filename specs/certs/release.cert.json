@@ -1,0 +1,136 @@
+[
+  {
+    "version": "1.0",
+    "module_hash": "f4d3b464175afb326056ae9b14c649b24596cffeee0416e464e1c411758f5e69",
+    "unit": "test_pass_rule",
+    "kind": "rule",
+    "rlimit": 500000,
+    "proven_properties": [
+      "all_requires_satisfiable",
+      "no_dead_requires"
+    ],
+    "witness": {
+      "failed_tests": 0,
+      "tests_passed": true
+    },
+    "counterexamples": {
+      "failed_tests_nonzero": {
+        "failed_tests": 1,
+        "tests_passed": true
+      },
+      "tests_not_passed": {
+        "failed_tests": 0,
+        "tests_passed": false
+      }
+    },
+    "digest": "fd156dd1164c0a32b728d87eae6d7c2cf621e3c04d2f5ff0860261f265b48fb5"
+  },
+  {
+    "version": "1.0",
+    "module_hash": "f4d3b464175afb326056ae9b14c649b24596cffeee0416e464e1c411758f5e69",
+    "unit": "pr_ci_rule",
+    "kind": "rule",
+    "rlimit": 500000,
+    "proven_properties": [
+      "all_requires_satisfiable",
+      "no_dead_requires"
+    ],
+    "witness": {
+      "ci_green": true,
+      "head_sha_matched": true
+    },
+    "counterexamples": {
+      "ci_not_green": {
+        "ci_green": false,
+        "head_sha_matched": true
+      },
+      "head_sha_mismatch": {
+        "ci_green": true,
+        "head_sha_matched": false
+      }
+    },
+    "digest": "c7c80b9e1991753886552698a5a20afc67bc44b3b217f763af848f2d955fe5d1"
+  },
+  {
+    "version": "1.0",
+    "module_hash": "f4d3b464175afb326056ae9b14c649b24596cffeee0416e464e1c411758f5e69",
+    "unit": "deploy_vow_rule",
+    "kind": "rule",
+    "rlimit": 500000,
+    "proven_properties": [
+      "all_requires_satisfiable",
+      "no_dead_requires"
+    ],
+    "witness": {
+      "backup_verified": true,
+      "blocking_red_signals": 0,
+      "human_signoff": true,
+      "maintenance_approved": true,
+      "traffic_drained": true
+    },
+    "counterexamples": {
+      "backup_not_verified": {
+        "backup_verified": false,
+        "blocking_red_signals": 0,
+        "human_signoff": true,
+        "maintenance_approved": true,
+        "traffic_drained": true
+      },
+      "blocking_red_signals_present": {
+        "backup_verified": true,
+        "blocking_red_signals": 1,
+        "human_signoff": true,
+        "maintenance_approved": true,
+        "traffic_drained": true
+      },
+      "human_signoff_required": {
+        "backup_verified": true,
+        "blocking_red_signals": 0,
+        "human_signoff": false,
+        "maintenance_approved": true,
+        "traffic_drained": true
+      },
+      "maintenance_approval_required": {
+        "backup_verified": true,
+        "blocking_red_signals": 0,
+        "human_signoff": true,
+        "maintenance_approved": false,
+        "traffic_drained": true
+      },
+      "traffic_not_drained": {
+        "backup_verified": true,
+        "blocking_red_signals": 0,
+        "human_signoff": true,
+        "maintenance_approved": true,
+        "traffic_drained": false
+      }
+    },
+    "digest": "12dc8c55a9871d145f52abe97fa6dfc46fa3b8cd93c5bd203ce31a07ebc2b486"
+  },
+  {
+    "version": "1.0",
+    "module_hash": "f4d3b464175afb326056ae9b14c649b24596cffeee0416e464e1c411758f5e69",
+    "unit": "rollback_rule",
+    "kind": "rule",
+    "rlimit": 500000,
+    "proven_properties": [
+      "all_requires_satisfiable",
+      "no_dead_requires"
+    ],
+    "witness": {
+      "deploy_failed_or_aborted": true,
+      "snapshot_available": true
+    },
+    "counterexamples": {
+      "rollback_not_triggered": {
+        "deploy_failed_or_aborted": false,
+        "snapshot_available": true
+      },
+      "snapshot_unavailable": {
+        "deploy_failed_or_aborted": true,
+        "snapshot_available": false
+      }
+    },
+    "digest": "ea9fcba9b9dc990fab93dceb5e8a30fc6edd9746a70f1f5f2041ed305c1b53d5"
+  }
+]
