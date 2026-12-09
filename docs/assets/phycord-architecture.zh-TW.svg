@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="1200" height="700" role="img" aria-label="Phycord v2.0 AI Agent 調用、記憶喚醒與零信任硬閘門架構圖">
+  <defs>
+    <marker id="arrTeal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0F766E"/>
+    </marker>
+    <marker id="arrSlate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="arrAmber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#B45309"/>
+    </marker>
+    <style>
+      .s { font-family: 'Noto Sans TC', 'Microsoft JhengHei', 'Segoe UI', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Pure White Editorial Canvas -->
+  <rect x="0" y="0" width="1200" height="700" fill="#FFFFFF"/>
+  <rect x="0.5" y="0.5" width="1199" height="699" rx="4" fill="none" stroke="#E2E8F0" stroke-width="1"/>
+
+  <!-- Header -->
+  <text x="32" y="40" class="s" font-size="18.5" font-weight="700" fill="#0F172A">AI Agent 調用 Phycord v2.0 架構：記憶喚醒、拓撲判斷與零信任硬閘門</text>
+  <text x="32" y="63" class="s" font-size="12" fill="#64748B">14 支 stdio MCP 工具 / CLI / HTTP · Go os.Root 沙盒 · 四腦區程序性記憶與不可自簽閉環</text>
+  <text x="1168" y="40" text-anchor="end" class="m" font-size="11.5" fill="#64748B">系統架構 · v2.0</text>
+  <line x1="32" y1="80" x2="1168" y2="80" stroke="#CBD5E1" stroke-width="1.2"/>
+
+  <!-- ==================== LEFT COLUMN: CALLERS & TRUST BOUNDARY ==================== -->
+  <!-- AI Coding Agent Card -->
+  <rect x="32" y="102" width="214" height="172" rx="4" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.4"/>
+  <rect x="32" y="102" width="214" height="3.5" rx="1" fill="#0F766E"/>
+  <g>
+    <polygon points="52.0,115.0 52.0,126.0 42.1,121.0" fill="#5EEAD4"/>
+    <polygon points="52.0,115.0 61.9,121.0 52.0,126.0" fill="#2DD4BF"/>
+    <polygon points="61.9,121.0 61.9,130.9 52.0,126.0" fill="#0D9488"/>
+    <polygon points="61.9,130.9 52.0,137.0 42.1,130.9 52.0,126.0" fill="#084C61"/>
+    <polygon points="42.1,130.9 42.1,121.0 52.0,126.0" fill="#0D9488"/>
+    <polygon points="52.0,115.0 61.9,121.0 61.9,130.9 52.0,137.0 42.1,130.9 42.1,121.0" fill="none" stroke="#0F766E" stroke-width="0.9" stroke-linejoin="round"/>
+    <text x="52" y="129.5" text-anchor="middle" class="m" font-size="9.5" font-weight="700" fill="#FFFFFF">AI</text>
+  </g>
+  <text x="70" y="125" class="s" font-size="13" font-weight="700" fill="#0F172A">AI 開發代理</text>
+  <text x="70" y="140" class="m" font-size="10" fill="#64748B">Antigravity · Claude · Codex</text>
+  <line x1="44" y1="150" x2="234" y2="150" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="44" y="168" class="s" font-size="11" fill="#334155">依 SKILL.md 條件觸發</text>
+  <text x="44" y="185" class="s" font-size="11" fill="#334155">僅啟動於跨視窗高風險流程：</text>
+  <text x="44" y="202" class="m" font-size="10.2" font-weight="600" fill="#0F766E">release / data_etl / sec / infra</text>
+  <text x="44" y="226" class="s" font-size="10" font-weight="700" fill="#64748B">調用介面</text>
+  <rect x="44" y="234" width="66" height="24" rx="2" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1"/>
+  <text x="77" y="250" text-anchor="middle" class="m" font-size="10.5" font-weight="700" fill="#0F766E">MCP (14)</text>
+  <rect x="116" y="234" width="48" height="24" rx="2" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="140" y="250" text-anchor="middle" class="m" font-size="10.5" font-weight="600" fill="#334155">CLI</text>
+  <rect x="170" y="234" width="54" height="24" rx="2" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="197" y="250" text-anchor="middle" class="m" font-size="10.5" font-weight="600" fill="#334155">HTTP</text>
+
+  <!-- Zero-Trust Boundary -->
+  <text x="139" y="348" text-anchor="middle" class="s" font-size="11" font-weight="700" fill="#B45309">零信任邊界</text>
+  <line x1="32" y1="358" x2="246" y2="358" stroke="#D97706" stroke-width="1.3" stroke-dasharray="5 4"/>
+  <text x="139" y="374" text-anchor="middle" class="m" font-size="10" fill="#92400E">私鑰絕不進入工作區</text>
+
+  <!-- Human / Verifier Principal Card -->
+  <rect x="32" y="466" width="214" height="174" rx="4" fill="#FFFFFF" stroke="#B45309" stroke-width="1.3"/>
+  <rect x="32" y="466" width="214" height="3.5" rx="1" fill="#D97706"/>
+  <g>
+    <polygon points="52.0,479.0 52.0,490.0 42.1,485.1" fill="#FDE68A"/>
+    <polygon points="52.0,479.0 61.9,485.1 52.0,490.0" fill="#F59E0B"/>
+    <polygon points="61.9,485.1 61.9,494.9 52.0,490.0" fill="#D97706"/>
+    <polygon points="61.9,494.9 52.0,501.0 42.1,494.9 52.0,490.0" fill="#92400E"/>
+    <polygon points="42.1,494.9 42.1,485.1 52.0,490.0" fill="#D97706"/>
+    <polygon points="52.0,479.0 61.9,485.1 61.9,494.9 52.0,501.0 42.1,494.9 42.1,485.1" fill="none" stroke="#B45309" stroke-width="0.9" stroke-linejoin="round"/>
+    <text x="52" y="493.5" text-anchor="middle" class="m" font-size="9.5" font-weight="700" fill="#FFFFFF">PK</text>
+  </g>
+  <text x="70" y="489" class="s" font-size="13" font-weight="700" fill="#0F172A">人類 / 驗證者主體</text>
+  <text x="70" y="504" class="s" font-size="10" fill="#64748B">Ed25519 離線私鑰簽核</text>
+  <line x1="44" y1="514" x2="234" y2="514" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="44" y="534" class="s" font-size="11" font-weight="600" fill="#0F172A">1. sign-vow：簽發範圍綁定</text>
+  <text x="44" y="551" class="m" font-size="10.2" fill="#B45309">   phcap_v1_... Capability Token</text>
+  <text x="44" y="578" class="s" font-size="11" font-weight="600" fill="#0F172A">2. verify / resolve：核可或駁回</text>
+  <text x="44" y="595" class="s" font-size="10.5" fill="#475569">   proposed 隔離筆記與紅盾</text>
+  <rect x="44" y="608" width="190" height="20" rx="2" fill="#FFFBEB" stroke="#FDE68A"/>
+  <text x="139" y="622" text-anchor="middle" class="m" font-size="9" fill="#92400E">.phycord/trust/keys.json (pub)</text>
+
+  <!-- ==================== RIGHT CONTAINER: PHYCORD RUNTIME ==================== -->
+  <rect x="288" y="102" width="880" height="548" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="308" y="123" class="s" font-size="12" font-weight="700" fill="#0F172A">Phycord v2.0 執行核心</text>
+  <text x="1144" y="123" text-anchor="end" class="m" font-size="10.5" fill="#475569">Go os.Root 路徑沙盒 · 零外部依賴</text>
+
+  <!-- ROW 1: 01 Cerebellum (cas-status) + 02 Neocortex (focus) -->
+  <!-- Node 01 -->
+  <rect x="308" y="136" width="394" height="134" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.1"/>
+  <g>
+    <polygon points="328.0,147.0 328.0,158.0 318.1,153.1" fill="#5EEAD4"/>
+    <polygon points="328.0,147.0 337.9,153.1 328.0,158.0" fill="#2DD4BF"/>
+    <polygon points="337.9,153.1 337.9,162.9 328.0,158.0" fill="#0D9488"/>
+    <polygon points="337.9,162.9 328.0,169.0 318.1,162.9 328.0,158.0" fill="#084C61"/>
+    <polygon points="318.1,162.9 318.1,153.1 328.0,158.0" fill="#0D9488"/>
+    <polygon points="328.0,147.0 337.9,153.1 337.9,162.9 328.0,169.0 318.1,162.9 318.1,153.1" fill="none" stroke="#0F766E" stroke-width="0.9" stroke-linejoin="round"/>
+    <text x="328" y="161.5" text-anchor="middle" class="m" font-size="9.5" font-weight="700" fill="#FFFFFF">01</text>
+  </g>
+  <text x="346" y="158" class="s" font-size="12.5" font-weight="700" fill="#0F172A">小腦喚醒 · cas-status</text>
+  <text x="346" y="173" class="s" font-size="10.5" fill="#64748B">凍結規則與憑證完整性 (&lt; 3 ms)</text>
+  <line x1="320" y1="183" x2="690" y2="183" stroke="#F1F5F9" stroke-width="1"/>
+  <text x="320" y="200" class="s" font-size="11" fill="#334155">讀取 .alang-cas/ RFC-6962 Merkle 帳本</text>
+  <text x="320" y="217" class="s" font-size="11" fill="#334155">喚醒 coordinate_safety_ledger 不變量：</text>
+  <text x="320" y="234" class="m" font-size="10.2" fill="#0F172A">notes ≤ 12 · fencing 單調遞增 · 紅盾 = 0</text>
+  <text x="320" y="255" class="m" font-size="10.2" font-weight="700" fill="#0F766E">實測：1,650 B · P50 2.45 ms</text>
+
+  <!-- Node 02 -->
+  <rect x="748" y="136" width="396" height="134" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.1"/>
+  <g>
+    <polygon points="768.0,147.0 768.0,158.0 758.1,153.1" fill="#5EEAD4"/>
+    <polygon points="768.0,147.0 777.9,153.1 768.0,158.0" fill="#2DD4BF"/>
+    <polygon points="777.9,153.1 777.9,162.9 768.0,158.0" fill="#0D9488"/>
+    <polygon points="777.9,162.9 768.0,169.0 758.1,162.9 768.0,158.0" fill="#084C61"/>
+    <polygon points="758.1,162.9 758.1,153.1 768.0,158.0" fill="#0D9488"/>
+    <polygon points="768.0,147.0 777.9,153.1 777.9,162.9 768.0,169.0 758.1,162.9 758.1,153.1" fill="none" stroke="#0F766E" stroke-width="0.9" stroke-linejoin="round"/>
+    <text x="768" y="161.5" text-anchor="middle" class="m" font-size="9.5" font-weight="700" fill="#FFFFFF">02</text>
+  </g>
+  <text x="786" y="158" class="s" font-size="12.5" font-weight="700" fill="#0F172A">新皮質切片 · focus</text>
+  <text x="786" y="173" class="s" font-size="10.5" fill="#64748B">稀疏階段激活 (12.07× 壓縮)</text>
+  <line x1="760" y1="183" x2="1132" y2="183" stroke="#F1F5F9" stroke-width="1"/>
+  <text x="760" y="200" class="s" font-size="11" fill="#334155">依 run_id 鎖定 .phycord/runs/&lt;id&gt;.json</text>
+  <text x="760" y="217" class="s" font-size="11" fill="#334155">僅切出 RUNBOOK 當前 &lt;!-- stage:&lt;state&gt; --&gt;</text>
+  <text x="760" y="234" class="s" font-size="11" fill="#334155">載入 ≤ 12 條已驗證避坑筆記（過濾草稿）</text>
+  <text x="760" y="255" class="m" font-size="10.2" font-weight="700" fill="#0F766E">實測：4,868 B · 0 無關階段洩漏 · P50 1.81 ms</text>
+
+  <!-- ROW 2: 03 Hippocampus (sense) + 04 Prefrontal + ACC (gate) -->
+  <!-- Node 03 -->
+  <rect x="308" y="300" width="346" height="168" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.1"/>
+  <g>
+    <polygon points="328.0,311.0 328.0,322.0 318.1,317.1" fill="#5EEAD4"/>
+    <polygon points="328.0,311.0 337.9,317.1 328.0,322.0" fill="#2DD4BF"/>
+    <polygon points="337.9,317.1 337.9,326.9 328.0,322.0" fill="#0D9488"/>
+    <polygon points="337.9,326.9 328.0,333.0 318.1,326.9 328.0,322.0" fill="#084C61"/>
+    <polygon points="318.1,326.9 318.1,317.1 328.0,322.0" fill="#0D9488"/>
+    <polygon points="328.0,311.0 337.9,317.1 337.9,326.9 328.0,333.0 318.1,326.9 318.1,317.1" fill="none" stroke="#0F766E" stroke-width="0.9" stroke-linejoin="round"/>
+    <text x="328" y="325.5" text-anchor="middle" class="m" font-size="9.5" font-weight="700" fill="#FFFFFF">03</text>
+  </g>
+  <text x="346" y="322" class="s" font-size="12.5" font-weight="700" fill="#0F172A">海馬迴感知 · sense</text>
+  <text x="346" y="337" class="s" font-size="10.5" fill="#64748B">128-bit 主觀邏輯與 3-Hop 拓撲</text>
+  <line x1="320" y1="347" x2="642" y2="347" stroke="#F1F5F9" stroke-width="1"/>
+  <text x="320" y="365" class="s" font-size="11" fill="#334155">摺疊 .phycord/signals.jsonl (+ - x ~ !)</text>
+  <text x="320" y="383" class="s" font-size="11" fill="#334155">純整數半衰期衰減與 OpinionPPM 融合</text>
+  <text x="320" y="401" class="s" font-size="11" fill="#334155">EvidenceHash 防回音室去重 (4/5 抑制)</text>
+  <text x="320" y="419" class="s" font-size="11" fill="#334155">graphify 3-Hop 傳播：db-core → app-api</text>
+  <text x="320" y="447" class="m" font-size="10.2" font-weight="700" fill="#0F766E">實測：P50 &lt; 0.5 ms · 隔離未驗證 AI 紅盾</text>
+
+  <!-- Node 04 -->
+  <rect x="686" y="300" width="458" height="168" rx="4" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.3"/>
+  <g>
+    <polygon points="706.0,311.0 706.0,322.0 696.1,317.1" fill="#5EEAD4"/>
+    <polygon points="706.0,311.0 715.9,317.1 706.0,322.0" fill="#2DD4BF"/>
+    <polygon points="715.9,317.1 715.9,326.9 706.0,322.0" fill="#0D9488"/>
+    <polygon points="715.9,326.9 706.0,333.0 696.1,326.9 706.0,322.0" fill="#084C61"/>
+    <polygon points="696.1,326.9 696.1,317.1 706.0,322.0" fill="#0D9488"/>
+    <polygon points="706.0,311.0 715.9,317.1 715.9,326.9 706.0,333.0 696.1,326.9 696.1,317.1" fill="none" stroke="#0F766E" stroke-width="0.9" stroke-linejoin="round"/>
+    <text x="706" y="325.5" text-anchor="middle" class="m" font-size="9.5" font-weight="700" fill="#FFFFFF">04</text>
+  </g>
+  <text x="724" y="322" class="s" font-size="12.5" font-weight="700" fill="#0F172A">前額葉＋前扣帶迴 · gate</text>
+  <text x="724" y="337" class="s" font-size="10.5" fill="#64748B">A-Lang Ω + Z3 乘積自動機與零信任驗簽</text>
+  <line x1="698" y1="347" x2="1132" y2="347" stroke="#F1F5F9" stroke-width="1"/>
+  <text x="698" y="365" class="s" font-size="11" fill="#334155">1. 核對 policy.alang SHA-256 漂移與狀態轉移／預算規則</text>
+  <text x="698" y="383" class="s" font-size="11" fill="#334155">2. 核對 Ed25519 phcap_v1_、≤ 500ms 撤銷新鮮度與單調 Fencing</text>
+  <text x="698" y="401" class="s" font-size="11" fill="#334155">3. 檢查目標直接紅盾與上游連鎖紅盾（須為 0）</text>
+  <text x="698" y="419" class="s" font-size="11" fill="#334155">4. IdempotencyKey 冪等重播 ＋ MVCC SaveRunCAS 原子存檔</text>
+  <rect x="698" y="432" width="218" height="24" rx="2" fill="#F0FDFA" stroke="#0F766E" stroke-width="1"/>
+  <text x="807" y="448" text-anchor="middle" class="m" font-size="9.6" font-weight="700" fill="#0F766E">PASS · 推進與解鎖副作用 (7.73 ms)</text>
+  <rect x="924" y="432" width="208" height="24" rx="2" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+  <text x="1028" y="448" text-anchor="middle" class="m" font-size="9.6" font-weight="600" fill="#475569">BLOCK (exit=2) · 物理拒收並回傳理由</text>
+
+  <!-- ROW 3: 05 Memory Write-Back & Anti-Poisoning Quarantine -->
+  <rect x="308" y="502" width="836" height="128" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.1"/>
+  <g>
+    <polygon points="328.0,513.0 328.0,524.0 318.1,519.0" fill="#CBD5E1"/>
+    <polygon points="328.0,513.0 337.9,519.0 328.0,524.0" fill="#94A3B8"/>
+    <polygon points="337.9,519.0 337.9,529.0 328.0,524.0" fill="#64748B"/>
+    <polygon points="337.9,529.0 328.0,535.0 318.1,529.0 328.0,524.0" fill="#475569"/>
+    <polygon points="318.1,529.0 318.1,519.0 328.0,524.0" fill="#64748B"/>
+    <polygon points="328.0,513.0 337.9,519.0 337.9,529.0 328.0,535.0 318.1,529.0 318.1,519.0" fill="none" stroke="#475569" stroke-width="0.9" stroke-linejoin="round"/>
+    <text x="328" y="527.5" text-anchor="middle" class="m" font-size="9.5" font-weight="700" fill="#FFFFFF">05</text>
+  </g>
+  <text x="346" y="528" class="s" font-size="12.5" font-weight="700" fill="#0F172A">記憶寫回與防投毒隔離 · mark / note → proposed → verify</text>
+  <line x1="320" y1="540" x2="1132" y2="540" stroke="#F1F5F9" stroke-width="1"/>
+
+  <text x="320" y="560" class="s" font-size="11.5" font-weight="700" fill="#0F172A">Agent 留痕與待審隔離（零自簽污染）</text>
+  <text x="320" y="580" class="s" font-size="10.8" fill="#334155">• mark (+ / - / ~ / !) 追加寫入不可變 WAL (.phycord/signals.jsonl)</text>
+  <text x="320" y="600" class="s" font-size="10.8" fill="#334155">• AI 提報紅盾 x 與避坑 note 強制鎖進 proposed 池，不阻斷正常部署</text>
+
+  <line x1="734" y1="548" x2="734" y2="618" stroke="#E2E8F0" stroke-width="1"/>
+
+  <text x="750" y="560" class="s" font-size="11.5" font-weight="700" fill="#0F766E">人類簽核結晶與跨視窗回饋閉環</text>
+  <text x="750" y="580" class="s" font-size="10.8" fill="#334155">• verify 核可後由 note_guard 嚴限 ≤ 12 條晉升（第 13 條起物理拒收）</text>
+  <text x="750" y="600" class="s" font-size="10.8" fill="#334155">• 已驗證筆記與紅盾狀態自動回饋至下一視窗的 02 focus 與 03 sense</text>
+
+  <!-- ==================== DIRECTIONAL ARROWS (ZERO CROSSING) ==================== -->
+  <!-- AI Agent -> 01 cas-status -->
+  <line x1="246" y1="186" x2="306" y2="186" stroke="#0F766E" stroke-width="1.6" marker-end="url(#arrTeal)"/>
+  <text x="275" y="178" text-anchor="middle" class="m" font-size="9.5" font-weight="700" fill="#0F766E">1. 喚醒</text>
+
+  <!-- AI Agent -> 04 gate (clean orthogonal drop in left gutter x=264 along y=285 corridor) -->
+  <path d="M 246 218 L 264 218 L 264 285 L 760 285 L 760 298" fill="none" stroke="#0F766E" stroke-width="1.4" marker-end="url(#arrTeal)"/>
+  <text x="312" y="279" class="m" font-size="9.5" font-weight="700" fill="#0F766E">2. 過閘</text>
+
+  <!-- AI Agent -> 05 mark/note (along outer left gutter x=256 down to y=566) -->
+  <path d="M 246 244 L 256 244 L 256 566 L 306 566" fill="none" stroke="#475569" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrSlate)"/>
+  <text x="282" y="558" text-anchor="middle" class="m" font-size="9.2" fill="#475569">3. 留痕</text>
+
+  <!-- 01 -> 02 -->
+  <line x1="702" y1="203" x2="746" y2="203" stroke="#0F766E" stroke-width="1.6" marker-end="url(#arrTeal)"/>
+
+  <!-- 02 -> 03 (via y=285 corridor down to 03 top) -->
+  <path d="M 946 270 L 946 285 L 481 285 L 481 298" fill="none" stroke="#0F766E" stroke-width="1.5" marker-end="url(#arrTeal)"/>
+
+  <!-- 03 -> 04 -->
+  <line x1="654" y1="384" x2="684" y2="384" stroke="#0F766E" stroke-width="1.6" marker-end="url(#arrTeal)"/>
+
+  <!-- 04 -> 05 -->
+  <line x1="1028" y1="468" x2="1028" y2="500" stroke="#475569" stroke-width="1.5" marker-end="url(#arrSlate)"/>
+
+  <!-- Human Principal -> 04 (via y=485 clean corridor between Row 2 and Row 3) -->
+  <path d="M 246 532 L 268 532 L 268 485 L 807 485 L 807 470" fill="none" stroke="#B45309" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrAmber)"/>
+  <text x="536" y="480" text-anchor="middle" class="m" font-size="9.5" font-weight="700" fill="#B45309">phcap_v1_ 簽章憑證</text>
+
+  <!-- Human Principal -> 05 (verify / resolve) -->
+  <line x1="246" y1="590" x2="306" y2="590" stroke="#B45309" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrAmber)"/>
+  <text x="276" y="605" text-anchor="middle" class="m" font-size="9" font-weight="700" fill="#B45309">verify</text>
+
+  <!-- 05 -> 02 / 03 Cross-Window Recall Loop along right gutter x=1156 -->
+  <path d="M 1144 566 L 1157 566 L 1157 203 L 1146 203" fill="none" stroke="#0F766E" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrTeal)"/>
+  <text x="1152" y="384" text-anchor="middle" transform="rotate(-90 1152 384)" class="m" font-size="9.5" font-weight="600" fill="#0F766E">跨視窗記憶回饋</text>
+
+  <!-- Footer -->
+  <line x1="32" y1="664" x2="1168" y2="664" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="32" y="684" class="m" font-size="11" fill="#64748B">Phycord v2.0 · 四腦區程序性記憶與零信任硬閘門架構</text>
+  <text x="1168" y="684" text-anchor="end" class="m" font-size="11" fill="#64748B">docs/assets/phycord-architecture.zh-TW.svg</text>
+</svg>

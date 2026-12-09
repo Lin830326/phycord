@@ -72,6 +72,10 @@ Read the full 20-probe breakdown, latency percentiles, and honest methodology in
 | **3. Prefrontal + ACC** | `specs/**/*.alang` + `internal/vow` (`Ed25519` + `Fencing`) | Z3-proven state automata, non-self-signable human gates & revocation | `phycord gate` (`7.73 ms` P50) |
 | **4. Cerebellum + Basal Ganglia** | `.alang-cas/` + `specs/certs/*.cert.json` + `internal/generated/` | RFC-6962 Merkle invariants, Farkas proofs & zero-dep Go reflex code | `phycord cas-status` (`2.45 ms` P50) |
 
+<p align="center">
+  <img src="docs/assets/phycord-architecture.en.svg" alt="How AI Agents Invoke Phycord v2.0: Memory Wake-Up, Epistemic Sensing &amp; Zero-Trust Gate" width="880"/>
+</p>
+
 ---
 
 ## Get started in 30 seconds
@@ -204,7 +208,7 @@ phycord/
 ├── bench/ab/                    # 4-track, 20-probe Empirical A/B Benchmark Suite (ab_benchmark_test.go)
 ├── skills/phycord/SKILL.md      # Conditional Four-Brain Agent Skill for coding assistants
 └── docs/
-    ├── assets/                  # Transparent logo & hero banner
+    ├── assets/                  # Transparent logo, hero banner & AI-invocation architecture SVGs
     ├── benchmarks/              # A/B telemetry JSON, bilingual reports & rendered SVG charts
     └── translations/            # Traditional Chinese README mirror (README.zh-TW.md)
 ```

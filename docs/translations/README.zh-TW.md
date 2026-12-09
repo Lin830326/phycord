@@ -72,6 +72,10 @@ AI Agent 很擅長讀程式碼與快速探索專案，但只要歷經 **跨視�
 | **3. 前額葉＋前扣帶迴** | `specs/**/*.alang` ＋ `internal/vow`（`Ed25519` ＋ `Fencing`） | Z3 證明狀態機、不可自簽人類閘門與撤銷帳本 | `phycord gate`（P50 `7.73 ms`） |
 | **4. 小腦＋基底核** | `.alang-cas/` ＋ `specs/certs/*.cert.json` ＋ `internal/generated/` | RFC-6962 Merkle 不變量、Farkas 憑證與零依賴 Go 反射碼 | `phycord cas-status`（P50 `2.45 ms`） |
 
+<p align="center">
+  <img src="../../docs/assets/phycord-architecture.zh-TW.svg" alt="AI Agent 調用 Phycord v2.0 架構：記憶喚醒、拓撲判斷與零信任硬閘門" width="880"/>
+</p>
+
 ---
 
 ## 30 秒快速上手
@@ -204,7 +208,7 @@ phycord/
 ├── bench/ab/                    # 4 軌道、20 項探針實機 A/B 對照測試套件 (ab_benchmark_test.go)
 ├── skills/phycord/SKILL.md      # 條件觸發四腦區實戰技能手冊
 └── docs/
-    ├── assets/                  # 透明 Logo 與 Hero Banner
+    ├── assets/                  # 透明 Logo、Hero Banner 與 AI 調用架構圖
     ├── benchmarks/              # A/B 實測遙測 JSON、雙語報告與 SVG 圖表
     └── translations/            # 繁體中文說明文件鏡像 (README.zh-TW.md)
 ```
