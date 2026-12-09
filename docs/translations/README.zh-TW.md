@@ -64,14 +64,14 @@ AI Agent 很擅長讀程式碼與快速探索專案，但只要歷經 **跨視�
 
 ---
 
-## 四腦區認知座標架構
+## 記憶水晶與拓撲座標架構
 
-| 大腦認知分層 | Phycord 對應載體 | 負責任務 | 喚醒與執行方式 |
+| 系統分層 | Phycord 對應載體 | 負責任務 | 喚醒與執行方式 |
 |---|---|---|---|
-| **1. 大腦新皮質** | `RUNBOOK.md`（`<!-- stage:<state> -->`）、[`SKILL.md`](../../skills/phycord/SKILL.md) | 當前階段指引與已驗證避坑筆記（硬限 `≤ 12` 條） | `phycord focus`（P50 `1.82 ms`） |
-| **2. 海馬迴** | `graphify-out/graph.json` ＋ `.phycord/signals.jsonl` | 128-bit 主觀邏輯、`EvidenceHash` 去重與 3-Hop 爆炸半徑 | `phycord sense`（P50 `<0.5 ms`） |
-| **3. 前額葉＋前扣帶迴** | `specs/**/*.alang` ＋ `internal/vow`（`Ed25519` ＋ `Fencing`） | Z3 證明狀態機、不可自簽人類閘門與撤銷帳本 | `phycord gate`（P50 `7.73 ms`） |
-| **4. 小腦＋基底核** | `.alang-cas/` ＋ `specs/certs/*.cert.json` ＋ `internal/generated/` | RFC-6962 Merkle 不變量、Farkas 憑證與零依賴 Go 反射碼 | `phycord cas-status`（P50 `2.45 ms`） |
+| **1. 階段切片層** | `RUNBOOK.md`（`<!-- stage:<state> -->`）、[`SKILL.md`](../../skills/phycord/SKILL.md) | 當前階段指引與已驗證避坑筆記（硬限 `≤ 12` 條） | `phycord focus`（P50 `1.82 ms`） |
+| **2. 拓撲與訊號層** | 工作區拓撲 JSON（`graphify-out/graph.json`）＋ `.phycord/signals.jsonl` | 128-bit 主觀邏輯、`EvidenceHash` 去重與 3-Hop 爆炸半徑 | `phycord sense`（P50 `<0.5 ms`） |
+| **3. 零信任硬閘門層** | `specs/**/*.alang` ＋ `internal/vow`（`Ed25519` ＋ `Fencing`） | Z3 證明狀態機、不可自簽人類閘門與撤銷帳本 | `phycord gate`（P50 `7.73 ms`） |
+| **4. 結晶帳本層** | `.alang-cas/` ＋ `specs/certs/*.cert.json` ＋ `internal/generated/` | RFC-6962 Merkle 不變量、Farkas 憑證與零依賴 Go 反射碼 | `phycord cas-status`（P50 `2.45 ms`） |
 
 <p align="center">
   <img src="../../docs/assets/phycord-architecture.zh-TW.svg" alt="AI Agent 調用 Phycord v2.0 架構：記憶喚醒、拓撲判斷與零信任硬閘門" width="880"/>
@@ -207,7 +207,7 @@ phycord/
 │   └── certs/                   # Farkas / A-Lang 形式化證明憑證 (*.cert.json)
 ├── .alang-cas/                  # RFC-6962 Merkle-DAG 結晶記憶帳本與稽核日誌
 ├── bench/ab/                    # 4 軌道、20 項探針實機 A/B 對照測試套件 (ab_benchmark_test.go)
-├── skills/phycord/SKILL.md      # 條件觸發四腦區實戰技能手冊
+├── skills/phycord/SKILL.md      # 條件觸發 AI Agent 實戰技能手冊
 └── docs/
     ├── assets/                  # 透明 Logo、Hero Banner 與 AI 調用架構圖
     ├── benchmarks/              # A/B 實測遙測 JSON、雙語報告與 SVG 圖表

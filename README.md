@@ -64,14 +64,14 @@ Read the full 20-probe breakdown, latency percentiles, and honest methodology in
 
 ---
 
-## Four-Brain Coordinate Architecture
+## Crystal Memory & Topology Architecture
 
-| Cognitive Layer | Carrier in Phycord | Responsibility | Recall / Execution |
+| Architecture Layer | Carrier in Phycord | Responsibility | Recall / Execution |
 |---|---|---|---|
-| **1. Neocortex** | `RUNBOOK.md` (`<!-- stage:<state> -->`), [`SKILL.md`](skills/phycord/SKILL.md) | Stage-sliced human guidance & verified operational notes (`≤ 12`) | `phycord focus` (`1.82 ms` P50) |
-| **2. Hippocampus** | `graphify-out/graph.json` + `.phycord/signals.jsonl` | 128-bit subjective logic, `EvidenceHash` dedup & 3-hop blast radius | `phycord sense` (`<0.5 ms` P50) |
-| **3. Prefrontal + ACC** | `specs/**/*.alang` + `internal/vow` (`Ed25519` + `Fencing`) | Z3-proven state automata, non-self-signable human gates & revocation | `phycord gate` (`7.73 ms` P50) |
-| **4. Cerebellum + Basal Ganglia** | `.alang-cas/` + `specs/certs/*.cert.json` + `internal/generated/` | RFC-6962 Merkle invariants, Farkas proofs & zero-dep Go reflex code | `phycord cas-status` (`2.45 ms` P50) |
+| **1. Stage Slice Layer** | `RUNBOOK.md` (`<!-- stage:<state> -->`), [`SKILL.md`](skills/phycord/SKILL.md) | Stage-sliced operational guidance & verified notes (`≤ 12`) | `phycord focus` (`1.82 ms` P50) |
+| **2. Topology & Signal Layer** | Workspace topology JSON (`graphify-out/graph.json`) + `.phycord/signals.jsonl` | 128-bit subjective logic, `EvidenceHash` dedup & 3-hop blast radius | `phycord sense` (`<0.5 ms` P50) |
+| **3. Zero-Trust Gate Layer** | `specs/**/*.alang` + `internal/vow` (`Ed25519` + `Fencing`) | Z3-proven state automata, non-self-signable human gates & revocation | `phycord gate` (`7.73 ms` P50) |
+| **4. Crystallized Ledger Layer** | `.alang-cas/` + `specs/certs/*.cert.json` + `internal/generated/` | RFC-6962 Merkle invariants, Farkas proofs & zero-dep Go reflex code | `phycord cas-status` (`2.45 ms` P50) |
 
 <p align="center">
   <img src="docs/assets/phycord-architecture.en.svg" alt="How AI Agents Invoke Phycord v2.0: Memory Wake-Up, Epistemic Sensing &amp; Zero-Trust Gate" width="880"/>
@@ -207,7 +207,7 @@ phycord/
 │   └── certs/                   # Farkas / A-Lang formal proof certificates (*.cert.json)
 ├── .alang-cas/                  # RFC-6962 Merkle-DAG crystallized memory ledger & audit log
 ├── bench/ab/                    # 4-track, 20-probe Empirical A/B Benchmark Suite (ab_benchmark_test.go)
-├── skills/phycord/SKILL.md      # Conditional Four-Brain Agent Skill for coding assistants
+├── skills/phycord/SKILL.md      # Conditional Agent Skill for coding assistants
 └── docs/
     ├── assets/                  # Transparent logo, hero banner & AI-invocation architecture SVGs
     ├── benchmarks/              # A/B telemetry JSON, bilingual reports & rendered SVG charts
