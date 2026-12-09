@@ -1,12 +1,12 @@
 <div align="center">
 
 <p>
-  <img src="docs/assets/phycord-banner.png" alt="Phycord v2.0 Logo Banner" width="860"/>
+  <img src="docs/assets/phycord-banner.png" alt="Phycord v3.0 Logo Banner" width="860"/>
 </p>
 
-<h1>Phycord v2.0 (<code>phycord</code>)</h1>
+<h1>Phycord v3.0 (<code>phycord</code>)</h1>
 
-<p><b>Stigmergy coordinate memory, 128-bit fixed-point subjective logic, and zero-trust Ed25519 + A-Lang Ω Z3 hard gates for multi-window AI agents.</b></p>
+<p><b>Subterranean biomimetic spatial navigation, stigmergy coordinate memory, 128-bit fixed-point subjective logic, and zero-trust Ed25519 + A-Lang Ω Z3 hard gates for multi-window AI agents.</b></p>
 
 <p>
   <a href="docs/benchmarks/AB_BENCHMARK_REPORT.md"><b>A/B Benchmark Report</b></a>
@@ -19,9 +19,9 @@
 </p>
 
 <p>
-  <a href="specs/core/coordinate_omega.alang"><img src="https://img.shields.io/badge/version-2.0-0b7285" alt="Version 2.0"/></a>
+  <a href="specs/core/subterranean_bio_omega.alang"><img src="https://img.shields.io/badge/version-3.0-0b7285" alt="Version 3.0"/></a>
   <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.25%2B%20(0%20external%20deps)-00ADD8?logo=go&logoColor=white" alt="Go 1.25+ Zero Deps"/></a>
-  <a href="internal/mcpserver/mcp.go"><img src="https://img.shields.io/badge/MCP-14%20Built--in%20Tools-1f2937" alt="MCP 14 Built-in Tools"/></a>
+  <a href="internal/mcpserver/mcp.go"><img src="https://img.shields.io/badge/MCP-15%20Built--in%20Tools-1f2937" alt="MCP 15 Built-in Tools"/></a>
   <a href="specs/"><img src="https://img.shields.io/badge/A--Lang%20%CE%A9-Z3%20%2B%20Farkas%20Certs-118d4f" alt="A-Lang Omega Z3 + Farkas"/></a>
   <a href="specs/modules/"><img src="https://img.shields.io/badge/Dimensions-4%20Enterprise%20Modules-4338ca" alt="4 Enterprise Modules"/></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-3b4248" alt="License: MIT / Apache-2.0"/></a>
@@ -31,36 +31,49 @@
 
 ---
 
-AI agents explore repositories quickly, yet across fresh windows, `/compact` summaries, and multi-agent handoffs they still suffer from **context amnesia**, **silent approval skipping**, **echo-chamber error amplification**, and **stale split-brain overwrites**.
+AI agents explore repositories quickly, yet across fresh windows, `/compact` summaries, and multi-agent handoffs they behave like blind subterranean diggers without spatial orientation — suffering from **context amnesia**, **silent approval skipping**, **limit-cycle oscillation loops**, **echo-chamber error amplification**, and **cross-process split-brain overwrites**.
 
-**Phycord v2.0** pairs stigmergic environmental traces with **A-Lang Ω v2.2.1 + Z3-proven state machines**, **128-bit subjective logic**, and **Ed25519 principal-bound Capability Tokens (`phcap_v1_...`)** inside a single zero-dependency Go binary — exposing CLI, **14-tool stdio MCP**, and an HTTP Gate Server confined by OS-level `os.Root` sandboxing.
+**Phycord v3.0** unites **subterranean biomimetic spatial orientation** (Magnetoreception, Path Integration, Environmental Gradients, and Multi-Channel Pheromone + Seismic Wavefields) with **A-Lang Ω v2.2.1 + Z3-proven state machines**, **128-bit fixed-point subjective logic**, and **Ed25519 principal-bound Capability Tokens (`phcap_v1_...`)** inside a single zero-dependency Go binary — exposing CLI, **15-tool stdio MCP**, and an HTTP Gate Server confined by OS-level `os.Root` sandboxing and cross-process kernel locks (`LockFileEx` / `flock`).
 
-### Why teams & agents use Phycord v2.0
+### Why teams & agents use Phycord v3.0
 
-- **Zero-amnesia sparse wake-up (`cas-status` + `focus`).** Instead of flooding the context window with tens of kilobytes of Runbooks and historical logs after `/compact`, Phycord wakes `.alang-cas` Merkle invariants first and projects only the active `<!-- stage:<state> -->` slice (`12.07×` smaller payload; `0` leaked inactive stages; `1.82 ms` P50).
-- **128-bit subjective logic & 3-hop topology conductance (`sense`).** Five stigmergy symbols (`+`, `-`, `x`, `~`, `!`) decay with pure-integer lookup half-lives and Jøsang Cumulative Belief Fusion (`OpinionPPM`), deduplicate subagent echo chambers via `EvidenceHash`, quarantine unverified AI `x` shields into `proposed`, and propagate upstream red shields across `graphify-out/graph.json`.
-- **Zero-trust Ed25519 vows, monotonic fencing & `os.Root` (`gate`).** High-privilege transitions (`deploy_prod`, `publish_dw`, `contain_target`, `apply_canary`) reject `--human-signoff` self-signing whenever `.phycord/trust/keys.json` is active, requiring scoped `phcap_v1_...` tokens, `≤ 500 ms` Fail-Closed revocation freshness, monotonic `FencingToken`, `IdempotencyKey` replay, and MVCC `SaveRunCAS`.
+- **Zero-amnesia sparse wake-up (`cas-status` + `focus`).** Instead of flooding the context window with tens of kilobytes of Runbooks and historical logs after `/compact`, Phycord wakes `.alang-cas` RFC-6962 Merkle invariants first (verifying real Merkle tree roots and non-empty `.albc`/`.json` artifacts) and projects only the active `<!-- stage:<state> -->` slice (`12.07×` smaller payload; `0` leaked inactive stages; `1.82 ms` P50).
+- **Subterranean biomimetic navigation (`navigate` / `internal/bionav`).** Anchors every run to a 16-D fixed-point geomagnetic axis with **Spalax detour-and-snapback** & **Naked Mole-Rat authorized epoch rotation** (`rotate_epoch`), tracks **European Mole 128-bit vestibular path integration** to halt limit-cycle oscillations (`Straightness < 200,000 PPM`), and enables **Pocket-Gopher Copy-on-Write foraging branches** (`fork_branch` / `gopher_backtrack`) with zero trunk state or budget pollution.
+- **Termite environmental gradients & Golden-Mole seismic wavefields (`sense`).** Computes reverse-dependency structural depth to expand blast-radius hops (`3..8` Hops) and tighten conservative priors automatically, enforces 4-tier $\text{CO}_2$ metabolic backpressure (`≥ 850,000 PPM`), aggregates 4-channel directed pheromones (`safety`, `latency`, `integrity`, `throughput`), and solves multi-path **Golden-Mole Graph-Laplacian seismic interference** (`!` + `-`) to quarantine cascading sub-threshold tremors (`≥ 800,000 PPM`) before any single node triggers a red shield.
+- **Zero-trust Ed25519 vows, cross-process OS locks & atomic CAS (`gate`).** High-privilege transitions (`deploy_prod`, `publish_dw`, `contain_target`, `apply_canary`) reject `--human-signoff` self-signing whenever `.phycord/trust/keys.json` is active, enforcing scoped `phcap_v1_...` tokens, tamper-resistant `≤ 500 ms` Fail-Closed revocation freshness (`strict_mode.json`), target-scoped subgraph red-shield pruning, cross-tenant isolated `IdempotencyKey`, Torn-WAL crash self-healing, and CAS-first atomic commits that never burn a human `FencingToken` on conflict.
 
 ---
 
-## Empirical A/B Benchmark: Without Phycord vs. With Phycord v2.0
+## Subterranean Biomimetic Orientation Matrix
 
-Every number below is measured directly in [`bench/ab/ab_benchmark_test.go`](bench/ab/ab_benchmark_test.go) (`ab_telemetry.json`, Go `1.27.4`, zero external dependencies) comparing **Without Phycord** (Markdown Runbooks + plain JSON state + CLI flags) against **With Phycord v2.0**:
+| Biological Mechanism | Natural Archetype | Phycord v3.0 Engineering Implementation | Z3 / Runtime Guarantee |
+|---|---|---|---|
+| **1. Magnetoreception** *(Global Axis & Rotation)* | Naked Mole-rat, Ansell's Mole-rat, Blind Mole-rat (*Spalax*) | 16-D 128-bit fixed-point `CompassVector` (`internal/bionav/geomag.go`), `align`, detour-and-snapback, and authorized `rotate_epoch` | Blocks off-axis drift (`< 750,000 PPM`); rotates in-flight runs cleanly on authorized policy evolution |
+| **2. Path Integration** *(Vestibular & Branching)* | European Mole, Pocket Gopher | 128-bit displacement vs. path-length `StraightnessIndexPPM`, `VerifierLandmarkFix`, COW `fork_branch` & `gopher_backtrack` (`pathint.go`) | Halts ping-pong limit-cycle oscillation at step 3 (`< 200,000 PPM`); restores trunk gates & budgets with zero pollution |
+| **3. Environmental Gradients** *(Depth, $\text{CO}_2$, Churn)* | Termites, Burrowing Beetles | Reverse Katz structural depth $D(v)$, dynamic `3..8` Hops, Z3 `compute_gradient_policy`, 4-tier $\text{CO}_2$ backpressure (`gradient.go`) | Auto-tightens deep-core priors (`500k → 200k PPM`); blocks writes under $\text{CO}_2$ suffocation (`≥ 850,000 PPM`) |
+| **4. Pheromones & Seismic Echoes** *(Directed & Wavefield)* | Leafcutter Ants, Termites, Golden Mole | 4-channel directed edge tensors, symmetric `+`/`-` 60s $\sqrt{n}$ Ant-Mill damping, and Graph-Laplacian `SolveSeismicWavefield` (`seismic.go`) | Detects multi-path sub-threshold tremor resonance (`≥ 800,000 PPM`) while blocking single-agent unverified DoS |
 
-| Benchmark Track | Without Phycord (Baseline) | With Phycord v2.0 | Measured Advantage |
+---
+
+## Empirical A/B Benchmark: Without Phycord vs. With Phycord v3.0
+
+Every number below is measured directly in [`bench/ab/ab_benchmark_test.go`](bench/ab/ab_benchmark_test.go) and [`bench/ab/bionav_ab_test.go`](bench/ab/bionav_ab_test.go) (`ab_telemetry.json`, Go `1.27.4`, zero external dependencies) comparing **Without Phycord** (Markdown Runbooks + plain JSON state + CLI flags) against **With Phycord v3.0**:
+
+| Benchmark Track | Without Phycord (Baseline) | With Phycord v3.0 | Measured Advantage |
 |---|---|---|---|
 | **Track 1 · Cross-Window Wake-up Context** | `78,693 B` (`~19,674 tok`, 4 modules + notes + logs) | `6,520 B` (`CAS + Focus + Sense`, `~1,630 tok`) | **`12.07×` smaller** (`16.17×` for `Focus` alone: `4,868 B`, `P50 1.82 ms`) |
 | **Track 1 · Stage Isolation & Note Cap** | `7` inactive stages leaked · `20` notes unbounded | **`0` leaked stages** · **`12` verified note cap** | `8/8` overflow notes rejected by `note_guard` |
 | **Track 2 · Workflow & Cross-Dimension Rules** | `0 / 8` structurally blocked | **`8 / 8` (100%) blocked** | State skips, stale CI after rework, `fix_cycle` cap, spec drift, 4 domain rules |
 | **Track 3 · Epistemic & 2-Hop Topology** | `0 / 4` enforced (`0` echoes suppressed) | **`4 / 4` (100%) enforced** (`4/5` echoes suppressed) | `db-core -> cache-proxy -> app-api` block + `proposed` quarantine |
 | **Track 4 · Zero-Trust, Fencing, CAS & `os.Root`** | `0 / 8` enforced | **`8 / 8` (100%) enforced** (`Gate P50 7.73 ms`) | Prompt-injection self-sign, role escalation, revocation, fencing, MVCC, `../` escape |
-| **Total (20 Adversarial & Invariant Probes)** | **`0 / 20` (0% structural defense)** | **`20 / 20` (100% enforced)** | Deterministic physical guardrails |
+| **Track 5 · Subterranean Bio-Navigation & Hardening** | `0 / 8` enforced | **`8 / 8` (100%) enforced** | Spalax snapback, Mole oscillation, Gopher backtrack, Epoch rotation, 4-hop depth/$\text{CO}_2$, Golden-Mole seismic, Ant-Mill & Torn-WAL |
+| **Total (28 Adversarial & Invariant Probes)** | **`0 / 28` (0% structural defense)** | **`28 / 28` (100% enforced)** | Deterministic physical & biomimetic guardrails |
 
 <p align="center">
-  <img src="docs/benchmarks/charts/ab_phycord_vs_baseline.en.svg" alt="Phycord v2.0 Empirical A/B Benchmark Scorecard" width="880"/>
+  <img src="docs/benchmarks/charts/ab_phycord_vs_baseline.en.svg" alt="Phycord Empirical A/B Benchmark Scorecard" width="880"/>
 </p>
 
-Read the full 20-probe breakdown, latency percentiles, and honest methodology in [`docs/benchmarks/AB_BENCHMARK_REPORT.md`](docs/benchmarks/AB_BENCHMARK_REPORT.md) and [`docs/benchmarks/ab_telemetry.json`](docs/benchmarks/ab_telemetry.json).
+Read the full 28-probe breakdown, latency percentiles, and honest methodology in [`docs/benchmarks/AB_BENCHMARK_REPORT.md`](docs/benchmarks/AB_BENCHMARK_REPORT.md) and [`docs/benchmarks/ab_telemetry.json`](docs/benchmarks/ab_telemetry.json).
 
 ---
 
@@ -112,11 +125,17 @@ go build -o bin/phycord.exe ./cmd/phycord
 ./bin/phycord.exe gate --run-id rel-001 --action pass_tests --tests-passed
 ./bin/phycord.exe gate --run-id rel-001 --action deploy_prod --maintenance-approved --traffic-drained --backup-verified --targets aimcp-prod --capability-token phcap_v1_... --idempotency-key deploy-rel-001
 
-# Record stigmergy signal (with EvidenceHash anti-echo dedup) or propose a lesson note
-./bin/phycord.exe mark --module release --target db-core --symbol x --note "DB lock" --evidence-hash abc123 --epistemic-tier grounded
+# Record directed multi-channel stigmergy signal (with EvidenceHash anti-echo dedup) or propose a lesson note
+./bin/phycord.exe mark --module release --from-target app-api --target db-core --channel latency --symbol ! --note "P99 tail spike" --evidence-hash abc123 --epistemic-tier grounded
 ./bin/phycord.exe note --module release --content "Verify connection pool drain before blue-green swap"
 
-# Launch 14-tool native stdio MCP server or HTTP Gate Server
+# Subterranean biomimetic navigation: geomagnetic align, Pocket-Gopher branch/backtrack, epoch rotation & Golden-Mole seismic scan
+./bin/phycord.exe navigate --op align --run-id rel-001 --targets aimcp-prod --intent-anchor "prod-rollout"
+./bin/phycord.exe navigate --op fork_branch --run-id rel-001 --branch-id speculative-fix
+./bin/phycord.exe navigate --op gopher_backtrack --run-id rel-001
+./bin/phycord.exe navigate --op seismic_scan --module release
+
+# Launch 15-tool native stdio MCP server or HTTP Gate Server (with POST /navigate)
 ./bin/phycord.exe mcp --workspace .
 ./bin/phycord.exe serve --workspace . --addr 127.0.0.1:8787
 ```
@@ -175,14 +194,14 @@ Every enterprise dimension is governed by a formal `.alang` specification verifi
 
 ## Formal guarantees at a glance
 
-| Pillar | Guarantee enforced by Phycord v2.0 |
+| Pillar | Guarantee enforced by Phycord v3.0 |
 |---|---|
-| **Zero External Dependencies** | Pure Go (`go.mod` `1.25`), compiling to a single static binary with 14 stdio MCP tools and HTTP Gate Server. |
-| **128-bit Epistemic Conductance** | Fixed-point integer lookup table half-life decay, Jøsang `OpinionPPM` fusion, 60s negative sub-linear damping, and `EvidenceHash` anti-echo deduplication. |
-| **Topology Blast-Radius Shielding** | Reads `graphify-out/graph.json` / `.phycord/topology.json` (up to 3 hops) to block downstream deployments when upstream dependencies hold verified red shields. |
-| **Zero-Trust Ed25519 Vow & Fencing** | `.phycord/trust/keys.json` stores public keys only; enforces `phcap_v1_...` scope/SpecSHA256/TargetDigest binding, `500 ms` Fail-Closed revocation freshness, and strict monotonic `FencingToken`. |
-| **MVCC CAS & Idempotent Retries** | `SaveRunCAS` prevents concurrent write clobbers (`ErrCASConflict`); `IdempotencyKey` replays results without double-debiting `fix_cycle` / rework budgets. |
-| **OS-Level `os.Root` Containment** | All workspace reads, atomic writes, and append-only WAL appends (`signals.jsonl`) execute inside Go `os.Root`, preventing `../` traversal and symlink escapes. |
+| **Zero External Dependencies** | Pure Go (`go.mod` `1.25`), compiling to a single static binary (Windows & Linux) with **15 stdio MCP tools** and HTTP Gate Server (`POST /navigate`). |
+| **128-bit Epistemic & Biomimetic Math** | Zero-float 128-bit integer half-life decay, Jøsang `OpinionPPM` fusion, symmetric `+`/`-` 60s sub-linear Ant-Mill damping, `EvidenceHash` anti-echo dedup, and 16-D geomagnetic cosine alignment (`isqrt128`). |
+| **Dynamic Gradient & Seismic Shielding** | Termite reverse-Katz depth dynamically expands blast radius (`3..8` Hops) and tightens priors; Golden-Mole Graph-Laplacian solver blocks multi-path sub-threshold tremor resonance (`≥ 800,000 PPM`) with target-scoped subgraph isolation. |
+| **Zero-Trust Ed25519 Vow & Fencing** | `.phycord/trust/keys.json` stores public keys only; enforces `phcap_v1_...` scope/SpecSHA256/TargetDigest binding, tamper-resistant `strict_mode.json` `500 ms` Fail-Closed revocation, and CAS-first commits that never burn a `FencingToken` on conflict. |
+| **Cross-Process Locks, MVCC & Torn-WAL** | OS kernel locks (`LockFileEx` / `flock`) protect multi-window concurrency; tenant/run/action-scoped `IdempotencyKey` prevents cross-tenant leaks; `signals.jsonl` self-heals trailing torn writes automatically. |
+| **OS-Level `os.Root` & RFC-6962 CAS** | All workspace I/O stays confined inside Go `os.Root` (preventing `../` and symlink escapes); `cas-status` verifies real RFC-6962 Merkle roots and non-empty `.albc`/`.json` artifacts. |
 
 ---
 
@@ -190,23 +209,24 @@ Every enterprise dimension is governed by a formal `.alang` specification verifi
 
 ```text
 phycord/
-├── cmd/phycord/                 # Unified CLI, 14-tool stdio MCP Server, and HTTP Gate Server entry point
+├── cmd/phycord/                 # Unified CLI, 15-tool stdio MCP Server, and HTTP Gate Server entry point
 ├── internal/
-│   ├── generated/               # Zero-dependency Go state machines & rules compiled by alang
-│   ├── engine/                  # Sparse Focus, multi-dimension Gate arbitration, Vow verification, CAS status
-│   ├── epistemic/               # 128-bit fixed-point subjective logic & graphify topology conductance
-│   ├── signal/                  # Append-only Event WAL (.phycord/signals.jsonl) & topology sensing
-│   ├── vow/                     # Ed25519 Capability Token, revocation ledger & monotonic Fencing
-│   ├── store/                   # RunState MVCC CAS, note storage & IdempotencyKey persistence
+│   ├── bionav/                  # 128-bit geomagnetic compass, vestibular path integration, Termite gradients & Golden-Mole seismic solver
+│   ├── generated/               # Zero-dependency Go state machines & rules compiled by alang (incl. subterraneanbio)
+│   ├── engine/                  # Sparse Focus, target-scoped Gate arbitration, Vow verification, Navigate & RFC-6962 CAS status
+│   ├── epistemic/               # 128-bit fixed-point subjective logic, symmetric Ant-Mill damping & graphify conductance
+│   ├── signal/                  # Cross-process locked Event WAL (.phycord/signals.jsonl), Torn-WAL self-healing & directed pheromones
+│   ├── vow/                     # Ed25519 Capability Token, tamper-resistant strict revocation ledger & monotonic Fencing
+│   ├── store/                   # Cross-process locked RunState MVCC CAS, note storage & IdempotencyKey persistence
 │   ├── module/                  # Thread-safe generic dimension Adapter registry
-│   ├── mcpserver/               # Zero-dep stdio MCP Server (14 tools) + HTTP Gate Server
-│   └── sandbox/                 # Go os.Root path containment & atomic writes
+│   ├── mcpserver/               # Zero-dep stdio MCP Server (15 tools) + HTTP Gate Server (incl. POST /navigate)
+│   └── sandbox/                 # Go os.Root path containment, atomic writes & cross-platform OS locks (LockFileEx / flock)
 ├── specs/
-│   ├── core/                    # lifecycle, signal_policy, note_guard, coordinate_omega (.alang)
+│   ├── core/                    # lifecycle, signal_policy, note_guard, coordinate_omega, subterranean_bio_omega (.alang)
 │   ├── modules/                 # release, data_etl, sec_incident, infra_change (policy.alang + RUNBOOK.md)
 │   └── certs/                   # Farkas / A-Lang formal proof certificates (*.cert.json)
-├── .alang-cas/                  # RFC-6962 Merkle-DAG crystallized memory ledger & audit log
-├── bench/ab/                    # 4-track, 20-probe Empirical A/B Benchmark Suite (ab_benchmark_test.go)
+├── .alang-cas/                  # RFC-6962 Merkle-DAG crystallized memory ledger & audit log (6 leaves, 2 core memories)
+├── bench/ab/                    # 5-track, 28-probe Empirical A/B Benchmark Suite (ab_benchmark_test.go + bionav_ab_test.go)
 ├── skills/phycord/SKILL.md      # Conditional Agent Skill for coding assistants
 └── docs/
     ├── assets/                  # Transparent logo, hero banner & AI-invocation architecture SVGs
@@ -226,8 +246,8 @@ phycord/
 
 ## Learn more
 
-- **A/B Benchmark**: [`docs/benchmarks/AB_BENCHMARK_REPORT.md`](docs/benchmarks/AB_BENCHMARK_REPORT.md) · [`ab_telemetry.json`](docs/benchmarks/ab_telemetry.json) · [`bench/ab/ab_benchmark_test.go`](bench/ab/ab_benchmark_test.go)
-- **Specs & Skill**: [`skills/phycord/SKILL.md`](skills/phycord/SKILL.md) · [`specs/core/coordinate_omega.alang`](specs/core/coordinate_omega.alang)
+- **A/B Benchmark**: [`docs/benchmarks/AB_BENCHMARK_REPORT.md`](docs/benchmarks/AB_BENCHMARK_REPORT.md) · [`ab_telemetry.json`](docs/benchmarks/ab_telemetry.json) · [`bench/ab/ab_benchmark_test.go`](bench/ab/ab_benchmark_test.go) · [`bench/ab/bionav_ab_test.go`](bench/ab/bionav_ab_test.go)
+- **Specs & Skill**: [`skills/phycord/SKILL.md`](skills/phycord/SKILL.md) · [`specs/core/coordinate_omega.alang`](specs/core/coordinate_omega.alang) · [`specs/core/subterranean_bio_omega.alang`](specs/core/subterranean_bio_omega.alang)
 - **Languages**: [English](README.md) · [繁體中文](docs/translations/README.zh-TW.md)
 
 ---

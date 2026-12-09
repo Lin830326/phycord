@@ -17,7 +17,7 @@ func NewHTTPHandler(svc Service) http.Handler {
 		if !requireMethod(w, r, http.MethodGet) {
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "service": "phycord", "version": "2.0.0"})
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "service": "phycord", "version": "3.0.0"})
 	})
 
 	mux.HandleFunc("/modules", func(w http.ResponseWriter, r *http.Request) {
@@ -112,6 +112,23 @@ func NewHTTPHandler(svc Service) http.Handler {
 		res, err := svc.Pending(r.Context(), PendingRequest{Module: module})
 		if err != nil {
 			writeErr(w, http.StatusBadRequest, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, res)
+	})
+
+	mux.HandleFunc("/navigate", func(w http.ResponseWriter, r *http.Request) {
+		if !requireMethod(w, r, http.MethodPost) {
+			return
+		}
+		var req NavigateRequest
+		if err := decodeHTTPBody(r, &req); err != nil {
+			writeErr(w, http.StatusBadRequest, err)
+			return
+		}
+		res, err := svc.Navigate(r.Context(), req)
+		if err != nil {
+			writeErr(w, http.StatusUnprocessableEntity, err)
 			return
 		}
 		writeJSON(w, http.StatusOK, res)

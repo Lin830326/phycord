@@ -90,6 +90,11 @@ func (m *mockService) CASStatus(ctx context.Context, req CASStatusRequest) (any,
 	m.lastReq = req
 	return map[string]any{"head": "abc"}, nil
 }
+func (m *mockService) Navigate(ctx context.Context, req NavigateRequest) (any, error) {
+	m.lastTool = "phycord_navigate"
+	m.lastReq = req
+	return map[string]any{"ok": true, "op": req.Op}, nil
+}
 
 func lspFrame(body string) string {
 	return fmt.Sprintf("Content-Length: %d\r\n\r\n%s", len(body), body)
@@ -125,6 +130,7 @@ func TestStdioMCP_LineAndLSPFrmesAndAll14Tools(t *testing.T) {
 		{15, "phycord_vow_sign", `{"private_seed_hex":"00","key_id":"k1","role":"human","run_id":"r1","module":"release","action":"deploy_prod"}`},
 		{16, "phycord_vow_revoke", `{"key_id":"k1","reason":"rotated"}`},
 		{17, "phycord_cas_status", `{"store_dir":".alang-cas"}`},
+		{18, "phycord_navigate", `{"op":"seismic_scan","module":"release"}`},
 	}
 	for _, tc := range toolCalls {
 		line := fmt.Sprintf(`{"jsonrpc":"2.0","id":%d,"method":"tools/call","params":{"name":%q,"arguments":%s}}`, tc.id, tc.name, tc.args)
@@ -141,12 +147,12 @@ func TestStdioMCP_LineAndLSPFrmesAndAll14Tools(t *testing.T) {
 	}
 
 	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
-	// 1(init) + 0(notif) + 1(ping) + 1(tools/list) + 14(tools/call) = 17 responses.
-	if len(lines) != 17 {
-		t.Fatalf("expected 17 JSON-RPC responses, got %d:\n%s", len(lines), out.String())
+	// 1(init) + 0(notif) + 1(ping) + 1(tools/list) + 15(tools/call) = 18 responses.
+	if len(lines) != 18 {
+		t.Fatalf("expected 18 JSON-RPC responses, got %d:\n%s", len(lines), out.String())
 	}
 
-	// Verify tools/list returned all 14 tools.
+	// Verify tools/list returned all 15 tools.
 	var listResp struct {
 		ID     int `json:"id"`
 		Result struct {
@@ -156,8 +162,8 @@ func TestStdioMCP_LineAndLSPFrmesAndAll14Tools(t *testing.T) {
 	if err := json.Unmarshal([]byte(lines[2]), &listResp); err != nil {
 		t.Fatal(err)
 	}
-	if listResp.ID != 3 || len(listResp.Result.Tools) != 14 {
-		t.Fatalf("expected 14 tools on id=3, got id=%d count=%d", listResp.ID, len(listResp.Result.Tools))
+	if listResp.ID != 3 || len(listResp.Result.Tools) != 15 {
+		t.Fatalf("expected 15 tools on id=3, got id=%d count=%d", listResp.ID, len(listResp.Result.Tools))
 	}
 
 	// Verify every tool call returned isError=false.
@@ -196,6 +202,8 @@ func TestHTTPGateServer_Routes(t *testing.T) {
 		{http.MethodPost, "/mark", `{"module":"release","target":"prod","symbol":"+"}`, http.StatusOK},
 		{http.MethodGet, "/pending?module=release", "", http.StatusOK},
 		{http.MethodGet, "/pending", "", http.StatusBadRequest},
+		{http.MethodPost, "/navigate", `{"op":"seismic_scan","module":"release"}`, http.StatusOK},
+		{http.MethodGet, "/navigate", "", http.StatusMethodNotAllowed},
 	}
 
 	for _, tc := range tests {

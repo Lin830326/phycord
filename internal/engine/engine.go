@@ -27,13 +27,14 @@ import (
 const MaxVerifiedNotes = 12
 
 var (
-	ErrModuleNotFound     = errors.New("engine: module spec not found")
-	ErrModuleMismatch     = errors.New("engine: run module does not match requested module")
-	ErrSpecDrift          = errors.New("engine: spec SHA-256 drifted since run initialization")
-	ErrNoteNotFound       = errors.New("engine: note id not found")
-	ErrCapabilityRequired = errors.New("engine: valid signed capability token required")
-	ErrAdapterNotFound    = errors.New("engine: module adapter not found")
-	ErrTenantMismatch     = errors.New("engine: tenant_id mismatch")
+	ErrModuleNotFound      = errors.New("engine: module spec not found")
+	ErrModuleMismatch      = errors.New("engine: run module does not match requested module")
+	ErrSpecDrift           = errors.New("engine: spec SHA-256 drifted since run initialization")
+	ErrNoteNotFound        = errors.New("engine: note id not found")
+	ErrCapabilityRequired  = errors.New("engine: valid signed capability token required")
+	ErrAdapterNotFound     = errors.New("engine: module adapter not found")
+	ErrTenantMismatch      = errors.New("engine: tenant_id mismatch")
+	ErrIdempotencyConflict = errors.New("engine: idempotency key reused with conflicting request targets")
 )
 
 type Engine struct {
@@ -369,15 +370,33 @@ type GateParams struct {
 }
 
 type GateResult struct {
-	Ok                 bool           `json:"ok"`
-	Run                store.RunState `json:"run"`
-	Effects            []string       `json:"effects,omitempty"`
-	Error              string         `json:"error,omitempty"`
-	RuleErrors         []string       `json:"rule_errors,omitempty"`
-	BlockingRedSignals int64          `json:"blocking_red_signals"`
-	UpstreamRedSignals int64          `json:"upstream_red_signals,omitempty"`
-	BlockingChains     [][]string     `json:"blocking_chains,omitempty"`
-	Replayed           bool           `json:"replayed,omitempty"`
+	Ok                  bool           `json:"ok"`
+	Run                 store.RunState `json:"run"`
+	Effects             []string       `json:"effects,omitempty"`
+	Error               string         `json:"error,omitempty"`
+	RuleErrors          []string       `json:"rule_errors,omitempty"`
+	BlockingRedSignals  int64          `json:"blocking_red_signals"`
+	UpstreamRedSignals  int64          `json:"upstream_red_signals,omitempty"`
+	BlockingChains      [][]string     `json:"blocking_chains,omitempty"`
+	SeismicFieldPPM     int64          `json:"seismic_field_ppm,omitempty"`
+	SeismicContributors []string       `json:"seismic_contributors,omitempty"`
+	CO2ConcentrationPPM int64          `json:"co2_concentration_ppm,omitempty"`
+	Replayed            bool           `json:"replayed,omitempty"`
+}
+
+type gateIdempotentEnvelope struct {
+	TargetDigest string     `json:"target_digest,omitempty"`
+	Result       GateResult `json:"result"`
+}
+
+func scopedGateIdempotencyKey(tenantID, moduleName, runID, action, rawKey string) string {
+	return fmt.Sprintf("gate_v3:%s:%s:%s:%s:%s",
+		strings.TrimSpace(tenantID),
+		strings.TrimSpace(moduleName),
+		strings.TrimSpace(runID),
+		strings.TrimSpace(action),
+		strings.TrimSpace(rawKey),
+	)
 }
 
 func mergeGateParams(p GateParams) map[string]any {
@@ -421,25 +440,11 @@ func hasElevatedRole(roles []string) bool {
 	return false
 }
 
-// Gate evaluates the deterministic A-Lang state machine, red-shield blast radius,
-// zero-trust Ed25519 capability tokens, fencing monotonicity, and MVCC CAS before
-// allowing any state transition or irreversible side effect.
+// Gate evaluates the deterministic A-Lang state machine, target-scoped red-shield
+// & Golden-Mole seismic blast radius, Termite CO2 backpressure, zero-trust Ed25519
+// capability tokens, scoped idempotency, and atomic CAS+Fencing commit.
 func (e *Engine) Gate(runID, action string, params GateParams) (GateResult, error) {
-	if idemKey := strings.TrimSpace(params.IdempotencyKey); idemKey != "" {
-		raw, found, err := e.store.LoadIdempotent(idemKey)
-		if err != nil {
-			return GateResult{}, err
-		}
-		if found {
-			var cached GateResult
-			if err := json.Unmarshal(raw, &cached); err != nil {
-				return GateResult{}, fmt.Errorf("engine: decode idempotent gate result: %w", err)
-			}
-			cached.Replayed = true
-			return cached, nil
-		}
-	}
-
+	// 1. 先載入 Run 並驗證 TenantID，徹底杜絕跨租戶／跨 Run 冪等鍵碰撞洩漏。
 	run, err := e.store.LoadRun(runID)
 	if err != nil {
 		return GateResult{}, err
@@ -450,6 +455,36 @@ func (e *Engine) Gate(runID, action string, params GateParams) (GateResult, erro
 			Run:   run,
 			Error: "tenant_mismatch",
 		}, fmt.Errorf("%w: run tenant=%q request=%q", ErrTenantMismatch, run.TenantID, reqTenant)
+	}
+
+	idemKey := strings.TrimSpace(params.IdempotencyKey)
+	scopedIdemKey := ""
+	if idemKey != "" {
+		scopedIdemKey = scopedGateIdempotencyKey(run.TenantID, run.Module, run.RunID, action, idemKey)
+		raw, found, err := e.store.LoadIdempotent(scopedIdemKey)
+		if err != nil {
+			return GateResult{}, err
+		}
+		if found {
+			var env gateIdempotentEnvelope
+			if err := json.Unmarshal(raw, &env); err == nil && env.Result.Run.RunID != "" {
+				if len(params.Targets) > 0 && env.TargetDigest != "" && vow.DigestTargets(params.Targets) != env.TargetDigest {
+					return GateResult{
+						Ok:    false,
+						Run:   run,
+						Error: "idempotency_parameter_mismatch",
+					}, ErrIdempotencyConflict
+				}
+				env.Result.Replayed = true
+				return env.Result, nil
+			}
+			var cached GateResult
+			if err := json.Unmarshal(raw, &cached); err != nil {
+				return GateResult{}, fmt.Errorf("engine: decode idempotent gate result: %w", err)
+			}
+			cached.Replayed = true
+			return cached, nil
+		}
 	}
 
 	currentHash, err := e.computeSpecHash(run.Module)
@@ -470,11 +505,14 @@ func (e *Engine) Gate(runID, action string, params GateParams) (GateResult, erro
 	}
 
 	now := e.nowFn()
-	directReds, upstreamReds, chains, err := signal.CountBlockingAll(e.ws, run.Module, now, epistemic.DefaultMaxHops)
+	// 目標子圖精確裁剪＋白蟻深度動態半徑＋金鼴震動波場掃描。
+	blockRep, err := signal.CountBlockingForTargets(e.ws, run.Module, params.Targets, now, 0)
 	if err != nil {
 		return GateResult{}, err
 	}
-	filteredChains := filterChainsForTargets(chains, params.Targets)
+	directReds := blockRep.DirectReds
+	upstreamReds := blockRep.UpstreamReds
+	filteredChains := filterChainsForTargets(blockRep.BlockingChains, params.Targets)
 
 	mergedParams := mergeGateParams(params)
 	hasTrust, err := vow.HasTrustStore(e.ws)
@@ -642,67 +680,139 @@ func (e *Engine) Gate(runID, action string, params GateParams) (GateResult, erro
 			errCode = "upstream_red_signals_present"
 		}
 		return GateResult{
-			Ok:                 false,
-			Run:                run,
-			Error:              errCode,
-			RuleErrors:         []string{errCode},
-			BlockingRedSignals: directReds,
-			UpstreamRedSignals: upstreamReds,
-			BlockingChains:     filteredChains,
+			Ok:                  false,
+			Run:                 run,
+			Error:               errCode,
+			RuleErrors:          []string{errCode},
+			BlockingRedSignals:  directReds,
+			UpstreamRedSignals:  upstreamReds,
+			BlockingChains:      filteredChains,
+			SeismicFieldPPM:     blockRep.MaxSeismicFieldPPM,
+			SeismicContributors: blockRep.SeismicContributors,
+			CO2ConcentrationPPM: blockRep.MaxCO2PPM,
 		}, nil
 	}
 
-	if needsVow && maxFence > 0 {
-		if err := vow.CommitFence(e.ws, fenceScope, maxFence); err != nil {
-			return GateResult{
-				Ok:                 false,
-				Run:                run,
-				Error:              "fencing_regression",
-				RuleErrors:         []string{err.Error()},
-				BlockingRedSignals: directReds,
-				UpstreamRedSignals: upstreamReds,
-				BlockingChains:     filteredChains,
-			}, err
-		}
-		run.LastCommittedFence = maxFence
+	// 金鼴低頻震動建設性共振硬阻斷（僅當多路下游微震疊加達 800,000 PPM 時預警隔離不可逆操作）。
+	if stepOut.Irreversible && blockRep.SeismicQuarantined {
+		return GateResult{
+			Ok:                  false,
+			Run:                 run,
+			Error:               "seismic_resonance_quarantine",
+			RuleErrors:          []string{"golden_mole_seismic_resonance_guard"},
+			BlockingRedSignals:  directReds,
+			UpstreamRedSignals:  upstreamReds,
+			BlockingChains:      filteredChains,
+			SeismicFieldPPM:     blockRep.MaxSeismicFieldPPM,
+			SeismicContributors: blockRep.SeismicContributors,
+			CO2ConcentrationPPM: blockRep.MaxCO2PPM,
+		}, nil
 	}
 
+	// 白蟻 CO2 巢室窒息背壓阻斷（>= 850,000 PPM）。
+	if stepOut.Irreversible && blockRep.CO2Suffocated {
+		return GateResult{
+			Ok:                  false,
+			Run:                 run,
+			Error:               "termite_co2_backpressure",
+			RuleErrors:          []string{"termite_co2_suffocation_guard"},
+			BlockingRedSignals:  directReds,
+			UpstreamRedSignals:  upstreamReds,
+			BlockingChains:      filteredChains,
+			SeismicFieldPPM:     blockRep.MaxSeismicFieldPPM,
+			SeismicContributors: blockRep.SeismicContributors,
+			CO2ConcentrationPPM: blockRep.MaxCO2PPM,
+		}, nil
+	}
+
+	// 原子提交階段：以跨行程鎖串行化並「先 SaveRunCAS、成功後再 CommitFence 與 SaveIdempotent」，
+	// 徹底根除 CAS 衝突時提早推進 fencing.json 導致人類簽章憑證永久燒毀的地雷。
 	prevState := run.State
-	run.State = stepOut.NextState
-	run.PassedGates = stepOut.PassedGates
-	run.PassedRules = stepOut.PassedRules
-	run.LoopCounts = stepOut.LoopCounts
-	run.History = append(run.History, store.HistoryItem{
+	candidateRun := run
+	if needsVow && maxFence > 0 {
+		candidateRun.LastCommittedFence = maxFence
+	}
+	candidateRun.State = stepOut.NextState
+	candidateRun.PassedGates = stepOut.PassedGates
+	candidateRun.PassedRules = stepOut.PassedRules
+	candidateRun.LoopCounts = stepOut.LoopCounts
+	candidateRun.History = append(append([]store.HistoryItem(nil), run.History...), store.HistoryItem{
 		From:      prevState,
 		To:        stepOut.NextState,
 		Action:    action,
 		Effects:   stepOut.Effects,
 		Timestamp: now,
 	})
-	run.UpdatedAt = now
-	if err := e.store.SaveRunCAS(run.Version, run); err != nil {
-		return GateResult{}, err
-	}
-	run.Version++
+	candidateRun.UpdatedAt = now
 
-	res := GateResult{
-		Ok:                 true,
-		Run:                run,
-		Effects:            stepOut.Effects,
-		BlockingRedSignals: directReds,
-		UpstreamRedSignals: upstreamReds,
-		BlockingChains:     filteredChains,
-	}
-	if idemKey := strings.TrimSpace(params.IdempotencyKey); idemKey != "" {
-		raw, merr := json.Marshal(res)
-		if merr != nil {
-			return GateResult{}, merr
+	var committedRes GateResult
+	commitErr := e.ws.WithLock("gate_commit", func() error {
+		if needsVow && maxFence > 0 {
+			curFence, err := vow.LastCommittedFence(e.ws, fenceScope)
+			if err != nil {
+				return err
+			}
+			if maxFence <= curFence {
+				return fmt.Errorf("%w: scope=%q token=%d last_committed=%d", vow.ErrFencingRegression, fenceScope, maxFence, curFence)
+			}
 		}
-		if err := e.store.SaveIdempotent(idemKey, raw); err != nil {
-			return GateResult{}, err
+
+		// 先執行 MVCC CAS；若發生 ErrCASConflict 立即返回，絕不燒毀 Fencing 水位！
+		if err := e.store.SaveRunCAS(run.Version, candidateRun); err != nil {
+			return err
 		}
+		candidateRun.Version = run.Version + 1
+
+		if needsVow && maxFence > 0 {
+			if err := vow.CommitFence(e.ws, fenceScope, maxFence); err != nil {
+				return err
+			}
+		}
+
+		committedRes = GateResult{
+			Ok:                  true,
+			Run:                 candidateRun,
+			Effects:             stepOut.Effects,
+			BlockingRedSignals:  directReds,
+			UpstreamRedSignals:  upstreamReds,
+			BlockingChains:      filteredChains,
+			SeismicFieldPPM:     blockRep.MaxSeismicFieldPPM,
+			SeismicContributors: blockRep.SeismicContributors,
+			CO2ConcentrationPPM: blockRep.MaxCO2PPM,
+		}
+		if scopedIdemKey != "" {
+			env := gateIdempotentEnvelope{
+				TargetDigest: vow.DigestTargets(params.Targets),
+				Result:       committedRes,
+			}
+			raw, merr := json.Marshal(env)
+			if merr != nil {
+				return merr
+			}
+			if err := e.store.SaveIdempotent(scopedIdemKey, raw); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if commitErr != nil {
+		if errors.Is(commitErr, vow.ErrFencingRegression) {
+			return GateResult{
+				Ok:                  false,
+				Run:                 run,
+				Error:               "fencing_regression",
+				RuleErrors:          []string{commitErr.Error()},
+				BlockingRedSignals:  directReds,
+				UpstreamRedSignals:  upstreamReds,
+				BlockingChains:      filteredChains,
+				SeismicFieldPPM:     blockRep.MaxSeismicFieldPPM,
+				SeismicContributors: blockRep.SeismicContributors,
+				CO2ConcentrationPPM: blockRep.MaxCO2PPM,
+			}, commitErr
+		}
+		return GateResult{}, commitErr
 	}
-	return res, nil
+	return committedRes, nil
 }
 
 func filterChainsForTargets(chains [][]string, targets []string) [][]string {
@@ -724,9 +834,6 @@ func filterChainsForTargets(chains [][]string, targets []string) [][]string {
 		if len(c) > 0 && wanted[c[0]] {
 			filtered = append(filtered, c)
 		}
-	}
-	if len(filtered) == 0 {
-		return chains
 	}
 	return filtered
 }
@@ -1124,11 +1231,61 @@ type CASStatusResult struct {
 	IntegrityOK bool            `json:"integrity_ok"`
 	TreeSize    int             `json:"tree_size"`
 	HeadHash    string          `json:"head_hash,omitempty"`
+	MerkleRoot  string          `json:"merkle_root,omitempty"`
 	Memories    []CASMemoryRef  `json:"memories,omitempty"`
 	Entries     []CASAuditEntry `json:"entries,omitempty"`
 }
 
-// CASStatus reads and verifies the .alang-cas Merkle-DAG store inside WorkspaceFS.
+func isValidSHA256Hex(s string) bool {
+	if len(s) != 64 {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		isHex := (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')
+		if !isHex {
+			return false
+		}
+	}
+	return true
+}
+
+// computeRFC6962Root 依據 RFC-6962 標準計算可驗證日誌之二元 Merkle Tree 根雜湊。
+func computeRFC6962Root(leaves [][]byte) string {
+	if len(leaves) == 0 {
+		empty := sha256.Sum256(nil)
+		return hex.EncodeToString(empty[:])
+	}
+	hashes := make([][32]byte, len(leaves))
+	for i, leaf := range leaves {
+		buf := make([]byte, 1+len(leaf))
+		buf[0] = 0x00
+		copy(buf[1:], leaf)
+		hashes[i] = sha256.Sum256(buf)
+	}
+	var split func(list [][32]byte) [32]byte
+	split = func(list [][32]byte) [32]byte {
+		if len(list) == 1 {
+			return list[0]
+		}
+		k := 1
+		for (k << 1) < len(list) {
+			k <<= 1
+		}
+		left := split(list[:k])
+		right := split(list[k:])
+		var buf [65]byte
+		buf[0] = 0x01
+		copy(buf[1:33], left[:])
+		copy(buf[33:65], right[:])
+		return sha256.Sum256(buf[:])
+	}
+	root := split(hashes)
+	return hex.EncodeToString(root[:])
+}
+
+// CASStatus reads and cryptographically verifies the .alang-cas Merkle-DAG store
+// inside WorkspaceFS (index monotonicity, non-empty objects, parseable certs, and RFC-6962 root).
 func (e *Engine) CASStatus(storeDir string) (CASStatusResult, error) {
 	dir := strings.TrimSpace(storeDir)
 	if dir == "" {
@@ -1154,7 +1311,10 @@ func (e *Engine) CASStatus(storeDir string) (CASStatusResult, error) {
 		if err != nil {
 			return CASStatusResult{}, err
 		}
+		var rawLeaves [][]byte
+		expectedIdx := 0
 		scanner := bufio.NewScanner(bytes.NewReader(raw))
+		scanner.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
 		for scanner.Scan() {
 			line := bytes.TrimSpace(scanner.Bytes())
 			if len(line) == 0 {
@@ -1165,11 +1325,17 @@ func (e *Engine) CASStatus(storeDir string) (CASStatusResult, error) {
 				res.IntegrityOK = false
 				continue
 			}
+			if ent.Index != expectedIdx || !isValidSHA256Hex(ent.ObjectHash) {
+				res.IntegrityOK = false
+			}
+			expectedIdx++
+			rawLeaves = append(rawLeaves, append([]byte(nil), line...))
 			res.Entries = append(res.Entries, ent)
 			res.HeadHash = ent.ObjectHash
-			albcOk, _ := e.ws.Exists(path.Join(dir, "objects", ent.ObjectHash+".albc"))
-			certOk, _ := e.ws.Exists(path.Join(dir, "certs", ent.ObjectHash+".json"))
-			if !albcOk || !certOk {
+
+			albcBytes, albcErr := e.ws.ReadFile(path.Join(dir, "objects", ent.ObjectHash+".albc"))
+			certBytes, certErr := e.ws.ReadFile(path.Join(dir, "certs", ent.ObjectHash+".json"))
+			if albcErr != nil || len(albcBytes) == 0 || certErr != nil || len(certBytes) == 0 || !json.Valid(certBytes) {
 				res.IntegrityOK = false
 			}
 		}
@@ -1177,6 +1343,9 @@ func (e *Engine) CASStatus(storeDir string) (CASStatusResult, error) {
 			return CASStatusResult{}, err
 		}
 		res.TreeSize = len(res.Entries)
+		if len(rawLeaves) > 0 {
+			res.MerkleRoot = computeRFC6962Root(rawLeaves)
+		}
 	}
 
 	memDir := path.Join(dir, "refs", "memories")
@@ -1197,6 +1366,9 @@ func (e *Engine) CASStatus(storeDir string) (CASStatusResult, error) {
 			if err := json.Unmarshal(raw, &ref); err != nil {
 				res.IntegrityOK = false
 				continue
+			}
+			if !isValidSHA256Hex(ref.HeadHash) {
+				res.IntegrityOK = false
 			}
 			res.Memories = append(res.Memories, ref)
 		}

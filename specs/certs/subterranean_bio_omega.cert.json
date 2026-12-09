@@ -1,0 +1,382 @@
+[
+  {
+    "version": "1.0",
+    "module_hash": "ef1a202c9834ffcdeb54edd4c03a3d1c70cfc2b1c62490136347a31c9949944c",
+    "unit": "compute_gradient_policy",
+    "kind": "transform",
+    "rlimit": 500000,
+    "proven_properties": [
+      "all_requires_satisfiable",
+      "output_within_bounds:effective_prior_ppm",
+      "output_within_bounds:min_required_conductance_ppm",
+      "postcondition_proven:prior_bounded",
+      "postcondition_proven:conductance_floor_bounded"
+    ],
+    "witness": {
+      "co2_ppm": 0,
+      "depth_ppm": 0,
+      "thermal_churn_ppm": 0
+    },
+    "farkas_proofs": [
+      {
+        "theorem": "output_within_bounds:effective_prior_ppm:lower",
+        "variables": [
+          "__sm_0",
+          "depth_ppm"
+        ],
+        "constraints": [
+          {
+            "label": "domain depth_ppm <= 1000000",
+            "coeffs": {
+              "depth_ppm": 1
+            },
+            "rhs": 1000000
+          },
+          {
+            "label": "scale_mul:half_even_ub",
+            "coeffs": {
+              "__sm_0": 1000000,
+              "depth_ppm": -300000
+            },
+            "rhs": 500000
+          },
+          {
+            "label": "negated_goal: effective_prior_ppm < 0",
+            "coeffs": {
+              "__sm_0": -1
+            },
+            "rhs": -500001
+          }
+        ],
+        "multipliers": [
+          "300000",
+          "1",
+          "1000000"
+        ],
+        "contradiction_rhs": "-200000500000"
+      },
+      {
+        "theorem": "output_within_bounds:effective_prior_ppm:upper",
+        "variables": [
+          "__sm_0",
+          "depth_ppm"
+        ],
+        "constraints": [
+          {
+            "label": "domain depth_ppm >= 0",
+            "coeffs": {
+              "depth_ppm": -1
+            },
+            "rhs": 0
+          },
+          {
+            "label": "scale_mul:half_even_lb",
+            "coeffs": {
+              "__sm_0": -1000000,
+              "depth_ppm": 300000
+            },
+            "rhs": 500000
+          },
+          {
+            "label": "negated_goal: effective_prior_ppm > 1000000",
+            "coeffs": {
+              "__sm_0": 1
+            },
+            "rhs": -500001
+          }
+        ],
+        "multipliers": [
+          "300000",
+          "1",
+          "1000000"
+        ],
+        "contradiction_rhs": "-500000500000"
+      },
+      {
+        "theorem": "output_within_bounds:min_required_conductance_ppm:lower",
+        "variables": [
+          "__sm_1",
+          "depth_ppm"
+        ],
+        "constraints": [
+          {
+            "label": "domain depth_ppm >= 0",
+            "coeffs": {
+              "depth_ppm": -1
+            },
+            "rhs": 0
+          },
+          {
+            "label": "scale_mul:half_even_lb",
+            "coeffs": {
+              "__sm_1": -1000000,
+              "depth_ppm": 300000
+            },
+            "rhs": 500000
+          },
+          {
+            "label": "negated_goal: min_required_conductance_ppm < 0",
+            "coeffs": {
+              "__sm_1": 1
+            },
+            "rhs": -600001
+          }
+        ],
+        "multipliers": [
+          "300000",
+          "1",
+          "1000000"
+        ],
+        "contradiction_rhs": "-600000500000"
+      },
+      {
+        "theorem": "output_within_bounds:min_required_conductance_ppm:upper",
+        "variables": [
+          "__sm_1",
+          "depth_ppm"
+        ],
+        "constraints": [
+          {
+            "label": "domain depth_ppm <= 1000000",
+            "coeffs": {
+              "depth_ppm": 1
+            },
+            "rhs": 1000000
+          },
+          {
+            "label": "scale_mul:half_even_ub",
+            "coeffs": {
+              "__sm_1": 1000000,
+              "depth_ppm": -300000
+            },
+            "rhs": 500000
+          },
+          {
+            "label": "negated_goal: min_required_conductance_ppm > 1000000",
+            "coeffs": {
+              "__sm_1": -1
+            },
+            "rhs": -400001
+          }
+        ],
+        "multipliers": [
+          "300000",
+          "1",
+          "1000000"
+        ],
+        "contradiction_rhs": "-100000500000"
+      },
+      {
+        "theorem": "postcondition_proven:prior_bounded:branch_0",
+        "variables": [
+          "__sm_0",
+          "depth_ppm"
+        ],
+        "constraints": [
+          {
+            "label": "domain depth_ppm <= 1000000",
+            "coeffs": {
+              "depth_ppm": 1
+            },
+            "rhs": 1000000
+          },
+          {
+            "label": "scale_mul:half_even_ub",
+            "coeffs": {
+              "__sm_0": 1000000,
+              "depth_ppm": -300000
+            },
+            "rhs": 500000
+          },
+          {
+            "label": "negated_ensures \"prior_bounded\"",
+            "coeffs": {
+              "__sm_0": -1
+            },
+            "rhs": -300001
+          }
+        ],
+        "multipliers": [
+          "300000",
+          "1",
+          "1000000"
+        ],
+        "contradiction_rhs": "-500000"
+      },
+      {
+        "theorem": "postcondition_proven:prior_bounded:branch_1",
+        "variables": [
+          "__sm_0",
+          "depth_ppm"
+        ],
+        "constraints": [
+          {
+            "label": "domain depth_ppm >= 0",
+            "coeffs": {
+              "depth_ppm": -1
+            },
+            "rhs": 0
+          },
+          {
+            "label": "scale_mul:half_even_lb",
+            "coeffs": {
+              "__sm_0": -1000000,
+              "depth_ppm": 300000
+            },
+            "rhs": 500000
+          },
+          {
+            "label": "negated_ensures \"prior_bounded\"",
+            "coeffs": {
+              "__sm_0": 1
+            },
+            "rhs": -1
+          }
+        ],
+        "multipliers": [
+          "300000",
+          "1",
+          "1000000"
+        ],
+        "contradiction_rhs": "-500000"
+      },
+      {
+        "theorem": "postcondition_proven:conductance_floor_bounded:branch_0",
+        "variables": [
+          "__sm_1",
+          "depth_ppm"
+        ],
+        "constraints": [
+          {
+            "label": "domain depth_ppm >= 0",
+            "coeffs": {
+              "depth_ppm": -1
+            },
+            "rhs": 0
+          },
+          {
+            "label": "scale_mul:half_even_lb",
+            "coeffs": {
+              "__sm_1": -1000000,
+              "depth_ppm": 300000
+            },
+            "rhs": 500000
+          },
+          {
+            "label": "negated_ensures \"conductance_floor_bounded\"",
+            "coeffs": {
+              "__sm_1": 1
+            },
+            "rhs": -1
+          }
+        ],
+        "multipliers": [
+          "300000",
+          "1",
+          "1000000"
+        ],
+        "contradiction_rhs": "-500000"
+      },
+      {
+        "theorem": "postcondition_proven:conductance_floor_bounded:branch_1",
+        "variables": [
+          "__sm_1",
+          "depth_ppm"
+        ],
+        "constraints": [
+          {
+            "label": "domain depth_ppm <= 1000000",
+            "coeffs": {
+              "depth_ppm": 1
+            },
+            "rhs": 1000000
+          },
+          {
+            "label": "scale_mul:half_even_ub",
+            "coeffs": {
+              "__sm_1": 1000000,
+              "depth_ppm": -300000
+            },
+            "rhs": 500000
+          },
+          {
+            "label": "negated_ensures \"conductance_floor_bounded\"",
+            "coeffs": {
+              "__sm_1": -1
+            },
+            "rhs": -300001
+          }
+        ],
+        "multipliers": [
+          "300000",
+          "1",
+          "1000000"
+        ],
+        "contradiction_rhs": "-500000"
+      }
+    ],
+    "digest": "4e11b310913b71d29c35d73a33e9843ec2c05b588f202ebb1c178bcbb468a106"
+  },
+  {
+    "version": "1.0",
+    "module_hash": "ef1a202c9834ffcdeb54edd4c03a3d1c70cfc2b1c62490136347a31c9949944c",
+    "unit": "subterranean_safety_invariants",
+    "kind": "memory",
+    "rlimit": 500000,
+    "proven_properties": [
+      "all_requires_satisfiable",
+      "no_dead_requires"
+    ],
+    "witness": {
+      "azimuth_alignment_ppm": 750000,
+      "blocking_red_signals": 0,
+      "co2_concentration_ppm": 0,
+      "seismic_amplitude_ppm": 0,
+      "step_count": 0,
+      "tortuosity_straightness_ppm": 0
+    },
+    "counterexamples": {
+      "golden_mole_seismic_resonance_guard": {
+        "azimuth_alignment_ppm": 750000,
+        "blocking_red_signals": 0,
+        "co2_concentration_ppm": 0,
+        "seismic_amplitude_ppm": 800000,
+        "step_count": 0,
+        "tortuosity_straightness_ppm": 0
+      },
+      "spalax_geomagnetic_axis_guard": {
+        "azimuth_alignment_ppm": 749999,
+        "blocking_red_signals": 0,
+        "co2_concentration_ppm": 849999,
+        "seismic_amplitude_ppm": 799999,
+        "step_count": 2,
+        "tortuosity_straightness_ppm": 0
+      },
+      "termite_co2_suffocation_guard": {
+        "azimuth_alignment_ppm": 750000,
+        "blocking_red_signals": 0,
+        "co2_concentration_ppm": 850000,
+        "seismic_amplitude_ppm": 799999,
+        "step_count": 0,
+        "tortuosity_straightness_ppm": 0
+      },
+      "vestibular_anti_oscillation_guard": {
+        "azimuth_alignment_ppm": 750000,
+        "blocking_red_signals": 0,
+        "co2_concentration_ppm": 849999,
+        "seismic_amplitude_ppm": 799999,
+        "step_count": 3,
+        "tortuosity_straightness_ppm": 0
+      },
+      "zero_blocking_red_shields": {
+        "azimuth_alignment_ppm": 750000,
+        "blocking_red_signals": 1,
+        "co2_concentration_ppm": 0,
+        "seismic_amplitude_ppm": 0,
+        "step_count": 0,
+        "tortuosity_straightness_ppm": 0
+      }
+    },
+    "digest": "51abc20b4c16f3390475471fe866e3f5688fec580662973f9d716b760989812d"
+  }
+]

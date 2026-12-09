@@ -1,0 +1,7 @@
+# 讓 GitHub 為 A-Lang (.alang) 規格啟用 S-expression 語法高亮並納入右上角語言統計
+*.alang linguist-language=Scheme linguist-detectable=true
+specs/**/*.alang linguist-language=Scheme linguist-detectable=true
+
+# 將 alang 編譯生成的 Go 反射碼與 .alang-cas 內部快照標記為自動生成檔（PR 自動摺疊、不稀釋語言比例）
+internal/generated/** linguist-generated=true
+.alang-cas/** linguist-generated=true

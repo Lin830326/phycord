@@ -1,0 +1,107 @@
+; Phycord v3.0 仿生地下空間導航核心：地磁羅盤、前庭路徑整合、白蟻環境梯度與金鼴低頻震動波場
+(module "phycord_subterranean_bio_omega")
+
+(skill "phycord-subterranean-bio"
+  (when "當執行跨視窗多代理地下隧道導航、盲鼴鼠繞障切回、歐洲鼴鼠防震盪路徑整合、囊鼠分支倒車回退、白蟻深度與 CO2 梯度調節或金鼴低頻震動共振防禦時觸發"))
+
+(type Ppm (int 0 1000000))
+(type SignedPpm (int -1000000 1000000))
+(type StepCount (int 0 10000))
+(type RedCount (int 0 1000))
+
+; 仿生空間結晶安全不變量帳本（Epoch 1 創世結晶）
+(memory subterranean_safety_invariants
+  (epoch 1)
+  (parent_hash "genesis")
+  (evolution tighten)
+  (inputs
+    (azimuth_alignment_ppm SignedPpm)
+    (tortuosity_straightness_ppm Ppm)
+    (step_count StepCount)
+    (co2_concentration_ppm Ppm)
+    (seismic_amplitude_ppm Ppm)
+    (blocking_red_signals RedCount))
+  (invariant (= blocking_red_signals 0) "zero_blocking_red_shields"
+    (note "直接或上游拓撲爆炸半徑內不得存在任何未解除之已驗證紅盾")
+    (author "principal:human:phycord_architect"))
+  (invariant (< seismic_amplitude_ppm 800000) "golden_mole_seismic_resonance_guard"
+    (note "金鼴低頻震動波場振幅達 800,000 PPM 代表多路下游微震建設性共振，強制先期避險隔離")
+    (author "principal:human:phycord_architect"))
+  (invariant (< co2_concentration_ppm 850000) "termite_co2_suffocation_guard"
+    (note "白蟻巢室 CO2 併發爭用濃度達 850,000 PPM 時啟動通風背壓，阻斷新不可逆寫入")
+    (author "principal:human:phycord_architect"))
+  (invariant (implies (>= step_count 3) (>= tortuosity_straightness_ppm 200000)) "vestibular_anti_oscillation_guard"
+    (note "歐洲鼴鼠路徑整合防鬼打牆：達 3 步以上且直線效率低於 0.20 判定為極限環震盪")
+    (author "principal:human:phycord_architect"))
+  (invariant (>= azimuth_alignment_ppm 750000) "spalax_geomagnetic_axis_guard"
+    (note "盲鼴鼠地磁方位角對齊度低於 0.75 時禁止主幹道不可逆提交，須先執行切回校準")
+    (author "principal:human:phycord_architect")))
+
+; 白蟻三維環境梯度政策轉換：依深度磁傾角動態收緊先驗 BaseRate 並抬高最低電導門檻
+(transform compute_gradient_policy
+  (inputs
+    (depth_ppm Ppm)
+    (co2_ppm Ppm)
+    (thermal_churn_ppm Ppm))
+  (outputs
+    (effective_prior_ppm Ppm)
+    (min_required_conductance_ppm Ppm))
+  (emit effective_prior_ppm
+    (- 500000 (scale_mul depth_ppm 300000 1000000 round_half_even)))
+  (emit min_required_conductance_ppm
+    (+ 600000 (scale_mul depth_ppm 300000 1000000 round_half_even)))
+  (ensures (and (>= effective_prior_ppm 200000) (<= effective_prior_ppm 500000)) "prior_bounded")
+  (ensures (and (>= min_required_conductance_ppm 600000) (<= min_required_conductance_ppm 900000)) "conductance_floor_bounded"))
+
+; 主體綁定地下掘進乘積自動機：涵蓋主幹高速公路、覓食支道與囊鼠倒車、盲鼴鼠繞障切回、金鼴震動隔離
+(flow subterranean_navigation_flow
+  (states
+    nest_origin
+    highway_cruising
+    foraging_branch
+    obstacle_detour
+    spalax_snapback_ready
+    seismic_quarantine
+    human_vow_authorized
+    crystallized_commit
+    aborted)
+  (start nest_origin)
+  (ends crystallized_commit aborted)
+  (effects commit_irreversible_excavation promote_branch_to_highway)
+  (gates (proprioceptive_fix verifier) (geomagnetic_lock agent) (human_threshold_vow human))
+  (budget detour_budget 4)
+  (budget branch_forage_budget 6)
+  (budget seismic_shelter_budget 5)
+
+  (require_gate commit_irreversible_excavation geomagnetic_lock)
+  (require_gate commit_irreversible_excavation proprioceptive_fix)
+  (require_gate commit_irreversible_excavation human_threshold_vow)
+  (require_memory commit_irreversible_excavation subterranean_safety_invariants)
+
+  (require_gate promote_branch_to_highway geomagnetic_lock)
+  (require_gate promote_branch_to_highway proprioceptive_fix)
+  (require_memory promote_branch_to_highway subterranean_safety_invariants)
+
+  (edge nest_origin highway_cruising (action "align_geomagnetic_axis") (passes geomagnetic_lock) (requires_memory subterranean_safety_invariants))
+
+  (edge highway_cruising foraging_branch (action "fork_foraging_tunnel") (uses_budget branch_forage_budget))
+  (edge foraging_branch highway_cruising (action "gopher_reverse_backtrack"))
+  (edge foraging_branch highway_cruising (action "merge_verified_forage") (passes proprioceptive_fix) (requires_memory subterranean_safety_invariants) (effects promote_branch_to_highway))
+
+  (edge highway_cruising obstacle_detour (action "enter_obstacle_detour") (clears_gates geomagnetic_lock proprioceptive_fix human_threshold_vow) (clears_memories subterranean_safety_invariants) (uses_budget detour_budget))
+  (edge obstacle_detour spalax_snapback_ready (action "reacquire_magnetic_axis") (passes geomagnetic_lock) (requires_memory subterranean_safety_invariants))
+  (edge spalax_snapback_ready highway_cruising (action "verifier_landmark_rezero") (passes proprioceptive_fix))
+
+  (edge highway_cruising seismic_quarantine (action "trigger_seismic_shelter") (clears_gates proprioceptive_fix human_threshold_vow) (clears_memories subterranean_safety_invariants) (uses_budget seismic_shelter_budget))
+  (edge seismic_quarantine highway_cruising (action "clear_seismic_resonance") (passes proprioceptive_fix) (requires_memory subterranean_safety_invariants))
+
+  (edge highway_cruising human_vow_authorized (action "attest_and_authorize") (passes proprioceptive_fix human_threshold_vow) (requires_memory subterranean_safety_invariants))
+  (edge human_vow_authorized crystallized_commit (action "commit_excavation") (effects commit_irreversible_excavation))
+
+  (edge nest_origin aborted (action "abort"))
+  (edge highway_cruising aborted (action "abort"))
+  (edge foraging_branch aborted (action "abort"))
+  (edge obstacle_detour aborted (action "abort"))
+  (edge spalax_snapback_ready aborted (action "abort"))
+  (edge seismic_quarantine aborted (action "abort"))
+  (edge human_vow_authorized aborted (action "abort")))

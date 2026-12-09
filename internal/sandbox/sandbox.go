@@ -11,19 +11,23 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+	"sync"
 )
 
 var (
 	ErrInvalidPath     = errors.New("sandbox: invalid or unsafe relative path")
 	ErrSymlinkEscaped  = errors.New("sandbox: path escapes workspace root")
 	ErrWorkspaceClosed = errors.New("sandbox: workspace is closed")
+	ErrInvalidLockScope = errors.New("sandbox: lock scope must contain only ASCII letters, digits, '_' or '-'")
 )
 
 // WorkspaceFS wraps Go's os.Root to guarantee all file reads and writes remain
 // strictly confined within the workspace root directory.
 type WorkspaceFS struct {
-	rootDir string
-	root    *os.Root
+	rootDir    string
+	root       *os.Root
+	lockMu     sync.Mutex
+	scopeLocks map[string]*sync.Mutex
 }
 
 // Open opens a workspace root using os.OpenRoot for OS-level path containment.
@@ -37,8 +41,9 @@ func Open(rootDir string) (*WorkspaceFS, error) {
 		return nil, fmt.Errorf("sandbox: open root %q: %w", abs, err)
 	}
 	return &WorkspaceFS{
-		rootDir: abs,
-		root:    r,
+		rootDir:    abs,
+		root:       r,
+		scopeLocks: make(map[string]*sync.Mutex),
 	}, nil
 }
 
@@ -223,4 +228,75 @@ func (w *WorkspaceFS) AppendLine(rel, line string) error {
 	}
 	_, err = f.WriteString(line)
 	return err
+}
+
+func validateLockScope(scope string) error {
+	if scope == "" || len(scope) > 128 {
+		return ErrInvalidLockScope
+	}
+	for i := 0; i < len(scope); i++ {
+		c := scope[i]
+		isAlpha := (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+		isDigit := c >= '0' && c <= '9'
+		if !isAlpha && !isDigit && c != '_' && c != '-' {
+			return fmt.Errorf("%w: %q", ErrInvalidLockScope, scope)
+		}
+	}
+	return nil
+}
+
+func (w *WorkspaceFS) scopeMutex(scope string) *sync.Mutex {
+	w.lockMu.Lock()
+	defer w.lockMu.Unlock()
+	if w.scopeLocks == nil {
+		w.scopeLocks = make(map[string]*sync.Mutex)
+	}
+	m, ok := w.scopeLocks[scope]
+	if !ok {
+		m = &sync.Mutex{}
+		w.scopeLocks[scope] = m
+	}
+	return m
+}
+
+// WithLock 針對指定 scope 同時取得行程內互斥鎖與作業系統核心級跨行程檔案鎖
+// （透過 .phycord/locks/<scope>.lock 伴隨鎖檔，避免 Windows 下重命名衝突），
+// 確保多個 IDE 視窗或並發行程執行 CAS/WAL/Fencing 寫入時零 TOCTOU 競態。
+func (w *WorkspaceFS) WithLock(scope string, fn func() error) error {
+	if w.root == nil {
+		return ErrWorkspaceClosed
+	}
+	if err := validateLockScope(scope); err != nil {
+		return err
+	}
+	if fn == nil {
+		return nil
+	}
+
+	mu := w.scopeMutex(scope)
+	mu.Lock()
+	defer mu.Unlock()
+
+	if w.root == nil {
+		return ErrWorkspaceClosed
+	}
+
+	lockRel := path.Join(".phycord/locks", scope+".lock")
+	if err := w.ensureParentDirs(lockRel); err != nil {
+		return err
+	}
+	f, err := w.root.OpenFile(lockRel, os.O_CREATE|os.O_RDWR, 0o644)
+	if err != nil {
+		return fmt.Errorf("sandbox: open lock file %s: %w", lockRel, err)
+	}
+	if err := lockFile(f); err != nil {
+		_ = f.Close()
+		return err
+	}
+	defer func() {
+		_ = unlockFile(f)
+		_ = f.Close()
+	}()
+
+	return fn()
 }

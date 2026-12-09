@@ -47,19 +47,22 @@ type HistoryItem struct {
 }
 
 type RunState struct {
-	RunID              string         `json:"run_id"`
-	Module             string         `json:"module"`
-	TenantID           string         `json:"tenant_id,omitempty"`
-	SpecSHA256         string         `json:"spec_sha256"`
-	State              string         `json:"state"`
-	Version            uint64         `json:"version,omitempty"`
-	LastCommittedFence uint64         `json:"last_committed_fence,omitempty"`
-	PassedGates        []string       `json:"passed_gates,omitempty"`
-	PassedRules        []string       `json:"passed_rules,omitempty"`
-	LoopCounts         map[string]int `json:"loop_counts,omitempty"`
-	History            []HistoryItem  `json:"history,omitempty"`
-	CreatedAt          time.Time      `json:"created_at"`
-	UpdatedAt          time.Time      `json:"updated_at"`
+	RunID                string         `json:"run_id"`
+	Module               string         `json:"module"`
+	TenantID             string         `json:"tenant_id,omitempty"`
+	SpecSHA256           string         `json:"spec_sha256"`
+	State                string         `json:"state"`
+	Version              uint64         `json:"version,omitempty"`
+	LastCommittedFence   uint64         `json:"last_committed_fence,omitempty"`
+	PassedGates          []string       `json:"passed_gates,omitempty"`
+	PassedRules          []string       `json:"passed_rules,omitempty"`
+	LoopCounts           map[string]int `json:"loop_counts,omitempty"`
+	History              []HistoryItem  `json:"history,omitempty"`
+	MagneticAxis         []int64        `json:"magnetic_axis,omitempty"`
+	MagneticEpoch        int            `json:"magnetic_epoch,omitempty"`
+	TargetInclinationPPM int64          `json:"target_inclination_ppm,omitempty"`
+	CreatedAt            time.Time      `json:"created_at"`
+	UpdatedAt            time.Time      `json:"updated_at"`
 }
 
 // IdempotencyRecord persists the cached response payload for an idempotent write.
@@ -126,9 +129,11 @@ func idempotencyPath(key string) (rel string, sumHex string) {
 }
 
 func (s *FileStore) SaveRun(run RunState) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.saveRunUnlocked(run)
+	return s.ws.WithLock("store", func() error {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		return s.saveRunUnlocked(run)
+	})
 }
 
 func (s *FileStore) saveRunUnlocked(run RunState) error {
@@ -158,37 +163,45 @@ func (s *FileStore) SaveRunCAS(expectedVersion uint64, run RunState) error {
 		return err
 	}
 
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	return s.ws.WithLock("store", func() error {
+		s.mu.Lock()
+		defer s.mu.Unlock()
 
-	p := runPath(run.RunID)
-	exists, err := s.ws.Exists(p)
-	if err != nil {
-		return err
-	}
-	if !exists {
-		if expectedVersion != 0 {
-			return fmt.Errorf("%w: run %q does not exist (expected version %d)", ErrCASConflict, run.RunID, expectedVersion)
+		p := runPath(run.RunID)
+		exists, err := s.ws.Exists(p)
+		if err != nil {
+			return err
 		}
-		run.Version = 1
-		return s.saveRunUnlocked(run)
-	}
+		if !exists {
+			if expectedVersion != 0 {
+				return fmt.Errorf("%w: run %q does not exist (expected version %d)", ErrCASConflict, run.RunID, expectedVersion)
+			}
+			run.Version = 1
+			return s.saveRunUnlocked(run)
+		}
 
-	disk, err := s.loadRunUnlocked(run.RunID)
-	if err != nil {
-		return err
-	}
-	if disk.Version != expectedVersion {
-		return fmt.Errorf("%w: run %q disk version %d != expected %d", ErrCASConflict, run.RunID, disk.Version, expectedVersion)
-	}
-	run.Version = expectedVersion + 1
-	return s.saveRunUnlocked(run)
+		disk, err := s.loadRunUnlocked(run.RunID)
+		if err != nil {
+			return err
+		}
+		if disk.Version != expectedVersion {
+			return fmt.Errorf("%w: run %q disk version %d != expected %d", ErrCASConflict, run.RunID, disk.Version, expectedVersion)
+		}
+		run.Version = expectedVersion + 1
+		return s.saveRunUnlocked(run)
+	})
 }
 
 func (s *FileStore) LoadRun(runID string) (RunState, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.loadRunUnlocked(runID)
+	var run RunState
+	err := s.ws.WithLock("store", func() error {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		var lerr error
+		run, lerr = s.loadRunUnlocked(runID)
+		return lerr
+	})
+	return run, err
 }
 
 func (s *FileStore) loadRunUnlocked(runID string) (RunState, error) {
@@ -223,77 +236,82 @@ func (s *FileStore) ListRuns(module string) ([]RunState, error) {
 			return nil, err
 		}
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	exists, err := s.ws.Exists(".phycord/runs")
-	if err != nil {
-		return nil, err
-	}
-	if !exists {
-		return nil, nil
-	}
-	entries, err := s.ws.ListDir(".phycord/runs")
-	if err != nil {
-		return nil, err
-	}
 	var runs []RunState
-	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
-			continue
-		}
-		id := strings.TrimSuffix(e.Name(), ".json")
-		run, err := s.loadRunUnlocked(id)
+	err := s.ws.WithLock("store", func() error {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+
+		exists, err := s.ws.Exists(".phycord/runs")
 		if err != nil {
-			return nil, err
+			return err
 		}
-		if module == "" || run.Module == module {
-			runs = append(runs, run)
+		if !exists {
+			return nil
 		}
-	}
-	sort.Slice(runs, func(i, j int) bool {
-		return runs[i].UpdatedAt.After(runs[j].UpdatedAt)
+		entries, err := s.ws.ListDir(".phycord/runs")
+		if err != nil {
+			return err
+		}
+		for _, e := range entries {
+			if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
+				continue
+			}
+			id := strings.TrimSuffix(e.Name(), ".json")
+			run, err := s.loadRunUnlocked(id)
+			if err != nil {
+				return err
+			}
+			if module == "" || run.Module == module {
+				runs = append(runs, run)
+			}
+		}
+		sort.Slice(runs, func(i, j int) bool {
+			return runs[i].UpdatedAt.After(runs[j].UpdatedAt)
+		})
+		return nil
 	})
-	return runs, nil
+	return runs, err
 }
 
 func (s *FileStore) LoadNotes(module string) ([]Note, error) {
 	if err := ValidateID(module); err != nil {
 		return nil, err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	p := notesPath(module)
-	exists, err := s.ws.Exists(p)
-	if err != nil {
-		return nil, err
-	}
-	if !exists {
-		return nil, nil
-	}
-	data, err := s.ws.ReadFile(p)
-	if err != nil {
-		return nil, err
-	}
 	var notes []Note
-	if err := json.Unmarshal(data, &notes); err != nil {
-		return nil, err
-	}
-	return notes, nil
+	err := s.ws.WithLock("store", func() error {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+
+		p := notesPath(module)
+		exists, err := s.ws.Exists(p)
+		if err != nil {
+			return err
+		}
+		if !exists {
+			return nil
+		}
+		data, err := s.ws.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		return json.Unmarshal(data, &notes)
+	})
+	return notes, err
 }
 
 func (s *FileStore) SaveNotes(module string, notes []Note) error {
 	if err := ValidateID(module); err != nil {
 		return err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	data, err := json.MarshalIndent(notes, "", "  ")
-	if err != nil {
-		return err
-	}
-	return s.ws.WriteFileAtomic(notesPath(module), data)
+	return s.ws.WithLock("store", func() error {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		data, err := json.MarshalIndent(notes, "", "  ")
+		if err != nil {
+			return err
+		}
+		return s.ws.WriteFileAtomic(notesPath(module), data)
+	})
 }
 
 // LoadIdempotent loads a cached payload for the given idempotency key.
@@ -301,35 +319,46 @@ func (s *FileStore) LoadIdempotent(key string) ([]byte, bool, error) {
 	if strings.TrimSpace(key) == "" {
 		return nil, false, ErrInvalidIdempotencyKey
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	var (
+		out   []byte
+		found bool
+	)
+	err := s.ws.WithLock("store", func() error {
+		s.mu.Lock()
+		defer s.mu.Unlock()
 
-	p, _ := idempotencyPath(key)
-	exists, err := s.ws.Exists(p)
-	if err != nil {
-		return nil, false, err
-	}
-	if !exists {
-		return nil, false, nil
-	}
-	data, err := s.ws.ReadFile(p)
-	if err != nil {
-		return nil, false, err
-	}
-	var rec IdempotencyRecord
-	if err := json.Unmarshal(data, &rec); err != nil {
-		return nil, false, err
-	}
-	if rec.Key != key {
-		return nil, false, fmt.Errorf("store: idempotency key mismatch")
-	}
-	if len(rec.Payload) > 0 {
-		return append([]byte(nil), rec.Payload...), true, nil
-	}
-	if rec.RawPayload != nil {
-		return append([]byte(nil), rec.RawPayload...), true, nil
-	}
-	return []byte{}, true, nil
+		p, _ := idempotencyPath(key)
+		exists, err := s.ws.Exists(p)
+		if err != nil {
+			return err
+		}
+		if !exists {
+			return nil
+		}
+		data, err := s.ws.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		var rec IdempotencyRecord
+		if err := json.Unmarshal(data, &rec); err != nil {
+			return err
+		}
+		if rec.Key != key {
+			return fmt.Errorf("store: idempotency key mismatch")
+		}
+		found = true
+		if len(rec.Payload) > 0 {
+			out = append([]byte(nil), rec.Payload...)
+			return nil
+		}
+		if rec.RawPayload != nil {
+			out = append([]byte(nil), rec.RawPayload...)
+			return nil
+		}
+		out = []byte{}
+		return nil
+	})
+	return out, found, err
 }
 
 // SaveIdempotent persists a response payload under the SHA-256 digest of key.
@@ -337,23 +366,25 @@ func (s *FileStore) SaveIdempotent(key string, payload []byte) error {
 	if strings.TrimSpace(key) == "" {
 		return ErrInvalidIdempotencyKey
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	return s.ws.WithLock("store", func() error {
+		s.mu.Lock()
+		defer s.mu.Unlock()
 
-	p, sumHex := idempotencyPath(key)
-	rec := IdempotencyRecord{
-		Key:       key,
-		KeySHA256: sumHex,
-		CreatedAt: time.Now().UTC(),
-	}
-	if len(payload) > 0 && json.Valid(payload) {
-		rec.Payload = append(json.RawMessage(nil), payload...)
-	} else if len(payload) > 0 {
-		rec.RawPayload = append([]byte(nil), payload...)
-	}
-	data, err := json.Marshal(rec)
-	if err != nil {
-		return err
-	}
-	return s.ws.WriteFileAtomic(p, data)
+		p, sumHex := idempotencyPath(key)
+		rec := IdempotencyRecord{
+			Key:       key,
+			KeySHA256: sumHex,
+			CreatedAt: time.Now().UTC(),
+		}
+		if len(payload) > 0 && json.Valid(payload) {
+			rec.Payload = append(json.RawMessage(nil), payload...)
+		} else if len(payload) > 0 {
+			rec.RawPayload = append([]byte(nil), payload...)
+		}
+		data, err := json.Marshal(rec)
+		if err != nil {
+			return err
+		}
+		return s.ws.WriteFileAtomic(p, data)
+	})
 }

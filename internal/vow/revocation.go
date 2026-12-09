@@ -17,6 +17,7 @@ import (
 const (
 	revocationsFile = ".phycord/trust/revocations.jsonl"
 	heartbeatFile   = ".phycord/trust/heartbeat.json"
+	strictModeFile  = ".phycord/trust/strict_mode.json"
 
 	RevocationKindKey   = "key"
 	RevocationKindToken = "token"
@@ -81,9 +82,11 @@ func RevokeKey(ws *sandbox.WorkspaceFS, keyID, reason, actor string, now time.Ti
 		return err
 	}
 
-	revocationMu.Lock()
-	defer revocationMu.Unlock()
-	return ws.AppendLine(revocationsFile, string(raw))
+	return ws.WithLock("trust_revocation", func() error {
+		revocationMu.Lock()
+		defer revocationMu.Unlock()
+		return ws.AppendLine(revocationsFile, string(raw))
+	})
 }
 
 // RevokeToken appends a token-ID revocation record to .phycord/trust/revocations.jsonl.
@@ -112,9 +115,11 @@ func RevokeToken(ws *sandbox.WorkspaceFS, tokenID uint64, reason, actor string, 
 		return err
 	}
 
-	revocationMu.Lock()
-	defer revocationMu.Unlock()
-	return ws.AppendLine(revocationsFile, string(raw))
+	return ws.WithLock("trust_revocation", func() error {
+		revocationMu.Lock()
+		defer revocationMu.Unlock()
+		return ws.AppendLine(revocationsFile, string(raw))
+	})
 }
 
 // IsRevoked scans .phycord/trust/revocations.jsonl and reports whether either
@@ -125,56 +130,61 @@ func IsRevoked(ws *sandbox.WorkspaceFS, tokenID uint64, keyID string) (bool, str
 	}
 	keyID = strings.TrimSpace(keyID)
 
-	revocationMu.Lock()
-	defer revocationMu.Unlock()
+	var (
+		revoked bool
+		reason  string
+	)
+	err := ws.WithLock("trust_revocation", func() error {
+		revocationMu.Lock()
+		defer revocationMu.Unlock()
 
-	raw, err := ws.ReadFile(revocationsFile)
+		raw, err := ws.ReadFile(revocationsFile)
+		if err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
+				return nil
+			}
+			return err
+		}
+
+		scanner := bufio.NewScanner(bytes.NewReader(raw))
+		scanner.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
+		lineNo := 0
+		for scanner.Scan() {
+			lineNo++
+			line := bytes.TrimSpace(scanner.Bytes())
+			if len(line) == 0 {
+				continue
+			}
+			var entry RevocationEntry
+			if err := json.Unmarshal(line, &entry); err != nil {
+				return fmt.Errorf("vow: parse revocation line %d: %w", lineNo, err)
+			}
+			switch entry.Kind {
+			case RevocationKindKey:
+				if keyID != "" && entry.KeyID == keyID {
+					revoked = true
+					if entry.Reason != "" {
+						reason = entry.Reason
+					} else if reason == "" {
+						reason = "key revoked"
+					}
+				}
+			case RevocationKindToken:
+				if tokenID != 0 && entry.TokenID == tokenID {
+					revoked = true
+					if entry.Reason != "" {
+						reason = entry.Reason
+					} else if reason == "" {
+						reason = "token revoked"
+					}
+				}
+			default:
+				return fmt.Errorf("vow: unknown revocation kind %q at line %d", entry.Kind, lineNo)
+			}
+		}
+		return scanner.Err()
+	})
 	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return false, "", nil
-		}
-		return false, "", err
-	}
-
-	revoked := false
-	reason := ""
-	scanner := bufio.NewScanner(bytes.NewReader(raw))
-	scanner.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
-	lineNo := 0
-	for scanner.Scan() {
-		lineNo++
-		line := bytes.TrimSpace(scanner.Bytes())
-		if len(line) == 0 {
-			continue
-		}
-		var entry RevocationEntry
-		if err := json.Unmarshal(line, &entry); err != nil {
-			return false, "", fmt.Errorf("vow: parse revocation line %d: %w", lineNo, err)
-		}
-		switch entry.Kind {
-		case RevocationKindKey:
-			if keyID != "" && entry.KeyID == keyID {
-				revoked = true
-				if entry.Reason != "" {
-					reason = entry.Reason
-				} else if reason == "" {
-					reason = "key revoked"
-				}
-			}
-		case RevocationKindToken:
-			if tokenID != 0 && entry.TokenID == tokenID {
-				revoked = true
-				if entry.Reason != "" {
-					reason = entry.Reason
-				} else if reason == "" {
-					reason = "token revoked"
-				}
-			}
-		default:
-			return false, "", fmt.Errorf("vow: unknown revocation kind %q at line %d", entry.Kind, lineNo)
-		}
-	}
-	if err := scanner.Err(); err != nil {
 		return false, "", err
 	}
 	return revoked, reason, nil
@@ -192,30 +202,51 @@ func UpdateHeartbeat(ws *sandbox.WorkspaceFS, now time.Time) error {
 		now = now.UTC()
 	}
 
-	revocationMu.Lock()
-	defer revocationMu.Unlock()
+	return ws.WithLock("trust_revocation", func() error {
+		revocationMu.Lock()
+		defer revocationMu.Unlock()
 
-	strict := false
-	if raw, err := ws.ReadFile(heartbeatFile); err == nil && len(bytes.TrimSpace(raw)) > 0 {
-		var existing HeartbeatState
-		if json.Unmarshal(raw, &existing) == nil {
-			strict = existing.StrictMode
+		strict := isStrictModePersistedLocked(ws)
+		if raw, err := ws.ReadFile(heartbeatFile); err == nil && len(bytes.TrimSpace(raw)) > 0 {
+			var existing HeartbeatState
+			if json.Unmarshal(raw, &existing) == nil && existing.StrictMode {
+				strict = true
+			}
 		}
-	}
 
-	state := HeartbeatState{
-		LastHeartbeat: now,
-		StrictMode:    strict,
-	}
-	data, err := json.MarshalIndent(state, "", "  ")
-	if err != nil {
-		return err
-	}
-	return ws.WriteFileAtomic(heartbeatFile, data)
+		state := HeartbeatState{
+			LastHeartbeat: now,
+			StrictMode:    strict,
+		}
+		data, err := json.MarshalIndent(state, "", "  ")
+		if err != nil {
+			return err
+		}
+		return ws.WriteFileAtomic(heartbeatFile, data)
+	})
 }
 
-// SetStrictFreshnessMode records strict freshness enforcement in
-// .phycord/trust/heartbeat.json (preserving or initializing the watermark).
+type strictModeConfig struct {
+	StrictMode bool      `json:"strict_mode"`
+	UpdatedAt  time.Time `json:"updated_at"`
+}
+
+func isStrictModePersistedLocked(ws *sandbox.WorkspaceFS) bool {
+	raw, err := ws.ReadFile(strictModeFile)
+	if err != nil || len(bytes.TrimSpace(raw)) == 0 {
+		return false
+	}
+	var cfg strictModeConfig
+	if err := json.Unmarshal(raw, &cfg); err != nil {
+		// 嚴格設定檔若遭竄改損毀，直接 Fail-Closed 視為嚴格模式。
+		return true
+	}
+	return cfg.StrictMode
+}
+
+// SetStrictFreshnessMode records strict freshness enforcement in both
+// .phycord/trust/strict_mode.json and .phycord/trust/heartbeat.json, so deleting
+// heartbeat.json cannot silently downgrade strict Fail-Closed checks.
 func SetStrictFreshnessMode(ws *sandbox.WorkspaceFS, strict bool, now time.Time) error {
 	if ws == nil {
 		return ErrNilWorkspace
@@ -226,39 +257,52 @@ func SetStrictFreshnessMode(ws *sandbox.WorkspaceFS, strict bool, now time.Time)
 		now = now.UTC()
 	}
 
-	revocationMu.Lock()
-	defer revocationMu.Unlock()
+	return ws.WithLock("trust_revocation", func() error {
+		revocationMu.Lock()
+		defer revocationMu.Unlock()
 
-	state := HeartbeatState{
-		LastHeartbeat: now,
-		StrictMode:    strict,
-	}
-	if raw, err := ws.ReadFile(heartbeatFile); err == nil && len(bytes.TrimSpace(raw)) > 0 {
-		var existing HeartbeatState
-		if err := json.Unmarshal(raw, &existing); err != nil {
-			return fmt.Errorf("vow: parse heartbeat: %w", err)
+		cfgData, err := json.MarshalIndent(strictModeConfig{
+			StrictMode: strict,
+			UpdatedAt:  now,
+		}, "", "  ")
+		if err != nil {
+			return err
 		}
-		if !existing.LastHeartbeat.IsZero() {
-			state.LastHeartbeat = existing.LastHeartbeat
+		if err := ws.WriteFileAtomic(strictModeFile, cfgData); err != nil {
+			return err
 		}
-	}
-	data, err := json.MarshalIndent(state, "", "  ")
-	if err != nil {
-		return err
-	}
-	return ws.WriteFileAtomic(heartbeatFile, data)
+
+		state := HeartbeatState{
+			LastHeartbeat: now,
+			StrictMode:    strict,
+		}
+		if raw, err := ws.ReadFile(heartbeatFile); err == nil && len(bytes.TrimSpace(raw)) > 0 {
+			var existing HeartbeatState
+			if err := json.Unmarshal(raw, &existing); err != nil {
+				return fmt.Errorf("vow: parse heartbeat: %w", err)
+			}
+			if !existing.LastHeartbeat.IsZero() {
+				state.LastHeartbeat = existing.LastHeartbeat
+			}
+		}
+		data, err := json.MarshalIndent(state, "", "  ")
+		if err != nil {
+			return err
+		}
+		return ws.WriteFileAtomic(heartbeatFile, data)
+	})
 }
 
 // CheckRevocationFreshness checks whether .phycord/trust/heartbeat.json is
-// fresh within maxLag (defaulting to 500ms when maxLag <= 0). If heartbeat.json
-// does not exist yet and strict mode is not enabled, the check passes.
+// fresh within maxLag (defaulting to 500ms when maxLag <= 0). If strict_mode.json
+// has been enabled, missing heartbeat.json automatically fails closed.
 func CheckRevocationFreshness(ws *sandbox.WorkspaceFS, now time.Time, maxLag time.Duration) error {
 	return CheckRevocationFreshnessWithMode(ws, now, maxLag, PermissiveFreshnessMode)
 }
 
 // CheckRevocationFreshnessWithMode enforces revocation watermark freshness.
-// Under StrictFreshnessMode, a missing heartbeat.json fails closed with
-// ErrRevocationStreamStale.
+// Under StrictFreshnessMode (or persisted strict_mode.json), a missing
+// heartbeat.json fails closed with ErrRevocationStreamStale.
 func CheckRevocationFreshnessWithMode(ws *sandbox.WorkspaceFS, now time.Time, maxLag time.Duration, mode FreshnessMode) error {
 	if ws == nil {
 		return ErrNilWorkspace
@@ -272,32 +316,39 @@ func CheckRevocationFreshnessWithMode(ws *sandbox.WorkspaceFS, now time.Time, ma
 		maxLag = DefaultRevocationMaxLag
 	}
 
-	revocationMu.Lock()
-	defer revocationMu.Unlock()
+	return ws.WithLock("trust_revocation", func() error {
+		revocationMu.Lock()
+		defer revocationMu.Unlock()
 
-	raw, err := ws.ReadFile(heartbeatFile)
-	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			if mode == StrictFreshnessMode {
-				return fmt.Errorf("%w: heartbeat file not initialized", ErrRevocationStreamStale)
-			}
-			return nil
+		effectiveMode := mode
+		if effectiveMode == PermissiveFreshnessMode && isStrictModePersistedLocked(ws) {
+			effectiveMode = StrictFreshnessMode
 		}
-		return err
-	}
-	if len(bytes.TrimSpace(raw)) == 0 {
-		return fmt.Errorf("%w: empty heartbeat file", ErrRevocationStreamStale)
-	}
 
-	var state HeartbeatState
-	if err := json.Unmarshal(raw, &state); err != nil {
-		return fmt.Errorf("%w: corrupt heartbeat (%v)", ErrRevocationStreamStale, err)
-	}
-	if state.LastHeartbeat.IsZero() {
-		return fmt.Errorf("%w: missing last_heartbeat timestamp", ErrRevocationStreamStale)
-	}
-	if lag := now.Sub(state.LastHeartbeat); lag > maxLag {
-		return fmt.Errorf("%w: lag %s exceeds max %s", ErrRevocationStreamStale, lag, maxLag)
-	}
-	return nil
+		raw, err := ws.ReadFile(heartbeatFile)
+		if err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
+				if effectiveMode == StrictFreshnessMode {
+					return fmt.Errorf("%w: heartbeat file not initialized or removed under strict mode", ErrRevocationStreamStale)
+				}
+				return nil
+			}
+			return err
+		}
+		if len(bytes.TrimSpace(raw)) == 0 {
+			return fmt.Errorf("%w: empty heartbeat file", ErrRevocationStreamStale)
+		}
+
+		var state HeartbeatState
+		if err := json.Unmarshal(raw, &state); err != nil {
+			return fmt.Errorf("%w: corrupt heartbeat (%v)", ErrRevocationStreamStale, err)
+		}
+		if state.LastHeartbeat.IsZero() {
+			return fmt.Errorf("%w: missing last_heartbeat timestamp", ErrRevocationStreamStale)
+		}
+		if lag := now.Sub(state.LastHeartbeat); lag > maxLag {
+			return fmt.Errorf("%w: lag %s exceeds max %s", ErrRevocationStreamStale, lag, maxLag)
+		}
+		return nil
+	})
 }

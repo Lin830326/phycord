@@ -96,17 +96,21 @@ func (s *MCPService) Mark(ctx context.Context, req mcpserver.MarkRequest) (any, 
 	if actor == "" {
 		actor = "agent"
 	}
-	return signal.MarkWithEvidence(
+	return signal.MarkWithOptions(
 		s.eng.ws,
-		req.Module,
-		req.Target,
-		req.Symbol,
-		req.Until,
-		req.Note,
-		actor,
-		req.HumanVerified,
-		req.EvidenceHash,
-		epistemic.EpistemicTier(strings.TrimSpace(req.EpistemicTier)),
+		signal.MarkOptions{
+			Module:        req.Module,
+			FromTarget:    req.FromTarget,
+			Target:        req.Target,
+			Channel:       req.Channel,
+			Symbol:        req.Symbol,
+			Until:         req.Until,
+			Note:          req.Note,
+			Actor:         actor,
+			HumanVerified: req.HumanVerified,
+			EvidenceHash:  req.EvidenceHash,
+			EpistemicTier: epistemic.EpistemicTier(strings.TrimSpace(req.EpistemicTier)),
+		},
 		s.eng.nowFn(),
 	)
 }
@@ -189,4 +193,27 @@ func (s *MCPService) VowRevoke(ctx context.Context, req mcpserver.VowRevokeReque
 
 func (s *MCPService) CASStatus(ctx context.Context, req mcpserver.CASStatusRequest) (any, error) {
 	return s.eng.CASStatus(req.StoreDir)
+}
+
+func (s *MCPService) Navigate(ctx context.Context, req mcpserver.NavigateRequest) (any, error) {
+	return s.eng.Navigate(NavigateRequest{
+		Op:                  req.Op,
+		Module:              req.Module,
+		RunID:               req.RunID,
+		Target:              req.Target,
+		Targets:             req.Targets,
+		IntentAnchor:        req.IntentAnchor,
+		BranchID:            req.BranchID,
+		StepVector:          req.StepVector,
+		OrthogonalDetourPPM: req.OrthogonalDetourPPM,
+		ReverseStep:         req.ReverseStep,
+		StepNoisePPM:        req.StepNoisePPM,
+		AllowDetour:         req.AllowDetour,
+		PromoteBranch:       req.PromoteBranch,
+		HumanSignoff:        req.HumanSignoff,
+		ClearGates:          req.ClearGates,
+		CapabilityTokens:    req.CapabilityTokens,
+		RequireSignedVow:    req.RequireSignedVow,
+		MaxHops:             req.MaxHops,
+	})
 }

@@ -74,25 +74,29 @@ func IssueNextFence(ws *sandbox.WorkspaceFS, scope string) (uint64, error) {
 		return 0, ErrInvalidScope
 	}
 
-	fencingMu.Lock()
-	defer fencingMu.Unlock()
+	var issued uint64
+	err := ws.WithLock("trust_fencing", func() error {
+		fencingMu.Lock()
+		defer fencingMu.Unlock()
 
-	ledger, err := loadFencingLedgerLocked(ws)
+		ledger, err := loadFencingLedgerLocked(ws)
+		if err != nil {
+			return err
+		}
+		st := ledger.Scopes[scope]
+		issued = st.NextIssued
+		if issued == 0 {
+			issued = 1
+		}
+		if issued <= st.LastCommitted {
+			issued = st.LastCommitted + 1
+		}
+		st.NextIssued = issued + 1
+		ledger.Scopes[scope] = st
+
+		return saveFencingLedgerLocked(ws, ledger)
+	})
 	if err != nil {
-		return 0, err
-	}
-	st := ledger.Scopes[scope]
-	issued := st.NextIssued
-	if issued == 0 {
-		issued = 1
-	}
-	if issued <= st.LastCommitted {
-		issued = st.LastCommitted + 1
-	}
-	st.NextIssued = issued + 1
-	ledger.Scopes[scope] = st
-
-	if err := saveFencingLedgerLocked(ws, ledger); err != nil {
 		return 0, err
 	}
 	return issued, nil
@@ -109,24 +113,26 @@ func CommitFence(ws *sandbox.WorkspaceFS, scope string, token uint64) error {
 		return ErrInvalidScope
 	}
 
-	fencingMu.Lock()
-	defer fencingMu.Unlock()
+	return ws.WithLock("trust_fencing", func() error {
+		fencingMu.Lock()
+		defer fencingMu.Unlock()
 
-	ledger, err := loadFencingLedgerLocked(ws)
-	if err != nil {
-		return err
-	}
-	st := ledger.Scopes[scope]
-	if token <= st.LastCommitted {
-		return fmt.Errorf("%w: scope=%q token=%d last_committed=%d", ErrFencingRegression, scope, token, st.LastCommitted)
-	}
-	st.LastCommitted = token
-	if st.NextIssued <= token {
-		st.NextIssued = token + 1
-	}
-	ledger.Scopes[scope] = st
+		ledger, err := loadFencingLedgerLocked(ws)
+		if err != nil {
+			return err
+		}
+		st := ledger.Scopes[scope]
+		if token <= st.LastCommitted {
+			return fmt.Errorf("%w: scope=%q token=%d last_committed=%d", ErrFencingRegression, scope, token, st.LastCommitted)
+		}
+		st.LastCommitted = token
+		if st.NextIssued <= token {
+			st.NextIssued = token + 1
+		}
+		ledger.Scopes[scope] = st
 
-	return saveFencingLedgerLocked(ws, ledger)
+		return saveFencingLedgerLocked(ws, ledger)
+	})
 }
 
 // LastCommittedFence returns the highest committed fencing token for scope,
@@ -140,12 +146,20 @@ func LastCommittedFence(ws *sandbox.WorkspaceFS, scope string) (uint64, error) {
 		return 0, ErrInvalidScope
 	}
 
-	fencingMu.Lock()
-	defer fencingMu.Unlock()
+	var last uint64
+	err := ws.WithLock("trust_fencing", func() error {
+		fencingMu.Lock()
+		defer fencingMu.Unlock()
 
-	ledger, err := loadFencingLedgerLocked(ws)
+		ledger, err := loadFencingLedgerLocked(ws)
+		if err != nil {
+			return err
+		}
+		last = ledger.Scopes[scope].LastCommitted
+		return nil
+	})
 	if err != nil {
 		return 0, err
 	}
-	return ledger.Scopes[scope].LastCommitted, nil
+	return last, nil
 }

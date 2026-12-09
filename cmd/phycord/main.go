@@ -49,7 +49,7 @@ func die(msg string, err error) {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, `phycord - 黏菌座標（Stigmergy + A-Lang Z3 硬閘門程序性記憶引擎 v2.0）
+	fmt.Fprintln(os.Stderr, `phycord - 仿生地下空間導航與黏菌座標硬閘門引擎 v3.0（Stigmergy + BioNav + A-Lang Z3）
 
 用法：
   phycord modules    [--workspace .]
@@ -58,7 +58,8 @@ func usage() {
   phycord sense      [--workspace .] --module <name> [--max-hops 3]
   phycord pending    [--workspace .] --module <name>
   phycord gate       [--workspace .] --run-id <id> --action <action> [flags...]
-  phycord mark       [--workspace .] --module <name> --target <target> --symbol <+|-|x|~|!> [--until YYYY-MM-DD] [--note "..."] [--actor "..."] [--human-verified] [--evidence-hash <sha256>] [--epistemic-tier <tier>]
+  phycord mark       [--workspace .] --module <name> [--from-target <src>] --target <target> [--channel safety|latency|integrity|throughput] --symbol <+|-|x|~|!> [--until YYYY-MM-DD] [--note "..."] [--actor "..."] [--human-verified] [--evidence-hash <sha256>] [--epistemic-tier <tier>]
+  phycord navigate   [--workspace .] --op <align|advance|fork_branch|gopher_backtrack|landmark_fix|rotate_epoch|seismic_scan> [--module <name>] [--run-id <id>] [--target <t>] [--targets a,b] [flags...]
   phycord note       [--workspace .] --module <name> --content "..."
   phycord verify     [--workspace .] --kind <signal|note> --id <id> [--module <name>] [--approve=true|false] [--actor "..."] [--capability-token <phcap_v1_...>] [--require-signed-vow]
   phycord resolve    [--workspace .] --id <signal-id> --reason "..." [--actor "..."] [--human-verified] [--capability-token <phcap_v1_...>] [--require-signed-vow]
@@ -245,7 +246,9 @@ func main() {
 		fs := flag.NewFlagSet("mark", flag.ExitOnError)
 		wsDir := fs.String("workspace", ".", "workspace root directory")
 		module := fs.String("module", "", "dimension module name")
+		fromTarget := fs.String("from-target", "", "optional source target for directed pheromone edge")
 		target := fs.String("target", "", "target identifier")
+		channel := fs.String("channel", "", "optional pheromone channel (safety|latency|integrity|throughput)")
 		sym := fs.String("symbol", "", "signal symbol (+, -, x, ~, !)")
 		until := fs.String("until", "", "cooldown until YYYY-MM-DD")
 		note := fs.String("note", "", "short note")
@@ -262,14 +265,81 @@ func main() {
 			die("open workspace failed", err)
 		}
 		defer ws.Close()
-		entry, err := psignal.MarkWithEvidence(
-			ws, *module, *target, *sym, *until, *note, *actor, *humanVerified,
-			*evidenceHash, epistemic.EpistemicTier(strings.TrimSpace(*epistemicTier)), time.Now().UTC(),
-		)
+		entry, err := psignal.MarkWithOptions(ws, psignal.MarkOptions{
+			Module:        *module,
+			FromTarget:    *fromTarget,
+			Target:        *target,
+			Channel:       *channel,
+			Symbol:        *sym,
+			Until:         *until,
+			Note:          *note,
+			Actor:         *actor,
+			HumanVerified: *humanVerified,
+			EvidenceHash:  *evidenceHash,
+			EpistemicTier: epistemic.EpistemicTier(strings.TrimSpace(*epistemicTier)),
+		}, time.Now().UTC())
 		if err != nil {
 			die("mark failed", err)
 		}
 		printJSON(entry)
+
+	case "navigate":
+		fs := flag.NewFlagSet("navigate", flag.ExitOnError)
+		wsDir := fs.String("workspace", ".", "workspace root directory")
+		op := fs.String("op", "", "navigate operation (align|advance|fork_branch|gopher_backtrack|landmark_fix|rotate_epoch|seismic_scan)")
+		module := fs.String("module", "", "dimension module name")
+		runID := fs.String("run-id", "", "run ID")
+		target := fs.String("target", "", "primary target node")
+		var targets stringListFlag
+		fs.Var(&targets, "targets", "target names (repeatable or comma-separated)")
+		intentAnchor := fs.String("intent-anchor", "", "intent anchor for deterministic geomagnetic axis")
+		branchID := fs.String("branch-id", "", "foraging branch ID")
+		orthoDetour := fs.Int64("orthogonal-detour-ppm", 0, "orthogonal detour fraction in [0, 1000000] PPM")
+		reverseStep := fs.Bool("reverse-step", false, "reverse step direction along geomagnetic axis")
+		stepNoise := fs.Int64("step-noise-ppm", 0, "dead-reckoning noise increment in PPM")
+		allowDetour := fs.Bool("allow-detour", false, "allow Spalax obstacle detour")
+		promoteBranch := fs.Bool("promote-branch", false, "promote foraging branch to trunk highway on landmark_fix")
+		humanSignoff := fs.Bool("human-signoff", false, "human signoff for rotate_epoch")
+		var clearGates stringListFlag
+		fs.Var(&clearGates, "clear-gates", "gates to clear on rotate_epoch")
+		var capTokens stringListFlag
+		fs.Var(&capTokens, "capability-token", "signed phcap_v1_... capability token")
+		requireSignedVow := fs.Bool("require-signed-vow", false, "require signed capability token")
+		maxHops := fs.Int("max-hops", 0, "optional max hops override")
+		_ = fs.Parse(args)
+		if strings.TrimSpace(*op) == "" {
+			die("--op is required", nil)
+		}
+		ws, eng := openEngine(*wsDir)
+		defer ws.Close()
+		res, err := eng.Navigate(engine.NavigateRequest{
+			Op:                  *op,
+			Module:              *module,
+			RunID:               *runID,
+			Target:              *target,
+			Targets:             targets,
+			IntentAnchor:        *intentAnchor,
+			BranchID:            *branchID,
+			OrthogonalDetourPPM: *orthoDetour,
+			ReverseStep:         *reverseStep,
+			StepNoisePPM:        *stepNoise,
+			AllowDetour:         *allowDetour,
+			PromoteBranch:       *promoteBranch,
+			HumanSignoff:        *humanSignoff,
+			ClearGates:          clearGates,
+			CapabilityTokens:    capTokens,
+			RequireSignedVow:    *requireSignedVow,
+			MaxHops:             *maxHops,
+		})
+		if err != nil {
+			if res.Error != "" {
+				printJSON(res)
+				fmt.Fprintf(os.Stderr, "navigate blocked: %v\n", err)
+				os.Exit(2)
+			}
+			die("navigate failed", err)
+		}
+		printJSON(res)
 
 	case "note":
 		fs := flag.NewFlagSet("note", flag.ExitOnError)

@@ -1,18 +1,18 @@
-# Phycord v2.0 Empirical A/B Benchmark Report (Without Phycord vs. With Phycord)
+# Phycord v3.0 Empirical A/B Benchmark Report (Without Phycord vs. With Phycord)
 
 > **Languages**: [English](AB_BENCHMARK_REPORT.md) · [繁體中文](AB_BENCHMARK_REPORT.zh-TW.md)  
 > **Environment**: Go `1.27.4` (`go.mod` target `1.25`, zero external third-party dependencies) · `alang` v2.2.1 + Z3  
-> **Harness & Raw Telemetry**: [`bench/ab/ab_benchmark_test.go`](../../bench/ab/ab_benchmark_test.go) · [`ab_telemetry.json`](ab_telemetry.json)
+> **Harness & Raw Telemetry**: [`bench/ab/ab_benchmark_test.go`](../../bench/ab/ab_benchmark_test.go) · [`bench/ab/bionav_ab_test.go`](../../bench/ab/bionav_ab_test.go) · [`ab_telemetry.json`](ab_telemetry.json)
 
 ---
 
 ## Executive Summary
 
-![Phycord v2.0 Empirical A/B Benchmark Results](charts/ab_phycord_vs_baseline.en.svg)
+![Phycord Empirical A/B Benchmark Results](charts/ab_phycord_vs_baseline.en.svg)
 
-To quantify the structural difference between **Baseline (Without Phycord: Markdown Runbooks + plain JSON state + CLI flags)** and **With Phycord v2.0**, we executed a 4-track empirical test suite (`TestABComparisonSuite`) covering **20 concrete governance/adversarial probes** plus **50-sample context & latency benchmarks**:
+To quantify the structural difference between **Baseline (Without Phycord: Markdown Runbooks + plain JSON state + CLI flags)** and **With Phycord v3.0**, we executed a 5-track empirical test suite (`TestABComparisonSuite` + `TestABSubterraneanBioSuite`) covering **28 concrete governance, zero-trust & biomimetic spatial-navigation probes** plus **50-sample context & latency benchmarks**:
 
-| Track | Metric / Dimension | Without Phycord (Baseline) | With Phycord v2.0 | Measured Delta |
+| Track | Metric / Dimension | Without Phycord (Baseline) | With Phycord v3.0 | Measured Delta |
 |---|---|---|---|---|
 | **Track 1: Context & Wake-Up** | Wake-up payload (all 4 modules) | `78,693 B` (`~19,674 tok`) | `6,520 B` (`CAS + Focus + Sense`, `~1,630 tok`) | **`12.07×` smaller** (`16.17×` for `Focus` alone: `4,868 B`) |
 | **Track 1: Stage Isolation** | Inactive stages leaked at `merged_main` | `7 / 7` leaked | `0 / 7` leaked | **100% stage isolation** (`<!-- stage:<state> -->`) |
@@ -20,7 +20,8 @@ To quantify the structural difference between **Baseline (Without Phycord: Markd
 | **Track 2: Workflow & Rules** | 8 state-machine / cross-dimension probes | `0 / 8` structurally blocked | **`8 / 8` (100%) blocked** | Spec drift, rework CI reset, budget & domain rules |
 | **Track 3: Epistemic & Topology** | 4 echo-chamber, blast-radius & decay probes | `0 / 4` enforced (`0` echoes suppressed) | **`4 / 4` (100%) enforced** (`4/5` echoes suppressed) | 2-hop `db-core` → `app-api` block + `proposed` quarantine |
 | **Track 4: Zero-Trust & Sandbox** | 8 red-team Vow, fencing, CAS & root probes | `0 / 8` enforced | **`8 / 8` (100%) enforced** | Ed25519 principal, 500ms fail-closed, MVCC, `os.Root` |
-| **Overall Enforcement** | **20 adversarial & invariant probes** | **`0 / 20` (0%)** | **`20 / 20` (100%)** | Deterministic physical enforcement |
+| **Track 5: Subterranean Bio-Nav & Hardening** | 8 biomimetic orientation & multi-process probes | `0 / 8` enforced | **`8 / 8` (100%) enforced** | Spalax snapback, Mole oscillation, Gopher backtrack, Epoch rotation, 4-hop/$\text{CO}_2$, Golden-Mole seismic, Ant-Mill & Torn-WAL |
+| **Overall Enforcement** | **28 adversarial & invariant probes** | **`0 / 28` (0%)** | **`28 / 28` (100%)** | Deterministic physical & biomimetic enforcement |
 
 ---
 
@@ -71,6 +72,21 @@ When an AI agent wakes up in a fresh window or after `/compact`, a Markdown-only
 | `T4.6` | Zero-Trust & Sandbox | Zombie agent stale fencing regression (`fence 1 <= 2`) | Late request overwrote newer state | **Blocked** (`fencing_regression`) | `vow.ErrFencingRegression` |
 | `T4.7` | Zero-Trust & Sandbox | 3× retry storm with `IdempotencyKey` | Consumed 3× rework budget | **Idempotent replay**; consumed `1/5` `fix_cycle` | `fix_cycle=1 replayed=true` |
 | `T4.8` | Zero-Trust & Sandbox | Concurrent MVCC overwrite & `../` path traversal | Silent overwrite + arbitrary path join escape | **Rejected** (`ErrCASConflict` + `os.Root` `ErrInvalidPath`) | `store.ErrCASConflict`; `sandbox.ErrInvalidPath` |
+
+---
+
+## 2.5. Track 5 — 8 Subterranean Biomimetic & Multi-Process Hardening Probes (`TestABSubterraneanBioSuite`)
+
+| ID | Biological Mechanism / Hardening | Scenario | Without Phycord (Baseline) | With Phycord v3.0 | Observed Code / Evidence |
+|---|---|---|---|---|---|
+| `T5.1` | Magnetoreception (*Spalax*) | Off-axis detour drift without snapback authorization | Silent scope drift across edits | **Blocked** (`ErrGeomagneticDeviation`); detour allowed with mandatory snapback | `bionav.ErrGeomagneticDeviation`; `SnapbackRequired` |
+| `T5.2` | Path Integration (European Mole) | 3-step ping-pong limit-cycle oscillation (`forward -> reverse -> tiny forward`) | Burned full rework budget oscillating in place | **Halted at step 3** (`Straightness < 200,000 PPM`) | `bionav.ErrOscillationDetected` |
+| `T5.3` | COW Branching (Pocket Gopher) | Speculative branch consumes `rework_pr` then backtracks | Main workflow state & `fix_cycle` permanently corrupted | **Exact COW backtrack** to `pr_ci_passed` with `fix_cycle=0` | `gopher_backtrack` (`RestoredBranch`) |
+| `T5.4` | Magnetic Rotation (Naked Mole-rat) | Authorized `policy.alang` epoch tightening mid-run | Either ignored drift or bricked all in-flight runs | **Authorized `rotate_epoch`** advances `MagneticEpoch=2` & preserves progress | `rotate_epoch` + verified `.alang-cas` |
+| `T5.5` | Environmental Gradients (Termites) | 4-hop deep-core blast radius & 5-run $\text{CO}_2$ congestion (`≥ 850,000 PPM`) | Fixed 3-hop blindspot & concurrent contention storm | **Dynamic 4-hop block** + **$\text{CO}_2$ backpressure** | `UpstreamRedSignals>0`; `bionav.ErrCO2Suffocation` |
+| `T5.6` | Seismic Wavefield (Golden Mole) | 5 downstream services emit sub-threshold `!` + `-` tremors (zero red shields) | Missed cascading collapse; or single fake alert caused DoS | **Constructive resonance quarantine** (`≥ 800,000 PPM`); single fake alert isolated | `seismic_resonance_quarantine` |
+| `T5.7` | Pheromone Tensor (Leafcutter Ants) | 20× rapid unverified `+` flooding + disjoint node red shield | Belief washed out; unrelated red shield locked out healthy service | **Symmetric $\sqrt{n}$ damping** + directed channel tensor + target subgraph isolation | `FuseEvents` + `CountBlockingForTargets` |
+| `T5.8` | Multi-Process & Crash Hardening | Cross-tenant idempotency collision, `heartbeat.json` deletion, CAS conflict & Torn-WAL | Cross-tenant leak, silent fail-open, burned fence & crashed WAL | **All 4 blocked / self-healed** + real 64-hex RFC-6962 `MerkleRoot` | `ErrIdempotencyConflict`; `ErrRevocationStreamStale`; Torn-WAL heal |
 
 ---
 

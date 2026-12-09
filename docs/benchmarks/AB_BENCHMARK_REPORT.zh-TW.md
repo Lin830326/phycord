@@ -1,18 +1,18 @@
-# Phycord v2.0 實機 A/B 對照測試報告（無 Phycord vs. 有 Phycord）
+# Phycord v3.0 實機 A/B 對照測試報告（無 Phycord vs. 有 Phycord）
 
 > **語言切換**：[English](AB_BENCHMARK_REPORT.md) · [繁體中文](AB_BENCHMARK_REPORT.zh-TW.md)  
 > **測試環境**：Go `1.27.4`（`go.mod` 相容 `1.25`，零外部第三方依賴）· `alang` v2.2.1 + Z3  
-> **測試程式與原始遙測數據**：[`bench/ab/ab_benchmark_test.go`](../../bench/ab/ab_benchmark_test.go) · [`ab_telemetry.json`](ab_telemetry.json)
+> **測試程式與原始遙測數據**：[`bench/ab/ab_benchmark_test.go`](../../bench/ab/ab_benchmark_test.go) · [`bench/ab/bionav_ab_test.go`](../../bench/ab/bionav_ab_test.go) · [`ab_telemetry.json`](ab_telemetry.json)
 
 ---
 
 ## 執行總覽
 
-![無 Phycord vs. 有 Phycord v2.0 實機 A/B 對照測試結果圖](charts/ab_phycord_vs_baseline.zh-TW.svg)
+![無 Phycord vs. 有 Phycord 實機 A/B 對照測試結果圖](charts/ab_phycord_vs_baseline.zh-TW.svg)
 
-為量化比較 **無 Phycord（純 Markdown 作業手冊＋一般 JSON 狀態檔＋CLI 旗標）** 與 **有 Phycord v2.0** 的真實工程差異，我們在 [`bench/ab/ab_benchmark_test.go`](../../bench/ab/ab_benchmark_test.go) 執行了 4 條實測軌道（`TestABComparisonSuite`），涵蓋 **20 項具體治理與對抗攻防情境** 以及 **50 次暖機上下文體積與延遲量測**：
+為量化比較 **無 Phycord（純 Markdown 作業手冊＋一般 JSON 狀態檔＋CLI 旗標）** 與 **有 Phycord v3.0** 的真實工程差異，我們在 [`bench/ab/ab_benchmark_test.go`](../../bench/ab/ab_benchmark_test.go) 與 [`bench/ab/bionav_ab_test.go`](../../bench/ab/bionav_ab_test.go) 執行了 5 條實測軌道（`TestABComparisonSuite` ＋ `TestABSubterraneanBioSuite`），涵蓋 **28 項具體治理、零信任與仿生地下空間導航攻防情境** 以及 **50 次暖機上下文體積與延遲量測**：
 
-| 測試軌道 | 量化指標 | 無 Phycord（對照組） | 有 Phycord v2.0（實驗組） | 實測差距 |
+| 測試軌道 | 量化指標 | 無 Phycord（對照組） | 有 Phycord v3.0（實驗組） | 實測差距 |
 |---|---|---|---|---|
 | **軌道 1：跨視窗喚醒體積** | 全 4 維度進場上下文 | `78,693 B`（`~19,674 tok`） | `6,520 B`（`CAS + Focus + Sense`，`~1,630 tok`） | **縮減 `12.07×`**（純 `Focus` 達 **`16.17×`**：`4,868 B`） |
 | **軌道 1：階段隔離** | `merged_main` 進場時洩漏的無關階段 | 洩漏全部 `7 / 7` 個階段 | **`0 / 7` 洩漏** | **100% 稀疏切片隔離**（`<!-- stage:<state> -->`） |
@@ -20,7 +20,8 @@
 | **軌道 2：狀態機與規則** | 8 項跳關／重工／跨維度規則探針 | `0 / 8` 結構攔截 | **`8 / 8`（100%）物理阻斷** | Spec 漂移、重工清空舊閘門、預算上限、4 維度紅線 |
 | **軌道 3：主觀邏輯與拓撲** | 4 項回音室／2-Hop 傳播／抗投毒／衰減 | `0 / 4` 防護（`0` 筆回音抑制） | **`4 / 4`（100%）防護**（`4/5` 回音抑制） | `db-core→cache-proxy→app-api` 連鎖攔截＋`proposed` 隔離 |
 | **軌道 4：零信任與防腦裂** | 8 項紅隊自簽／提權／撤銷／Fencing／CAS／沙盒 | `0 / 8` 防護 | **`8 / 8`（100%）物理擋下** | Ed25519 主體隔離、500ms Fail-Closed、MVCC、`os.Root` |
-| **總體物理防線** | **20 項實機治理與對抗情境界** | **`0 / 20`（0%）** | **`20 / 20`（100%）** | 毫秒級確定性物理護欄 |
+| **軌道 5：仿生導航與底層強化** | 8 項地磁／前庭／囊鼠／白蟻／金鼴／多行程探針 | `0 / 8` 防護 | **`8 / 8`（100%）物理擋下** | 盲鼴鼠切回、防震盪、囊鼠倒車、磁極旋轉、4-Hop/$\text{CO}_2$、金鼴共振與 Torn-WAL 自癒 |
+| **總體物理防線** | **28 項實機治理與仿生對抗情境** | **`0 / 28`（0%）** | **`28 / 28`（100%）** | 毫秒級確定性物理與仿生導航護欄 |
 
 ---
 
@@ -71,6 +72,21 @@
 | `T4.6` | 零信任與沙盒 | 殭屍 Agent 甦醒後送出過期 Fencing Token（`1 <= 2`） | 遲到舊指令覆蓋最新正式狀態 | **阻斷**（`fencing_regression`） | `vow.ErrFencingRegression` |
 | `T4.7` | 零信任與沙盒 | 網路重試風暴重複送出 3 次相同 `rework_pr` | 連續扣減 `3` 次重工額度 | **冪等原樣重播**；僅扣減 `1/5` `fix_cycle` | `fix_cycle=1 replayed=true` |
 | `T4.8` | 零信任與沙盒 | 併發 MVCC 寫檔衝突 ＋ `../../escaped.txt` 路徑穿越 | 靜默覆寫舊版本＋跳出工作區寫檔 | **雙重攔截**（`ErrCASConflict` + `os.Root` `ErrInvalidPath`） | `store.ErrCASConflict`; `sandbox.ErrInvalidPath` |
+
+---
+
+## 二之五、軌道 5：8 項仿生地下空間導航與底層強化探針明細（`TestABSubterraneanBioSuite`）
+
+| 編號 | 生物機制／強化維度 | 測試情境 | 無 Phycord（對照組） | 有 Phycord v3.0（實驗組） | 實測回傳證據 |
+|---|---|---|---|---|---|
+| `T5.1` | 地磁感應（盲鼴鼠 *Spalax*） | 未授權正交偏移主軸 vs. 繞障後切回原磁軸 | 跨步驟靜默偏離原架構目標 | **攔截偏角**（`ErrGeomagneticDeviation`）；繞障後強制切回 | `bionav.ErrGeomagneticDeviation`; `SnapbackRequired` |
+| `T5.2` | 路徑整合（歐洲鼴鼠） | 連續 3 步正反向來回鬼打牆（極限環震盪） | 燒光重工預算仍原地踏步 | **第 3 步即時熔斷**（直線率 `< 200,000 PPM`） | `bionav.ErrOscillationDetected` |
+| `T5.3` | COW 分支回退（囊鼠） | 投機覓食支道觸發 `rework_pr` 失敗後逆向倒車 | 主幹道狀態與 `fix_cycle` 遭永久污染 | **精準還原** `pr_ci_passed` 且 `fix_cycle=0` | `gopher_backtrack`（`RestoredBranch`） |
+| `T5.4` | 磁極旋轉（裸鼴鼠） | 在途 Run 遭遇授權 `policy.alang` 收緊升級 | 忽略漂移或被迫報廢在途 Run | **授權 `rotate_epoch`** 晉升 `MagneticEpoch=2` 無損續接 | `rotate_epoch` ＋ 驗證 `.alang-cas` |
+| `T5.5` | 環境梯度（白蟻） | 4-Hop 深層核心紅盾傳播 ＋ 5 條併發 Run $\text{CO}_2$ 窒息 | 固定 3-Hop 盲區與併發爭用雪崩 | **深度自動擴展 4-Hop 阻斷** ＋ **$\text{CO}_2$ 背壓攔截** | `UpstreamRedSignals>0`; `bionav.ErrCO2Suffocation` |
+| `T5.6` | 震動波場（金鼴） | 5 個下游同步發出次門檻 `!` ＋ `-` 微震（零紅盾） | 漏判連鎖雪崩，或單一假警報釀 DoS | **建設性共振隔離**（`≥ 800,000 PPM`）；單一未驗證假警報不誤殺 | `seismic_resonance_quarantine` |
+| `T5.7` | 多通道費洛蒙（切葉蟻） | 20 筆無雜湊正向 `+` 刷分 ＋ 無關節點紅盾 | 負向摩擦遭洗白；無關紅盾連坐鎖死上線 | **對稱 $\sqrt{n}$ 抗刷分阻尼** ＋ 有向通道張量 ＋ 目標子圖精確隔離 | `FuseEvents` ＋ `CountBlockingForTargets` |
+| `T5.8` | 跨行程與斷電硬化 | 跨租戶冪等撞鍵、刪除 `heartbeat.json`、CAS 衝突與 Torn-WAL | 跨租戶資料洩漏、靜默降級放行、燒毀憑證與崩潰 | **4 項全數攔截／自動自癒** ＋ 實算 64-hex RFC-6962 `MerkleRoot` | `ErrIdempotencyConflict`; `ErrRevocationStreamStale`; Torn-WAL 自癒 |
 
 ---
 

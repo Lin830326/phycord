@@ -1,12 +1,12 @@
 <div align="center">
 
 <p>
-  <img src="../../docs/assets/phycord-banner.png" alt="Phycord v2.0 Logo Banner" width="860"/>
+  <img src="../../docs/assets/phycord-banner.png" alt="Phycord v3.0 Logo Banner" width="860"/>
 </p>
 
-<h1>Phycord v2.0（<code>phycord</code>）</h1>
+<h1>Phycord v3.0（<code>phycord</code>）</h1>
 
-<p><b>座標訊號記憶、128-bit 定點主觀邏輯，與 Ed25519 零信任誓約 ＋ A-Lang Ω Z3 硬閘門引擎。</b></p>
+<p><b>仿生地下空間導航、座標訊號記憶、128-bit 定點主觀邏輯，與 Ed25519 零信任誓約 ＋ A-Lang Ω Z3 硬閘門引擎。</b></p>
 
 <p>
   <a href="../benchmarks/AB_BENCHMARK_REPORT.zh-TW.md"><b>A/B 實測對照報告</b></a>
@@ -19,9 +19,9 @@
 </p>
 
 <p>
-  <a href="../../specs/core/coordinate_omega.alang"><img src="https://img.shields.io/badge/version-2.0-0b7285" alt="Version 2.0"/></a>
+  <a href="../../specs/core/subterranean_bio_omega.alang"><img src="https://img.shields.io/badge/version-3.0-0b7285" alt="Version 3.0"/></a>
   <a href="../../go.mod"><img src="https://img.shields.io/badge/Go-1.25%2B%20(0%20external%20deps)-00ADD8?logo=go&logoColor=white" alt="Go 1.25+ Zero Deps"/></a>
-  <a href="../../internal/mcpserver/mcp.go"><img src="https://img.shields.io/badge/MCP-14%20Built--in%20Tools-1f2937" alt="MCP 14 Built-in Tools"/></a>
+  <a href="../../internal/mcpserver/mcp.go"><img src="https://img.shields.io/badge/MCP-15%20Built--in%20Tools-1f2937" alt="MCP 15 Built-in Tools"/></a>
   <a href="../../specs/"><img src="https://img.shields.io/badge/A--Lang%20%CE%A9-Z3%20%2B%20Farkas%20Certs-118d4f" alt="A-Lang Omega Z3 + Farkas"/></a>
   <a href="../../specs/modules/"><img src="https://img.shields.io/badge/Dimensions-4%20Enterprise%20Modules-4338ca" alt="4 Enterprise Modules"/></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/%E6%8E%88%E6%AC%8A-MIT%20%2F%20Apache--2.0-3b4248" alt="授權：MIT / Apache-2.0"/></a>
@@ -31,36 +31,49 @@
 
 ---
 
-AI Agent 很擅長讀程式碼與快速探索專案，但只要歷經 **跨視窗交接**、**`/compact` 上下文壓縮** 或 **多代理平行協作**，依然常出現「**失憶重翻全檔**」、「**急著結案跳過人工簽核**」、「**Subagent 回音室重複報錯**」與「**殭屍代理遲到覆蓋最新正式狀態**」等問題。
+AI Agent 很擅長讀程式碼與快速探索專案，但只要歷經 **跨視窗交接**、**`/compact` 上下文壓縮** 或 **多代理平行協作**，就像在漆黑地底迷宮中缺乏空間定向的穴居者，依然常出現「**失憶重翻全檔**」、「**原地鬼打牆震盪**」、「**急著結案跳過人工簽核**」、「**Subagent 回音室重複報錯**」與「**跨視窗無鎖雙腦覆寫**」等問題。
 
-**Phycord v2.0** 將座標訊號留痕（Stigmergy）與 **A-Lang Ω v2.2.1 ＋ Z3 形式化狀態機**、**128-bit 定點主觀邏輯** 及 **Ed25519 主體綁定 Capability Token（`phcap_v1_...`）** 整合進單一零依賴 Go 靜態執行檔——同時提供 CLI、**14 支內建工具的 stdio MCP Server** 與 HTTP Gate Server，並以 OS 層級 `os.Root` 沙盒鎖死讀寫邊界。
+**Phycord v3.0** 將**四大地下生物空間定位機制**（地磁羅盤、路徑整合、環境梯度、多通道化學費洛蒙與金鼴低頻震動波場）與 **A-Lang Ω v2.2.1 ＋ Z3 形式化狀態機**、**128-bit 定點主觀邏輯** 及 **Ed25519 主體綁定 Capability Token（`phcap_v1_...`）** 整合進單一零依賴 Go 靜態執行檔——同時提供 CLI、**15 支內建工具的 stdio MCP Server** 與 HTTP Gate Server（含 `POST /navigate`），並以 OS 層級 `os.Root` 沙盒與跨行程核心檔案鎖（`LockFileEx` / `flock`）鎖死讀寫邊界。
 
-### 為什麼團隊與 AI Agent 需要 Phycord v2.0
+### 為什麼團隊與 AI Agent 需要 Phycord v3.0
 
-- **終結失憶稅與上下文稀釋（`cas-status` + `focus`）。** `/compact` 或新視窗進場時不必再重讀數十 KB 的全量 Runbook 與歷史日誌；Phycord 先喚醒 `.alang-cas` Merkle 結晶不變量，再精準切出當前 `<!-- stage:<state> -->` 階段指引與已驗證筆記（**體積縮減 `12.07×`**、**無關階段 `0` 洩漏**、`Focus` P50 **`1.82 ms`**）。
-- **128-bit 定點主觀邏輯與 3-Hop 拓撲電導（`sense`）。** 五符號（`+` `-` `x` `~` `!`）以純整數查表半衰期衰減與 Jøsang Cumulative Belief Fusion 計算 `OpinionPPM`，透過 `EvidenceHash` 自動壓制回音室重複報錯、將未驗證 AI 紅盾 `x` 隔離於 `proposed` 池防誤殺，並沿 `graphify-out/graph.json` 傳播上游爆炸半徑紅盾。
-- **零信任 Ed25519 誓約、單調 Fencing 與 `os.Root` 沙盒（`gate`）。** 啟用 `.phycord/trust/keys.json` 後，高風險不可逆動作（`deploy_prod`、`publish_dw`、`contain_target`、`apply_canary`）物理拒收 Agent 自簽 `--human-signoff` 旗標，強制核對綁定 Scope/SpecSHA256/TargetDigest 之 `phcap_v1_...` 簽章、`≤ 500 ms` Fail-Closed 撤銷新鮮度、單調 `FencingToken`、`IdempotencyKey` 冪等重播與 MVCC `SaveRunCAS`。
+- **終結失憶稅與真實 Merkle 驗算（`cas-status` + `focus`）。** `/compact` 或新視窗進場時不必再重讀數十 KB 的全量 Runbook 與歷史日誌；Phycord 先喚醒 `.alang-cas` 結晶不變量並實算 RFC-6962 Merkle 根雜湊，再精準切出當前 `<!-- stage:<state> -->` 階段指引與已驗證筆記（**體積縮減 `12.07×`**、**無關階段 `0` 洩漏**、`Focus` P50 **`1.82 ms`**）。
+- **四大仿生地下空間導航引擎（`navigate` / `internal/bionav`）。** 以 16 維 128-bit 定點地磁軸落實**盲鼴鼠繞障切回（Spalax Snapback）**與**裸鼴鼠授權磁極旋轉遷移（`rotate_epoch`）**；透過**歐洲鼴鼠前庭路徑整合**在 3 步內熔斷原地鬼打牆極限環（直線效率 `< 200,000 PPM`）；並支援**囊鼠 Copy-on-Write 覓食支道分岔與無損逆向倒車（`fork_branch` / `gopher_backtrack`）**，支道失敗時主幹道閘門與重工預算 0 污染。
+- **白蟻三維環境梯度與金鼴低頻震動波場（`sense`）。** 依反向 Katz 結構深度動態擴展爆炸半徑（`3..8` Hops）並自動收緊深層核心先驗、以四級 $\text{CO}_2$ 代謝濃度實施窒息背壓（`≥ 850,000 PPM`）、支援切葉蟻四通道有向費洛蒙（`safety` / `latency` / `integrity` / `throughput`），並以**金鼴圖拉普拉斯波場求解器**將多路下游微逾時（`!`）與摩擦（`-`）做建設性共振疊加，在紅盾爆發前即提早預警隔離（`≥ 800,000 PPM`）。
+- **零信任 Ed25519 誓約、跨行程核心鎖與原子提交（`gate`）。** 啟用 `.phycord/trust/keys.json` 後物理拒收 Agent 自簽 `--human-signoff`，強化 `strict_mode.json` 刪檔防篡改 `≤ 500 ms` Fail-Closed 撤銷、目標子圖精確紅盾裁剪（不誤殺無關節點）、跨租戶／跨 Run 隔離的 `IdempotencyKey`、Torn-WAL 斷電半寫自癒，以及「先 `SaveRunCAS`、成功後再 `CommitFence`」的原子順序，杜絕衝突時燒毀人類憑證。
 
 ---
 
-## 實機 A/B 對照測試：無 Phycord vs. 有 Phycord v2.0
+## 地下生物空間定位機制 × Phycord v3.0 對照表
 
-以下所有數據皆由 [`bench/ab/ab_benchmark_test.go`](../../bench/ab/ab_benchmark_test.go)（[`ab_telemetry.json`](../benchmarks/ab_telemetry.json)，Go `1.27.4`、零外部依賴）實機跑出，正面比較 **無 Phycord（純 Markdown 作業手冊＋JSON 狀態＋CLI 旗標）** 與 **有 Phycord v2.0**：
+| 地下定位機制 | 代表生物原型 | Phycord v3.0 核心實作模組 | Z3 與執行期硬保證 |
+|---|---|---|---|
+| **1. 地磁感應**<br>*(全域方向與旋轉)* | 裸鼴鼠、安氏隱鼠、盲鼴鼠 (*Spalax*) | 16 維 128-bit 定點 `CompassVector`（`internal/bionav/geomag.go`）、`align`、繞障切回與授權 `rotate_epoch` | 主幹道偏角 `< 750,000 PPM` 物理攔截；授權策略收緊時平滑旋轉在途 Run，免於 Spec Drift 報廢 |
+| **2. 路徑整合**<br>*(前庭積分與倒車)* | 歐洲鼴鼠、囊鼠 (*Pocket Gopher*) | 128-bit 淨位移／總路程比 `StraightnessIndexPPM`、`VerifierLandmarkFix`、COW `fork_branch` / `gopher_backtrack`（`pathint.go`） | 第 3 步起直線率 `< 200,000 PPM` 熔斷鬼打牆震盪；囊鼠倒車 100% 還原主幹道閘門與預算 |
+| **3. 環境梯度**<br>*(深度、$\text{CO}_2$、熱度)* | 白蟻、穴居甲蟲 | 反向 Katz 結構深度 $D(v)$、動態 `3..8` Hops、Z3 `compute_gradient_policy`、四級 $\text{CO}_2$ 背壓（`gradient.go`） | 深層核心先驗自動收緊（`500k → 200k PPM`）；$\text{CO}_2 \ge 850,000$ PPM 觸發窒息背壓阻斷 |
+| **4. 化學路標與震動**<br>*(有向費洛蒙與波場)* | 切葉蟻、白蟻、金鼴 (*Golden Mole*) | 四通道有向邊張量、正負對稱 60 秒 $\sqrt{n}$ 抗刷分阻尼、圖拉普拉斯 `SolveSeismicWavefield`（`seismic.go`） | 多路次門檻微震共振 `≥ 800,000 PPM` 提前預警隔離；單一未驗證惡意訊號封頂防 DoS 誤殺 |
 
-| 對照測試軌道 | 無 Phycord（對照組） | 有 Phycord v2.0（實驗組） | 實測優勢 |
+---
+
+## 實機 A/B 對照測試：無 Phycord vs. 有 Phycord v3.0
+
+以下所有數據皆由 [`bench/ab/ab_benchmark_test.go`](../../bench/ab/ab_benchmark_test.go) 與 [`bench/ab/bionav_ab_test.go`](../../bench/ab/bionav_ab_test.go)（[`ab_telemetry.json`](../benchmarks/ab_telemetry.json)，Go `1.27.4`、零外部依賴）實機跑出，正面比較 **無 Phycord（純 Markdown 作業手冊＋JSON 狀態＋CLI 旗標）** 與 **有 Phycord v3.0**：
+
+| 對照測試軌道 | 無 Phycord（對照組） | 有 Phycord v3.0（實驗組） | 實測優勢 |
 |---|---|---|---|
 | **軌道 1 · 跨視窗喚醒上下文體積** | `78,693 B`（`~19,674 tok`，4 維度＋筆記＋歷史） | `6,520 B`（`CAS + Focus + Sense`，`~1,630 tok`） | **縮減 `12.07×`**（單獨 `Focus` 達 **`16.17×`**：`4,868 B`，`P50 1.82 ms`） |
 | **軌道 1 · 階段隔離與筆記防膨脹** | 洩漏 `7` 個無關階段 · `20` 條筆記無上限 | **`0` 個無關階段洩漏** · **`12` 條硬上限** | 第 13–20 條共 `8` 條溢位筆記全由 `note_guard` 擋下 |
 | **軌道 2 · 狀態機與跨維度規則** | `0 / 8` 結構攔截 | **`8 / 8`（100%）物理阻斷** | 跳關、重工未重測 CI、`fix_cycle` 額度、Spec 漂移、4 維度紅線 |
 | **軌道 3 · 主觀邏輯與 2-Hop 拓撲** | `0 / 4` 防護（`0` 筆回音抑制） | **`4 / 4`（100%）防護**（`4/5` 回音抑制） | `db-core -> cache-proxy -> app-api` 連鎖阻斷＋`proposed` 隔離 |
 | **軌道 4 · 零信任、Fencing、CAS 與 `os.Root`** | `0 / 8` 防護 | **`8 / 8`（100%）物理擋下**（`Gate P50 7.73 ms`） | Prompt Injection 自簽、提權、撤銷、Fencing、MVCC、`../` 逃逸 |
-| **總計（20 項實機治理與對抗探針）** | **`0 / 20`（0% 結構防護）** | **`20 / 20`（100% 物理強制攔截）** | 毫秒級確定性安全護欄 |
+| **軌道 5 · 仿生地下空間導航與底層強化** | `0 / 8` 防護 | **`8 / 8`（100%）物理擋下** | 盲鼴鼠切回、歐洲鼴鼠防震盪、囊鼠倒車、裸鼴鼠磁極旋轉、白蟻 4-Hop/$\text{CO}_2$、金鼴共振、抗刷分與 Torn-WAL 自癒 |
+| **總計（28 項實機治理與對抗探針）** | **`0 / 28`（0% 結構防護）** | **`28 / 28`（100% 物理強制攔截）** | 毫秒級確定性安全與仿生導航護欄 |
 
 <p align="center">
-  <img src="../benchmarks/charts/ab_phycord_vs_baseline.zh-TW.svg" alt="無 Phycord vs. 有 Phycord v2.0 實機 A/B 對照測試結果圖" width="880"/>
+  <img src="../benchmarks/charts/ab_phycord_vs_baseline.zh-TW.svg" alt="無 Phycord vs. 有 Phycord 實機 A/B 對照測試結果圖" width="880"/>
 </p>
 
-完整 20 項探針明細、P50/P95 延遲剖析與誠實方法論說明，請見 [`docs/benchmarks/AB_BENCHMARK_REPORT.zh-TW.md`](../benchmarks/AB_BENCHMARK_REPORT.zh-TW.md) 與 [`ab_telemetry.json`](../benchmarks/ab_telemetry.json)。
+完整 28 項探針明細、P50/P95 延遲剖析與誠實方法論說明，請見 [`docs/benchmarks/AB_BENCHMARK_REPORT.zh-TW.md`](../benchmarks/AB_BENCHMARK_REPORT.zh-TW.md) 與 [`ab_telemetry.json`](../benchmarks/ab_telemetry.json)。
 
 ---
 
@@ -112,11 +125,17 @@ go build -o bin/phycord.exe ./cmd/phycord
 ./bin/phycord.exe gate --run-id rel-001 --action pass_tests --tests-passed
 ./bin/phycord.exe gate --run-id rel-001 --action deploy_prod --maintenance-approved --traffic-drained --backup-verified --targets aimcp-prod --capability-token phcap_v1_... --idempotency-key deploy-rel-001
 
-# 留痕（支援 EvidenceHash 回音去重）與提報避坑筆記
-./bin/phycord.exe mark --module release --target db-core --symbol x --note "DB lock" --evidence-hash abc123 --epistemic-tier grounded
+# 留痕（支援有向邊、四通道費洛蒙與 EvidenceHash 回音去重）與提報避坑筆記
+./bin/phycord.exe mark --module release --from-target app-api --target db-core --channel latency --symbol ! --note "P99 tail spike" --evidence-hash abc123 --epistemic-tier grounded
 ./bin/phycord.exe note --module release --content "藍綠切換前務必確認連線池已完全排空"
 
-# 啟動 14 支工具的 Native stdio MCP Server 或 HTTP Gate Server
+# 仿生地下空間導航：地磁錨定、囊鼠分岔與無損倒車、授權磁極旋轉、金鼴震動波場掃描
+./bin/phycord.exe navigate --op align --run-id rel-001 --targets aimcp-prod --intent-anchor "prod-rollout"
+./bin/phycord.exe navigate --op fork_branch --run-id rel-001 --branch-id speculative-fix
+./bin/phycord.exe navigate --op gopher_backtrack --run-id rel-001
+./bin/phycord.exe navigate --op seismic_scan --module release
+
+# 啟動 15 支工具的 Native stdio MCP Server 或 HTTP Gate Server（含 POST /navigate）
 ./bin/phycord.exe mcp --workspace .
 ./bin/phycord.exe serve --workspace . --addr 127.0.0.1:8787
 ```
@@ -175,14 +194,14 @@ go test -bench=BenchmarkAB_ -benchmem ./bench/ab
 
 ## 核心形式化保證一覽
 
-| 能力支柱 | Phycord v2.0 如何落實保證 |
+| 能力支柱 | Phycord v3.0 如何落實保證 |
 |---|---|
-| **零外部依賴單一執行檔** | 純 Go（`go.mod` `1.25`）編譯為零外部依賴靜態執行檔，內建 14 支 stdio MCP 工具與 HTTP Gate Server。 |
-| **128-bit 主觀邏輯與電導** | 純整數查表半衰期衰減、Jøsang `OpinionPPM` 融合、60 秒負向次線性阻尼，以及 `EvidenceHash` 防回音室去重。 |
-| **拓撲爆炸半徑紅盾連鎖** | 讀取 `graphify-out/graph.json` / `.phycord/topology.json`（最深 3-Hop），當上游依賴存在已驗證紅盾時自動阻斷下游上線。 |
-| **零信任 Ed25519 與單調 Fencing** | `.phycord/trust/keys.json` 僅存公鑰；驗證 `phcap_v1_...` Scope/SpecSHA256/TargetDigest 綁定、`500 ms` Fail-Closed 撤銷新鮮度與單調 `FencingToken`。 |
-| **MVCC CAS 與冪等重試** | `SaveRunCAS` 防止併發互相覆寫（`ErrCASConflict`）；`IdempotencyKey` 原樣重播不重複扣減 `fix_cycle`／重工預算。 |
-| **OS 層級 `os.Root` 路徑沙盒** | 所有工作區讀寫、Atomic Write 與純追加 WAL（`signals.jsonl`）皆鎖定於 Go `os.Root` 內，從根源杜絕 `../` 與 symlink 逃逸。 |
+| **零外部依賴跨平台單檔** | 純 Go（`go.mod` `1.25`）支援 Windows 與 Linux 零外部依賴靜態編譯，內建 **15 支 stdio MCP 工具**與 HTTP Gate Server（含 `POST /navigate`）。 |
+| **128-bit 主觀邏輯與仿生算術** | 全程禁用浮點數：純整數半衰期查表、Jøsang `OpinionPPM` 融合、正負對稱 60 秒次線性抗刷分阻尼、`EvidenceHash` 去重與 16 維 `isqrt128` 地磁餘弦對齊。 |
+| **白蟻動態梯度與金鼴震動預警** | 依反向 Katz 結構深度動態擴展爆炸半徑（`3..8` Hops）並收緊核心先驗；金鼴圖拉普拉斯求解器捕捉多路次門檻微震共振（`≥ 800,000 PPM`）並做目標子圖精確隔離。 |
+| **零信任 Ed25519 與原子 Fencing** | `.phycord/trust/keys.json` 僅存公鑰；驗證 `phcap_v1_...` Scope/SpecSHA256/TargetDigest、`strict_mode.json` 防刪檔 `500 ms` Fail-Closed 撤銷，且先 `SaveRunCAS` 再 `CommitFence` 零燒毀憑證。 |
+| **跨行程核心鎖、MVCC 與 Torn-WAL** | 以 OS 鎖（`LockFileEx` / `flock`）消除多視窗 TOCTOU 雙腦寫入；跨租戶隔離之 `IdempotencyKey` 杜絕撞鍵洩漏；`signals.jsonl` 具備斷電半寫尾行自動自癒能力。 |
+| **OS 層級 `os.Root` 與 RFC-6962 CAS** | 所有工作區讀寫鎖定於 Go `os.Root` 內杜絕 `../` 與 symlink 逃逸；`cas-status` 實算真實 RFC-6962 Merkle 根雜湊並驗算 `.albc`/`.json` 完整性。 |
 
 ---
 
@@ -190,23 +209,24 @@ go test -bench=BenchmarkAB_ -benchmem ./bench/ab
 
 ```text
 phycord/
-├── cmd/phycord/                 # CLI、14 支工具 stdio MCP Server 與 HTTP Gate Server 統一入口
+├── cmd/phycord/                 # CLI、15 支工具 stdio MCP Server 與 HTTP Gate Server 統一入口
 ├── internal/
-│   ├── generated/               # alang 編譯之零依賴 Go 狀態機與規則引擎
-│   ├── engine/                  # 稀疏 Focus、多維度 Gate 裁決、Vow 驗簽與 CAS 狀態查詢
-│   ├── epistemic/               # 128-bit 定點主觀邏輯與 graphify 拓撲電導
-│   ├── signal/                  # 不可變 Event WAL (.phycord/signals.jsonl) 留痕與拓撲感知
-│   ├── vow/                     # Ed25519 Capability Token、撤銷帳本與單調 Fencing
-│   ├── store/                   # RunState MVCC CAS、筆記上限管理與 IdempotencyKey 持久化
+│   ├── bionav/                  # 128-bit 地磁羅盤、前庭路徑整合與囊鼠回退、白蟻梯度與金鼴震動波場
+│   ├── generated/               # alang 編譯之零依賴 Go 狀態機與規則引擎（含 subterraneanbio）
+│   ├── engine/                  # 稀疏 Focus、目標子圖 Gate 裁決、Vow 驗簽、Navigate 與 RFC-6962 CAS 狀態
+│   ├── epistemic/               # 128-bit 定點主觀邏輯、對稱抗刷分阻尼與 graphify 拓撲電導
+│   ├── signal/                  # 跨行程鎖定 Event WAL (.phycord/signals.jsonl)、Torn-WAL 自癒與有向費洛蒙
+│   ├── vow/                     # Ed25519 Capability Token、防刪檔嚴格撤銷帳本與單調 Fencing
+│   ├── store/                   # 跨行程鎖定 RunState MVCC CAS、筆記上限管理與 IdempotencyKey 持久化
 │   ├── module/                  # 執行緒安全通用維度 Adapter 註冊表
-│   ├── mcpserver/               # 零依賴 stdio MCP Server（14 tools）＋ HTTP Gate Server
-│   └── sandbox/                 # Go os.Root 路徑沙盒與 atomic write
+│   ├── mcpserver/               # 零依賴 stdio MCP Server（15 tools）＋ HTTP Gate Server（含 POST /navigate）
+│   └── sandbox/                 # Go os.Root 路徑沙盒、atomic write 與跨平台核心鎖（LockFileEx / flock）
 ├── specs/
-│   ├── core/                    # lifecycle, signal_policy, note_guard, coordinate_omega (.alang)
+│   ├── core/                    # lifecycle, signal_policy, note_guard, coordinate_omega, subterranean_bio_omega (.alang)
 │   ├── modules/                 # release, data_etl, sec_incident, infra_change (policy.alang + RUNBOOK.md)
 │   └── certs/                   # Farkas / A-Lang 形式化證明憑證 (*.cert.json)
-├── .alang-cas/                  # RFC-6962 Merkle-DAG 結晶記憶帳本與稽核日誌
-├── bench/ab/                    # 4 軌道、20 項探針實機 A/B 對照測試套件 (ab_benchmark_test.go)
+├── .alang-cas/                  # RFC-6962 Merkle-DAG 結晶記憶帳本與稽核日誌（6 葉節點、2 核心記憶）
+├── bench/ab/                    # 5 軌道、28 項探針實機 A/B 對照測試套件 (ab_benchmark_test.go + bionav_ab_test.go)
 ├── skills/phycord/SKILL.md      # 條件觸發 AI Agent 實戰技能手冊
 └── docs/
     ├── assets/                  # 透明 Logo、Hero Banner 與 AI 調用架構圖
@@ -226,8 +246,8 @@ phycord/
 
 ## 延伸閱讀
 
-- **A/B 實測報告**：[`docs/benchmarks/AB_BENCHMARK_REPORT.zh-TW.md`](../benchmarks/AB_BENCHMARK_REPORT.zh-TW.md) · [`ab_telemetry.json`](../benchmarks/ab_telemetry.json) · [`bench/ab/ab_benchmark_test.go`](../../bench/ab/ab_benchmark_test.go)
-- **規格與技能**：[`skills/phycord/SKILL.md`](../../skills/phycord/SKILL.md) · [`specs/core/coordinate_omega.alang`](../../specs/core/coordinate_omega.alang)
+- **A/B 實測報告**：[`docs/benchmarks/AB_BENCHMARK_REPORT.zh-TW.md`](../benchmarks/AB_BENCHMARK_REPORT.zh-TW.md) · [`ab_telemetry.json`](../benchmarks/ab_telemetry.json) · [`bench/ab/ab_benchmark_test.go`](../../bench/ab/ab_benchmark_test.go) · [`bench/ab/bionav_ab_test.go`](../../bench/ab/bionav_ab_test.go)
+- **規格與技能**：[`skills/phycord/SKILL.md`](../../skills/phycord/SKILL.md) · [`specs/core/coordinate_omega.alang`](../../specs/core/coordinate_omega.alang) · [`specs/core/subterranean_bio_omega.alang`](../../specs/core/subterranean_bio_omega.alang)
 - **語言切換**：[English](../../README.md) · [繁體中文](README.zh-TW.md)
 
 ---

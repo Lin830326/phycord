@@ -494,11 +494,21 @@ type FusionResult struct {
 }
 
 // FuseEvents deduplicates same-lineage EvidenceHash events (anti-echo-chamber),
-// applies 60s sublinear isqrt damping to independent negative bursts, decays
-// each event by 2^(-elapsed/halfLife), and fuses via Cumulative Belief Fusion.
+// applies 60s sublinear isqrt damping symmetrically to positive and negative bursts,
+// decays each event by 2^(-elapsed/halfLife), and fuses via Cumulative Belief Fusion.
 func FuseEvents(events []EvidenceEvent, now time.Time) FusionResult {
+	return FuseEventsWithBaseRate(events, now, DefaultBaseRatePPM)
+}
+
+// FuseEventsWithBaseRate executes subjective logic fusion with a caller-supplied
+// prior base rate (e.g. Termite depth-adjusted conservative prior) and symmetric
+// positive/negative anti-flooding damping.
+func FuseEventsWithBaseRate(events []EvidenceEvent, now time.Time, baseRatePPM int64) FusionResult {
+	if baseRatePPM < 0 || baseRatePPM > PPM {
+		baseRatePPM = DefaultBaseRatePPM
+	}
 	if len(events) == 0 {
-		op := VacuousOpinion(DefaultBaseRatePPM)
+		op := VacuousOpinion(baseRatePPM)
 		return FusionResult{
 			Opinion:         op,
 			ScoreMilli:      0,
@@ -532,13 +542,14 @@ func FuseEvents(events []EvidenceEvent, now time.Time) FusionResult {
 		deduped = append(deduped, ev)
 	}
 
-	// Step 2: Partition into positive, negative non-red, and negative red for 60s window damping.
+	// Step 2: Partition into positive, negative non-red, and negative red for symmetric 60s window damping.
 	type indexedEvent struct {
 		ev      EvidenceEvent
 		origIdx int
 		dampPPM int64
 	}
 	items := make([]indexedEvent, 0, len(deduped))
+	var posNormalIdxs []int
 	var negNormalIdxs []int
 	var negRedIdxs []int
 
@@ -552,7 +563,9 @@ func FuseEvents(events []EvidenceEvent, now time.Time) FusionResult {
 			origIdx: i,
 			dampPPM: PPM,
 		})
-		if ev.Polarity < 0 {
+		if ev.Polarity > 0 {
+			posNormalIdxs = append(posNormalIdxs, itemIdx)
+		} else {
 			if ev.IsRed {
 				negRedIdxs = append(negRedIdxs, itemIdx)
 			} else {
@@ -599,6 +612,7 @@ func FuseEvents(events []EvidenceEvent, now time.Time) FusionResult {
 		}
 	}
 
+	applyWindowDamping(posNormalIdxs)
 	applyWindowDamping(negNormalIdxs)
 	applyWindowDamping(negRedIdxs)
 
@@ -611,7 +625,7 @@ func FuseEvents(events []EvidenceEvent, now time.Time) FusionResult {
 	})
 
 	// Step 3: Decay each event and fuse with Josang Cumulative Belief Fusion.
-	fused := VacuousOpinion(DefaultBaseRatePPM)
+	fused := VacuousOpinion(baseRatePPM)
 	for _, it := range items {
 		ev := it.ev
 		mass := ev.WeightPPM
@@ -635,11 +649,19 @@ func FuseEvents(events []EvidenceEvent, now time.Time) FusionResult {
 
 		var evOp OpinionPPM
 		if ev.Polarity > 0 {
+			// Anti-Ant-Mill: cap unverified untrusted positive claims without EvidenceHash.
+			if strings.TrimSpace(ev.EvidenceHash) == "" && ev.Tier == TierUntrusted && mass > 150_000 {
+				mass = 150_000
+			}
+			dampedMass := mass
+			if it.dampPPM < PPM {
+				dampedMass = roundHalfEvenMul(mass, it.dampPPM, PPM)
+			}
 			evOp = OpinionPPM{
-				Belief:      mass,
+				Belief:      dampedMass,
 				Disbelief:   0,
-				Uncertainty: PPM - mass,
-				BaseRate:    DefaultBaseRatePPM,
+				Uncertainty: PPM - dampedMass,
+				BaseRate:    baseRatePPM,
 			}
 		} else {
 			dampedMass := mass
@@ -650,7 +672,7 @@ func FuseEvents(events []EvidenceEvent, now time.Time) FusionResult {
 				Belief:      0,
 				Disbelief:   dampedMass,
 				Uncertainty: PPM - dampedMass,
-				BaseRate:    DefaultBaseRatePPM,
+				BaseRate:    baseRatePPM,
 			}
 		}
 

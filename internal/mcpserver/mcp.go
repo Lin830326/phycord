@@ -35,6 +35,7 @@ type Service interface {
 	VowSign(ctx context.Context, req VowSignRequest) (any, error)
 	VowRevoke(ctx context.Context, req VowRevokeRequest) (any, error)
 	CASStatus(ctx context.Context, req CASStatusRequest) (any, error)
+	Navigate(ctx context.Context, req NavigateRequest) (any, error)
 }
 
 type InitRunRequest struct {
@@ -102,7 +103,9 @@ func (g *GateRequest) UnmarshalJSON(data []byte) error {
 
 type MarkRequest struct {
 	Module        string `json:"module"`
+	FromTarget    string `json:"from_target,omitempty"`
 	Target        string `json:"target"`
+	Channel       string `json:"channel,omitempty"`
 	Symbol        string `json:"symbol"`
 	Until         string `json:"until,omitempty"`
 	Note          string `json:"note,omitempty"`
@@ -166,6 +169,28 @@ type CASStatusRequest struct {
 	StoreDir string `json:"store_dir,omitempty"`
 }
 
+// NavigateRequest 封裝第 15 支 MCP 工具 phycord_navigate 之輸入參數。
+type NavigateRequest struct {
+	Op                  string   `json:"op"`
+	Module              string   `json:"module,omitempty"`
+	RunID               string   `json:"run_id,omitempty"`
+	Target              string   `json:"target,omitempty"`
+	Targets             []string `json:"targets,omitempty"`
+	IntentAnchor        string   `json:"intent_anchor,omitempty"`
+	BranchID            string   `json:"branch_id,omitempty"`
+	StepVector          []int64  `json:"step_vector,omitempty"`
+	OrthogonalDetourPPM int64    `json:"orthogonal_detour_ppm,omitempty"`
+	ReverseStep         bool     `json:"reverse_step,omitempty"`
+	StepNoisePPM        int64    `json:"step_noise_ppm,omitempty"`
+	AllowDetour         bool     `json:"allow_detour,omitempty"`
+	PromoteBranch       bool     `json:"promote_branch,omitempty"`
+	HumanSignoff        bool     `json:"human_signoff,omitempty"`
+	ClearGates          []string `json:"clear_gates,omitempty"`
+	CapabilityTokens    []string `json:"capability_tokens,omitempty"`
+	RequireSignedVow    bool     `json:"require_signed_vow,omitempty"`
+	MaxHops             int      `json:"max_hops,omitempty"`
+}
+
 // ToolDefinition describes one MCP tool exposed in tools/list.
 type ToolDefinition struct {
 	Name        string         `json:"name"`
@@ -218,7 +243,7 @@ type Server struct {
 func NewServer(svc Service) *Server {
 	return &Server{
 		svc:     svc,
-		version: "2.0.0",
+		version: "3.0.0",
 	}
 }
 
@@ -281,10 +306,12 @@ func Tools() []ToolDefinition {
 		},
 		{
 			Name:        "phycord_mark",
-			Description: "Record a stigmergy signal (+, -, x, ~, !) with optional evidence hash and epistemic tier.",
+			Description: "Record a stigmergy signal (+, -, x, ~, !) with optional directed edge, pheromone channel, evidence hash, and epistemic tier.",
 			InputSchema: objSchema(map[string]any{
 				"module":         strProp("Dimension module name."),
+				"from_target":    strProp("Optional source node for directed edge pheromone (from_target -> target)."),
 				"target":         strProp("Target system or node identifier."),
+				"channel":        strProp("Optional pheromone channel: safety, latency, integrity, or throughput."),
 				"symbol":         strProp("Signal symbol: +, -, x, ~, or !."),
 				"until":          strProp("Cooldown end date (YYYY-MM-DD), required for ~."),
 				"note":           strProp("Short explanation for the signal."),
@@ -368,6 +395,29 @@ func Tools() []ToolDefinition {
 			InputSchema: objSchema(map[string]any{
 				"store_dir": strProp("CAS store relative path (default .alang-cas)."),
 			}, nil),
+		},
+		{
+			Name:        "phycord_navigate",
+			Description: "Execute subterranean biomimetic navigation: geomagnetic alignment/rotation, 128-bit vestibular path integration, Pocket-Gopher branch fork/backtrack, verifier landmark fix, and Termite/Golden-Mole gradient & seismic scan.",
+			InputSchema: objSchema(map[string]any{
+				"op":                    strProp("Operation: align, advance, fork_branch, gopher_backtrack, landmark_fix, rotate_epoch, or seismic_scan."),
+				"module":                strProp("Dimension module name (required for seismic_scan)."),
+				"run_id":                strProp("Run identifier (required for all ops except seismic_scan)."),
+				"target":                strProp("Primary target node."),
+				"targets":               strArrayProp("Target set for geomagnetic axis derivation."),
+				"intent_anchor":         strProp("Optional intent anchor text for deterministic geomagnetic axis."),
+				"branch_id":             strProp("Optional foraging branch ID for fork_branch."),
+				"orthogonal_detour_ppm": intProp("Optional orthogonal detour fraction in [0, 1000000] PPM."),
+				"reverse_step":          boolProp("Reverse step along geomagnetic axis."),
+				"step_noise_ppm":        intProp("Optional dead-reckoning noise increment in PPM."),
+				"allow_detour":          boolProp("Allow Spalax obstacle detour before snapback."),
+				"promote_branch":        boolProp("Promote active foraging branch back to trunk highway during landmark_fix."),
+				"human_signoff":         boolProp("Human confirmation for rotate_epoch when no trust store is active."),
+				"clear_gates":           strArrayProp("Optional gates to clear when rotating magnetic epoch."),
+				"capability_tokens":     strArrayProp("Optional signed phcap_v1_... capability tokens."),
+				"require_signed_vow":    boolProp("Force cryptographic capability verification."),
+				"max_hops":              intProp("Optional max hops override for gradient/seismic scan."),
+			}, []string{"op"}),
 		},
 	}
 }
@@ -701,6 +751,13 @@ func (s *Server) dispatchTool(ctx context.Context, name string, rawArgs json.Raw
 			return nil, true, err
 		}
 		res, err := s.svc.CASStatus(ctx, req)
+		return res, true, err
+	case "phycord_navigate":
+		req, err := decodeArgs[NavigateRequest](rawArgs)
+		if err != nil {
+			return nil, true, err
+		}
+		res, err := s.svc.Navigate(ctx, req)
 		return res, true, err
 	default:
 		return nil, false, nil

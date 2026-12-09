@@ -1,6 +1,7 @@
 package signal
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -10,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Lin830326/phycord/internal/bionav"
 	"github.com/Lin830326/phycord/internal/epistemic"
 	signalpolicy "github.com/Lin830326/phycord/internal/generated/signalpolicy"
 	"github.com/Lin830326/phycord/internal/sandbox"
@@ -52,10 +54,12 @@ type Entry struct {
 	EventID        string                  `json:"event_id,omitempty"`
 	EventAt        *time.Time              `json:"event_at,omitempty"`
 	Module         string                  `json:"module"`
+	FromTarget     string                  `json:"from_target,omitempty"`
 	Target         string                  `json:"target"`
-	Symbol         string                  `json:"symbol"`       // "+", "-", "x", "~", "!"
-	AlangSymbol    string                  `json:"alang_symbol"` // "plus", "minus", "red", "cooldown", "timeout"
-	Status         Status                  `json:"status"`       // "proposed", "verified", "rejected", "resolved"
+	Channel        string                  `json:"channel,omitempty"` // "", "safety", "latency", "integrity", "throughput"
+	Symbol         string                  `json:"symbol"`            // "+", "-", "x", "~", "!"
+	AlangSymbol    string                  `json:"alang_symbol"`      // "plus", "minus", "red", "cooldown", "timeout"
+	Status         Status                  `json:"status"`            // "proposed", "verified", "rejected", "resolved"
 	Until          string                  `json:"until,omitempty"`
 	Note           string                  `json:"note,omitempty"`
 	Actor          string                  `json:"actor,omitempty"`
@@ -69,26 +73,52 @@ type Entry struct {
 	ResolutionNote string                  `json:"resolution_note,omitempty"`
 }
 
-// TargetSummary is the decayed epistemic and topology-aware routing state for one target.
+// TargetSummary is the decayed epistemic, environmental gradient, seismic wavefield,
+// and topology-aware routing state for one target.
 type TargetSummary struct {
-	Target                  string               `json:"target"`
-	RouteStatus             string               `json:"route_status"`
-	ScoreMilli              int64                `json:"score_milli"`
-	ScorePPM                int64                `json:"score_ppm"`
-	ExpectedProbPPM         int64                `json:"expected_prob_ppm"`
-	Opinion                 epistemic.OpinionPPM `json:"opinion"`
-	EchoSuppressedCount     int                  `json:"echo_suppressed_count"`
-	EffectiveConductancePPM int64                `json:"effective_conductance_ppm"`
-	UpstreamRedBlocked      bool                 `json:"upstream_red_blocked"`
-	BlockingChain           []string             `json:"blocking_chain,omitempty"`
-	HasVerifiedRed          bool                 `json:"has_verified_red"`
-	ActiveRedIDs            []string             `json:"active_red_ids,omitempty"`
-	PendingRedCount         int                  `json:"pending_red_count"`
-	PendingRedIDs           []string             `json:"pending_red_ids,omitempty"`
-	InCooldown              bool                 `json:"in_cooldown"`
-	CooldownUntil           string               `json:"cooldown_until,omitempty"`
-	DaysSinceLast           int64                `json:"days_since_last"`
-	LastNote                string               `json:"last_note,omitempty"`
+	Target                   string                       `json:"target"`
+	RouteStatus              string                       `json:"route_status"`
+	ScoreMilli               int64                        `json:"score_milli"`
+	ScorePPM                 int64                        `json:"score_ppm"`
+	ExpectedProbPPM          int64                        `json:"expected_prob_ppm"`
+	Opinion                  epistemic.OpinionPPM         `json:"opinion"`
+	EchoSuppressedCount      int                          `json:"echo_suppressed_count"`
+	EffectiveConductancePPM  int64                        `json:"effective_conductance_ppm"`
+	UpstreamRedBlocked       bool                         `json:"upstream_red_blocked"`
+	BlockingChain            []string                     `json:"blocking_chain,omitempty"`
+	HasVerifiedRed           bool                         `json:"has_verified_red"`
+	ActiveRedIDs             []string                     `json:"active_red_ids,omitempty"`
+	PendingRedCount          int                          `json:"pending_red_count"`
+	PendingRedIDs            []string                     `json:"pending_red_ids,omitempty"`
+	InCooldown               bool                         `json:"in_cooldown"`
+	CooldownUntil            string                       `json:"cooldown_until,omitempty"`
+	DaysSinceLast            int64                        `json:"days_since_last"`
+	LastNote                 string                       `json:"last_note,omitempty"`
+	DepthInclinationPPM      int64                        `json:"depth_inclination_ppm,omitempty"`
+	CO2ConcentrationPPM      int64                        `json:"co2_concentration_ppm,omitempty"`
+	ThermalChurnPPM          int64                        `json:"thermal_churn_ppm,omitempty"`
+	DynamicMaxHops           int                          `json:"dynamic_max_hops,omitempty"`
+	VentilationZone          bionav.VentilationZone       `json:"ventilation_zone,omitempty"`
+	LocalTremorPPM           int64                        `json:"local_tremor_ppm,omitempty"`
+	SeismicFieldPPM          int64                        `json:"seismic_field_ppm,omitempty"`
+	SeismicQuarantineAdvised bool                         `json:"seismic_quarantine_advised,omitempty"`
+	SeismicContributors      []string                     `json:"seismic_contributors,omitempty"`
+	DirectedPheromones       []bionav.EdgePheromoneTensor `json:"directed_pheromones,omitempty"`
+}
+
+// MarkOptions 封裝擴充版多通道有向費洛蒙留痕參數。
+type MarkOptions struct {
+	Module        string
+	FromTarget    string
+	Target        string
+	Channel       string
+	Symbol        string
+	Until         string
+	Note          string
+	Actor         string
+	HumanVerified bool
+	EvidenceHash  string
+	EpistemicTier epistemic.EpistemicTier
 }
 
 func validateModuleID(id string) error {
@@ -147,19 +177,40 @@ func MarkWithEvidence(
 	epistemicTier epistemic.EpistemicTier,
 	now time.Time,
 ) (Entry, error) {
-	if err := validateModuleID(module); err != nil {
+	return MarkWithOptions(ws, MarkOptions{
+		Module:        module,
+		Target:        target,
+		Symbol:        symbol,
+		Until:         until,
+		Note:          note,
+		Actor:         actor,
+		HumanVerified: humanVerified,
+		EvidenceHash:  evidenceHash,
+		EpistemicTier: epistemicTier,
+	}, now)
+}
+
+// MarkWithOptions 寫入支援切葉蟻有向邊（FromTarget -> Target）與四通道化合物費洛蒙的留痕事件，
+// 並透過 OS 核心級檔案鎖保護 WAL 寫入與斷行尾部自動修復。
+func MarkWithOptions(ws *sandbox.WorkspaceFS, opts MarkOptions, now time.Time) (Entry, error) {
+	if err := validateModuleID(opts.Module); err != nil {
 		return Entry{}, err
 	}
-	target = strings.TrimSpace(target)
+	target := strings.TrimSpace(opts.Target)
 	if target == "" {
 		return Entry{}, fmt.Errorf("%w: empty target", ErrInvalidIdentifier)
 	}
-	alangSym, err := mapSymbol(strings.TrimSpace(symbol))
+	fromTarget := strings.TrimSpace(opts.FromTarget)
+	ch, err := bionav.NormalizePheromoneChannel(opts.Channel)
+	if err != nil {
+		return Entry{}, err
+	}
+	alangSym, err := mapSymbol(strings.TrimSpace(opts.Symbol))
 	if err != nil {
 		return Entry{}, err
 	}
 	if alangSym == "cooldown" {
-		if _, err := time.Parse("2006-01-02", strings.TrimSpace(until)); err != nil {
+		if _, err := time.Parse("2006-01-02", strings.TrimSpace(opts.Until)); err != nil {
 			return Entry{}, ErrInvalidUntil
 		}
 	}
@@ -168,13 +219,13 @@ func MarkWithEvidence(
 	}
 
 	var tier epistemic.EpistemicTier
-	if strings.TrimSpace(string(epistemicTier)) != "" {
-		parsedTier, err := epistemic.ParseEpistemicTier(string(epistemicTier))
+	if strings.TrimSpace(string(opts.EpistemicTier)) != "" {
+		parsedTier, err := epistemic.ParseEpistemicTier(string(opts.EpistemicTier))
 		if err != nil {
 			return Entry{}, err
 		}
 		tier = parsedTier
-	} else if humanVerified {
+	} else if opts.HumanVerified {
 		tier = epistemic.TierVerified
 	} else {
 		tier = epistemic.TierClaim
@@ -182,7 +233,7 @@ func MarkWithEvidence(
 
 	res := signalpolicy.TransformClassifyWriteMode(signalpolicy.ClassifyWriteModeInput{
 		Symbol:        alangSym,
-		HumanVerified: humanVerified,
+		HumanVerified: opts.HumanVerified,
 	})
 	if !res.Ok {
 		return Entry{}, fmt.Errorf("signal: alang classify_write_mode failed: %v", res.Errors)
@@ -201,20 +252,22 @@ func MarkWithEvidence(
 	entry := Entry{
 		ID:            id,
 		RecordType:    RecordMark,
-		Module:        module,
+		Module:        opts.Module,
+		FromTarget:    fromTarget,
 		Target:        target,
-		Symbol:        symbol,
+		Channel:       string(ch),
+		Symbol:        opts.Symbol,
 		AlangSymbol:   alangSym,
 		Status:        status,
-		Until:         strings.TrimSpace(until),
-		Note:          strings.TrimSpace(note),
-		Actor:         actor,
-		EvidenceHash:  strings.TrimSpace(evidenceHash),
+		Until:         strings.TrimSpace(opts.Until),
+		Note:          strings.TrimSpace(opts.Note),
+		Actor:         opts.Actor,
+		EvidenceHash:  strings.TrimSpace(opts.EvidenceHash),
 		EpistemicTier: tier,
 		CreatedAt:     now.UTC(),
 	}
 	if status == StatusVerified && alangSym == "red" {
-		entry.VerifiedBy = actor
+		entry.VerifiedBy = opts.Actor
 		entry.VerifiedAt = now.UTC().Format(time.RFC3339)
 	}
 
@@ -222,16 +275,59 @@ func MarkWithEvidence(
 	if err != nil {
 		return Entry{}, err
 	}
-	if err := ws.AppendLine(signalsFile, string(raw)); err != nil {
+	if err := ws.WithLock("signals", func() error {
+		if err := healTrailingTornLineUnlocked(ws); err != nil {
+			return err
+		}
+		return ws.AppendLine(signalsFile, string(raw))
+	}); err != nil {
 		return Entry{}, err
 	}
 	return entry, nil
 }
 
-// LoadAll reads .phycord/signals.jsonl and chronologically folds immutable WAL
-// events (mark/verify/resolve, as well as legacy single-line JSON records) into
-// each signal's latest state.
+// healTrailingTornLineUnlocked 在追加寫入前檢查是否存在未封口的斷尾殘片（Torn Write），
+// 若偵測到未換行且無法解析 JSON 的尾部殘片，將檔案原子截斷修復至最後一筆合法紀錄。
+func healTrailingTornLineUnlocked(ws *sandbox.WorkspaceFS) error {
+	exists, err := ws.Exists(signalsFile)
+	if err != nil || !exists {
+		return err
+	}
+	data, err := ws.ReadFile(signalsFile)
+	if err != nil || len(data) == 0 || data[len(data)-1] == '\n' {
+		return err
+	}
+	lastNL := bytes.LastIndexByte(data, '\n')
+	tail := bytes.TrimSpace(data[lastNL+1:])
+	if len(tail) == 0 {
+		return nil
+	}
+	var probe Entry
+	if json.Unmarshal(tail, &probe) == nil {
+		// 最後一行是合法 JSON 但缺少結尾換行：補齊換行避免下一筆黏在一起。
+		return ws.WriteFileAtomic(signalsFile, append(data, '\n'))
+	}
+	// 最後一行是斷電半寫殘片：安全截斷回最後一筆完整換行紀錄。
+	if lastNL < 0 {
+		return ws.WriteFileAtomic(signalsFile, []byte{})
+	}
+	return ws.WriteFileAtomic(signalsFile, data[:lastNL+1])
+}
+
+// LoadAll reads .phycord/signals.jsonl under cross-process lock and chronologically
+// folds immutable WAL events into each signal's latest state, automatically healing
+// uncommitted torn trailing fragments from abrupt crashes.
 func LoadAll(ws *sandbox.WorkspaceFS) ([]Entry, error) {
+	var out []Entry
+	err := ws.WithLock("signals", func() error {
+		var lerr error
+		out, lerr = loadAllUnlocked(ws)
+		return lerr
+	})
+	return out, err
+}
+
+func loadAllUnlocked(ws *sandbox.WorkspaceFS) ([]Entry, error) {
 	exists, err := ws.Exists(signalsFile)
 	if err != nil {
 		return nil, err
@@ -243,24 +339,32 @@ func LoadAll(ws *sandbox.WorkspaceFS) ([]Entry, error) {
 	if err != nil {
 		return nil, err
 	}
+	if len(bytes.TrimSpace(data)) == 0 {
+		return nil, nil
+	}
 
-	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
+	endsWithNewline := len(data) > 0 && data[len(data)-1] == '\n'
+	rawLines := strings.Split(string(data), "\n")
 	type rawRecord struct {
 		entry   Entry
 		lineIdx int
 	}
 
-	byID := make(map[string]Entry, len(lines))
-	order := make([]string, 0, len(lines))
+	byID := make(map[string]Entry, len(rawLines))
+	order := make([]string, 0, len(rawLines))
 	mutations := make([]rawRecord, 0)
 
-	for idx, line := range lines {
-		line = strings.TrimSpace(line)
-		if line == "" {
+	for idx, line := range rawLines {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" {
 			continue
 		}
 		var e Entry
-		if err := json.Unmarshal([]byte(line), &e); err != nil {
+		if err := json.Unmarshal([]byte(trimmed), &e); err != nil {
+			// 若為檔案最末行且未以 '\n' 封口，視為斷電／SIGKILL 殘留半行（Torn Tail）自動自癒忽略。
+			if idx == len(rawLines)-1 && !endsWithNewline {
+				continue
+			}
 			return nil, fmt.Errorf("signal: parse line: %w", err)
 		}
 		switch e.RecordType {
@@ -333,151 +437,167 @@ func LoadAll(ws *sandbox.WorkspaceFS) ([]Entry, error) {
 // Verify appends an immutable verify event record to .phycord/signals.jsonl,
 // transitioning a proposed signal to verified or rejected without overwriting.
 func Verify(ws *sandbox.WorkspaceFS, id string, approve bool, actor string, now time.Time) (Entry, error) {
-	entries, err := LoadAll(ws)
-	if err != nil {
-		return Entry{}, err
-	}
 	if now.IsZero() {
 		now = time.Now().UTC()
 	}
-
-	idx := -1
-	for i := range entries {
-		if entries[i].ID == id {
-			idx = i
-			break
+	var updated Entry
+	err := ws.WithLock("signals", func() error {
+		entries, err := loadAllUnlocked(ws)
+		if err != nil {
+			return err
 		}
-	}
-	if idx < 0 {
-		return Entry{}, ErrSignalNotFound
-	}
-	if entries[idx].Status == StatusResolved {
-		return Entry{}, ErrSignalAlreadyResolved
-	}
 
-	newStatus := StatusRejected
-	if approve {
-		res := signalpolicy.CheckSignalWriteRule(signalpolicy.SignalWriteRuleInput{
-			Symbol:        entries[idx].AlangSymbol,
-			HumanVerified: true,
-		})
-		if !res.Ok {
-			return Entry{}, fmt.Errorf("signal: alang verify failed: %v", res.Errors)
+		idx := -1
+		for i := range entries {
+			if entries[i].ID == id {
+				idx = i
+				break
+			}
 		}
-		newStatus = StatusVerified
-	}
+		if idx < 0 {
+			return ErrSignalNotFound
+		}
+		if entries[idx].Status == StatusResolved {
+			return ErrSignalAlreadyResolved
+		}
 
-	ts := now.UTC()
-	evID, err := newID("evt")
-	if err != nil {
-		return Entry{}, err
-	}
-	evt := Entry{
-		ID:         evID,
-		RecordType: RecordVerify,
-		RefID:      id,
-		EventID:    evID,
-		EventAt:    &ts,
-		Module:     entries[idx].Module,
-		Target:     entries[idx].Target,
-		Status:     newStatus,
-		Actor:      actor,
-		VerifiedBy: actor,
-		VerifiedAt: ts.Format(time.RFC3339),
-		CreatedAt:  ts,
-	}
+		newStatus := StatusRejected
+		if approve {
+			res := signalpolicy.CheckSignalWriteRule(signalpolicy.SignalWriteRuleInput{
+				Symbol:        entries[idx].AlangSymbol,
+				HumanVerified: true,
+			})
+			if !res.Ok {
+				return fmt.Errorf("signal: alang verify failed: %v", res.Errors)
+			}
+			newStatus = StatusVerified
+		}
 
-	raw, err := json.Marshal(evt)
-	if err != nil {
-		return Entry{}, err
-	}
-	if err := ws.AppendLine(signalsFile, string(raw)); err != nil {
-		return Entry{}, err
-	}
+		ts := now.UTC()
+		evID, err := newID("evt")
+		if err != nil {
+			return err
+		}
+		evt := Entry{
+			ID:         evID,
+			RecordType: RecordVerify,
+			RefID:      id,
+			EventID:    evID,
+			EventAt:    &ts,
+			Module:     entries[idx].Module,
+			Target:     entries[idx].Target,
+			Status:     newStatus,
+			Actor:      actor,
+			VerifiedBy: actor,
+			VerifiedAt: ts.Format(time.RFC3339),
+			CreatedAt:  ts,
+		}
 
-	entries[idx].Status = newStatus
-	entries[idx].VerifiedBy = evt.VerifiedBy
-	entries[idx].VerifiedAt = evt.VerifiedAt
-	return entries[idx], nil
+		raw, err := json.Marshal(evt)
+		if err != nil {
+			return err
+		}
+		if err := healTrailingTornLineUnlocked(ws); err != nil {
+			return err
+		}
+		if err := ws.AppendLine(signalsFile, string(raw)); err != nil {
+			return err
+		}
+
+		entries[idx].Status = newStatus
+		entries[idx].VerifiedBy = evt.VerifiedBy
+		entries[idx].VerifiedAt = evt.VerifiedAt
+		updated = entries[idx]
+		return nil
+	})
+	return updated, err
 }
 
 // Resolve appends an immutable resolve event record to .phycord/signals.jsonl,
 // clearing an active or proposed red-shield signal enforced by signal_resolve_rule.
 func Resolve(ws *sandbox.WorkspaceFS, id, reason, actor string, humanVerified bool, now time.Time) (Entry, error) {
-	entries, err := LoadAll(ws)
-	if err != nil {
-		return Entry{}, err
-	}
 	if now.IsZero() {
 		now = time.Now().UTC()
 	}
-
-	idx := -1
-	for i := range entries {
-		if entries[i].ID == id {
-			idx = i
-			break
+	var updated Entry
+	err := ws.WithLock("signals", func() error {
+		entries, err := loadAllUnlocked(ws)
+		if err != nil {
+			return err
 		}
-	}
-	if idx < 0 {
-		return Entry{}, ErrSignalNotFound
-	}
-	if entries[idx].Status == StatusResolved {
-		return Entry{}, ErrSignalAlreadyResolved
-	}
-	if entries[idx].Status == StatusRejected {
-		return Entry{}, ErrCannotResolveRejected
-	}
 
-	trimmedReason := strings.TrimSpace(reason)
-	reasonLen := int64(len([]rune(trimmedReason)))
-	if reasonLen > 2000 {
-		reasonLen = 2000
-	}
+		idx := -1
+		for i := range entries {
+			if entries[i].ID == id {
+				idx = i
+				break
+			}
+		}
+		if idx < 0 {
+			return ErrSignalNotFound
+		}
+		if entries[idx].Status == StatusResolved {
+			return ErrSignalAlreadyResolved
+		}
+		if entries[idx].Status == StatusRejected {
+			return ErrCannotResolveRejected
+		}
 
-	res := signalpolicy.CheckSignalResolveRule(signalpolicy.SignalResolveRuleInput{
-		Symbol:        entries[idx].AlangSymbol,
-		HumanVerified: humanVerified,
-		ReasonLen:     reasonLen,
+		trimmedReason := strings.TrimSpace(reason)
+		reasonLen := int64(len([]rune(trimmedReason)))
+		if reasonLen > 2000 {
+			reasonLen = 2000
+		}
+
+		res := signalpolicy.CheckSignalResolveRule(signalpolicy.SignalResolveRuleInput{
+			Symbol:        entries[idx].AlangSymbol,
+			HumanVerified: humanVerified,
+			ReasonLen:     reasonLen,
+		})
+		if !res.Ok {
+			return fmt.Errorf("signal: signal_resolve_rule rejected: %s", strings.Join(res.Errors, ", "))
+		}
+
+		ts := now.UTC()
+		evID, err := newID("evt")
+		if err != nil {
+			return err
+		}
+		evt := Entry{
+			ID:             evID,
+			RecordType:     RecordResolve,
+			RefID:          id,
+			EventID:        evID,
+			EventAt:        &ts,
+			Module:         entries[idx].Module,
+			Target:         entries[idx].Target,
+			Status:         StatusResolved,
+			Actor:          actor,
+			ResolvedBy:     actor,
+			ResolvedAt:     ts.Format(time.RFC3339),
+			ResolutionNote: trimmedReason,
+			CreatedAt:      ts,
+		}
+
+		raw, err := json.Marshal(evt)
+		if err != nil {
+			return err
+		}
+		if err := healTrailingTornLineUnlocked(ws); err != nil {
+			return err
+		}
+		if err := ws.AppendLine(signalsFile, string(raw)); err != nil {
+			return err
+		}
+
+		entries[idx].Status = StatusResolved
+		entries[idx].ResolvedBy = evt.ResolvedBy
+		entries[idx].ResolvedAt = evt.ResolvedAt
+		entries[idx].ResolutionNote = trimmedReason
+		updated = entries[idx]
+		return nil
 	})
-	if !res.Ok {
-		return Entry{}, fmt.Errorf("signal: signal_resolve_rule rejected: %s", strings.Join(res.Errors, ", "))
-	}
-
-	ts := now.UTC()
-	evID, err := newID("evt")
-	if err != nil {
-		return Entry{}, err
-	}
-	evt := Entry{
-		ID:             evID,
-		RecordType:     RecordResolve,
-		RefID:          id,
-		EventID:        evID,
-		EventAt:        &ts,
-		Module:         entries[idx].Module,
-		Target:         entries[idx].Target,
-		Status:         StatusResolved,
-		Actor:          actor,
-		ResolvedBy:     actor,
-		ResolvedAt:     ts.Format(time.RFC3339),
-		ResolutionNote: trimmedReason,
-		CreatedAt:      ts,
-	}
-
-	raw, err := json.Marshal(evt)
-	if err != nil {
-		return Entry{}, err
-	}
-	if err := ws.AppendLine(signalsFile, string(raw)); err != nil {
-		return Entry{}, err
-	}
-
-	entries[idx].Status = StatusResolved
-	entries[idx].ResolvedBy = evt.ResolvedBy
-	entries[idx].ResolvedAt = evt.ResolvedAt
-	entries[idx].ResolutionNote = trimmedReason
-	return entries[idx], nil
+	return updated, err
 }
 
 // ListByModule returns signal entries for a module, optionally filtered by status.
@@ -539,6 +659,122 @@ func CountBlockingAll(ws *sandbox.WorkspaceFS, module string, now time.Time, max
 	return directReds, upstreamReds, chains, nil
 }
 
+// TargetBlockingReport 彙整目標子圖（或全模組）的紅盾、金鼴震動共振與白蟻 CO2 阻斷分析。
+type TargetBlockingReport struct {
+	DirectReds          int64      `json:"direct_reds"`
+	UpstreamReds        int64      `json:"upstream_reds"`
+	BlockingChains      [][]string `json:"blocking_chains,omitempty"`
+	MaxSeismicFieldPPM  int64      `json:"max_seismic_field_ppm,omitempty"`
+	SeismicQuarantined  bool       `json:"seismic_quarantined,omitempty"`
+	SeismicContributors []string   `json:"seismic_contributors,omitempty"`
+	MaxCO2PPM           int64      `json:"max_co2_ppm,omitempty"`
+	CO2Suffocated       bool       `json:"co2_suffocated,omitempty"`
+	EffectiveMaxHops    int        `json:"effective_max_hops"`
+}
+
+// CountBlockingForTargets 針對指定目標清單（若為空則退回全模組相容語意）執行白蟻深度自適應半徑裁剪，
+// 僅統計與目標拓撲可達相關的直接紅盾、上游紅盾、金鼴震動波場共振與白蟻 CO2 窒息狀態，
+// 徹底避免不相干邊緣節點紅盾連坐誤殺。
+func CountBlockingForTargets(
+	ws *sandbox.WorkspaceFS,
+	module string,
+	targets []string,
+	now time.Time,
+	maxHops int,
+) (TargetBlockingReport, error) {
+	if err := validateModuleID(module); err != nil {
+		return TargetBlockingReport{}, err
+	}
+	if now.IsZero() {
+		now = time.Now().UTC()
+	}
+
+	// 若未指定固定 maxHops（<= 0），依據拓撲白蟻深度自動將爆炸半徑擴展至深層核心的 DynamicMaxHops (3..8)。
+	effHops := maxHops
+	if effHops <= 0 {
+		effHops = epistemic.DefaultMaxHops
+		edges, err := epistemic.LoadTopology(ws)
+		if err != nil {
+			return TargetBlockingReport{}, err
+		}
+		if len(edges) > 0 {
+			depths := bionav.ComputeTopologyDepths(toWeightedEdges(edges))
+			for _, d := range depths {
+				g := bionav.ComputeNodeGradient("", d, 0, 0, 0)
+				if g.DynamicMaxHops > effHops {
+					effHops = g.DynamicMaxHops
+				}
+			}
+		}
+	}
+
+	summaries, err := SenseWithTopology(ws, module, now, effHops)
+	if err != nil {
+		return TargetBlockingReport{}, err
+	}
+
+	report := TargetBlockingReport{EffectiveMaxHops: effHops}
+	wanted := make(map[string]bool, len(targets))
+	for _, t := range targets {
+		t = strings.TrimSpace(t)
+		if t != "" {
+			wanted[t] = true
+		}
+	}
+
+	contribSet := make(map[string]struct{})
+	for _, s := range summaries {
+		if len(wanted) > 0 && !wanted[s.Target] {
+			continue
+		}
+		if s.HasVerifiedRed {
+			report.DirectReds++
+		} else if s.UpstreamRedBlocked {
+			report.UpstreamReds++
+			if len(s.BlockingChain) > 0 {
+				cp := make([]string, len(s.BlockingChain))
+				copy(cp, s.BlockingChain)
+				report.BlockingChains = append(report.BlockingChains, cp)
+			}
+		}
+		if s.SeismicFieldPPM > report.MaxSeismicFieldPPM {
+			report.MaxSeismicFieldPPM = s.SeismicFieldPPM
+		}
+		if s.SeismicQuarantineAdvised {
+			report.SeismicQuarantined = true
+			for _, p := range s.SeismicContributors {
+				contribSet[p] = struct{}{}
+			}
+		}
+		if s.CO2ConcentrationPPM > report.MaxCO2PPM {
+			report.MaxCO2PPM = s.CO2ConcentrationPPM
+		}
+		if s.CO2ConcentrationPPM >= bionav.CO2BackpressurePPM {
+			report.CO2Suffocated = true
+		}
+	}
+	if len(contribSet) > 0 {
+		report.SeismicContributors = make([]string, 0, len(contribSet))
+		for p := range contribSet {
+			report.SeismicContributors = append(report.SeismicContributors, p)
+		}
+		sort.Strings(report.SeismicContributors)
+	}
+	return report, nil
+}
+
+func toWeightedEdges(edges []epistemic.DirectedEdge) []bionav.WeightedEdge {
+	out := make([]bionav.WeightedEdge, 0, len(edges))
+	for _, e := range edges {
+		out = append(out, bionav.WeightedEdge{
+			From:      e.From,
+			To:        e.To,
+			WeightPPM: e.WeightPPM,
+		})
+	}
+	return out
+}
+
 // Sense computes fixed-point subjective logic fusion and topology-aware blast radius
 // (using default maxHops=3 when topology files exist in the workspace).
 func Sense(ws *sandbox.WorkspaceFS, module string, now time.Time) ([]TargetSummary, error) {
@@ -546,7 +782,8 @@ func Sense(ws *sandbox.WorkspaceFS, module string, now time.Time) ([]TargetSumma
 }
 
 // SenseWithTopology computes fixed-point subjective logic fusion, anti-echo-chamber
-// deduplication, and graphify/topology blast-radius conductance propagation up to maxHops.
+// deduplication, Termite environmental gradients, directed multi-compound pheromones,
+// Golden-Mole seismic wavefield interference, and graphify blast-radius propagation.
 func SenseWithTopology(ws *sandbox.WorkspaceFS, module string, now time.Time, maxHops int) ([]TargetSummary, error) {
 	if err := validateModuleID(module); err != nil {
 		return nil, err
@@ -559,16 +796,28 @@ func SenseWithTopology(ws *sandbox.WorkspaceFS, module string, now time.Time, ma
 		now = time.Now().UTC()
 	}
 
+	edges, err := epistemic.LoadTopology(ws)
+	if err != nil {
+		return nil, err
+	}
+	bEdges := toWeightedEdges(edges)
+	depths := bionav.ComputeTopologyDepths(bEdges)
+
 	type acc struct {
-		events        []epistemic.EvidenceEvent
-		hasRed        bool
-		activeRedIDs  []string
-		pendingRed    int
-		pendingRedIDs []string
-		inCooldown    bool
-		cooldownUntil string
-		latestAt      time.Time
-		lastNote      string
+		events         []epistemic.EvidenceEvent
+		timeoutEvents  []epistemic.EvidenceEvent
+		proposedHashes map[string]struct{}
+		hasRed         bool
+		activeRedIDs   []string
+		pendingRed     int
+		pendingRedIDs  []string
+		inCooldown     bool
+		cooldownUntil  string
+		latestAt       time.Time
+		lastNote       string
+		recentNegCount int64
+		recentAllCount int64
+		directed       []bionav.DirectedSignalSample
 	}
 	byTarget := map[string]*acc{}
 
@@ -578,7 +827,7 @@ func SenseWithTopology(ws *sandbox.WorkspaceFS, module string, now time.Time, ma
 		}
 		a, ok := byTarget[e.Target]
 		if !ok {
-			a = &acc{}
+			a = &acc{proposedHashes: make(map[string]struct{})}
 			byTarget[e.Target] = a
 		}
 		if e.CreatedAt.After(a.latestAt) {
@@ -588,12 +837,27 @@ func SenseWithTopology(ws *sandbox.WorkspaceFS, module string, now time.Time, ma
 			}
 		}
 
+		elapsed := now.Sub(e.CreatedAt)
+		if elapsed < 0 {
+			elapsed = 0
+		}
+		if elapsed <= 7*24*time.Hour {
+			a.recentAllCount++
+		}
+
 		if e.Status == StatusResolved {
 			continue
 		}
 		if e.AlangSymbol == "red" && e.Status == StatusProposed {
 			a.pendingRed++
 			a.pendingRedIDs = append(a.pendingRedIDs, e.ID)
+			if elapsed <= 24*time.Hour {
+				hKey := strings.TrimSpace(e.EvidenceHash)
+				if hKey == "" {
+					hKey = "anon:" + e.Target
+				}
+				a.proposedHashes[hKey] = struct{}{}
+			}
 			continue
 		}
 
@@ -606,9 +870,30 @@ func SenseWithTopology(ws *sandbox.WorkspaceFS, module string, now time.Time, ma
 			}
 		}
 
-		elapsed := now.Sub(e.CreatedAt)
-		if elapsed < 0 {
-			elapsed = 0
+		// 切葉蟻有向多通道費洛蒙樣本收集（若指定了 FromTarget）。
+		if strings.TrimSpace(e.FromTarget) != "" {
+			ch := bionav.PheromoneChannel(strings.TrimSpace(e.Channel))
+			if ch == "" {
+				switch e.AlangSymbol {
+				case "red":
+					ch = bionav.ChannelSafety
+				case "timeout", "minus":
+					ch = bionav.ChannelLatency
+				default:
+					ch = bionav.ChannelThroughput
+				}
+			}
+			delta := tier.WeightPPM()
+			if e.AlangSymbol == "minus" || e.AlangSymbol == "red" || e.AlangSymbol == "timeout" {
+				delta = -delta
+			}
+			a.directed = append(a.directed, bionav.DirectedSignalSample{
+				From:      e.FromTarget,
+				To:        e.Target,
+				Channel:   ch,
+				DeltaPPM:  delta,
+				Timestamp: e.CreatedAt,
+			})
 		}
 
 		switch e.AlangSymbol {
@@ -624,6 +909,9 @@ func SenseWithTopology(ws *sandbox.WorkspaceFS, module string, now time.Time, ma
 				Timestamp:    e.CreatedAt,
 			})
 		case "minus":
+			if elapsed <= 7*24*time.Hour {
+				a.recentNegCount++
+			}
 			a.events = append(a.events, epistemic.EvidenceEvent{
 				ID:           e.ID,
 				Polarity:     -1,
@@ -639,6 +927,9 @@ func SenseWithTopology(ws *sandbox.WorkspaceFS, module string, now time.Time, ma
 			if elapsed <= 150*24*time.Hour {
 				a.hasRed = true
 				a.activeRedIDs = append(a.activeRedIDs, e.ID)
+				if elapsed <= 7*24*time.Hour {
+					a.recentNegCount += 2
+				}
 				w := tier.WeightPPM()
 				if w < 900_000 {
 					w = 900_000
@@ -666,12 +957,28 @@ func SenseWithTopology(ws *sandbox.WorkspaceFS, module string, now time.Time, ma
 				}
 			}
 		case "timeout":
-			// Episodic timeout: no penalty.
+			// 金鼴低頻震動脈衝：不污染主觀邏輯 RouteStatus，但作為 6 小時半衰期的低頻微震源注入震動波場！
+			if elapsed <= 24*time.Hour {
+				a.recentNegCount++
+				a.timeoutEvents = append(a.timeoutEvents, epistemic.EvidenceEvent{
+					ID:           e.ID,
+					Polarity:     -1,
+					WeightPPM:    (tier.WeightPPM() * 4) / 10, // 單筆微震基礎振幅
+					HalfLifeSec:  6 * 3600,
+					Tier:         tier,
+					EvidenceHash: e.EvidenceHash,
+					Actor:        e.Actor,
+					Timestamp:    e.CreatedAt,
+				})
+			}
 		}
 	}
 
 	localStates := make(map[string]epistemic.LocalTargetState, len(byTarget))
 	fusions := make(map[string]epistemic.FusionResult, len(byTarget))
+	gradients := make(map[string]bionav.EnvironmentalGradient, len(byTarget))
+	localTremors := make(map[string]int64, len(byTarget))
+
 	for target, a := range byTarget {
 		daysSince := int64(now.Sub(a.latestAt) / (24 * time.Hour))
 		if daysSince < 0 {
@@ -681,7 +988,11 @@ func SenseWithTopology(ws *sandbox.WorkspaceFS, module string, now time.Time, ma
 			daysSince = 3650
 		}
 
-		fusion := epistemic.FuseEvents(a.events, now)
+		grad := bionav.ComputeNodeGradient(target, depths[target], 0, a.recentNegCount, a.recentAllCount)
+		gradients[target] = grad
+
+		// 套用白蟻深度保守先驗 BaseRate（若節點無拓撲深度，ConservativePriorPPM == 500_000 與預設值完全一致）。
+		fusion := epistemic.FuseEventsWithBaseRate(a.events, now, grad.ConservativePriorPPM)
 		fusions[target] = fusion
 		localStates[target] = epistemic.LocalTargetState{
 			Target:        target,
@@ -691,24 +1002,86 @@ func SenseWithTopology(ws *sandbox.WorkspaceFS, module string, now time.Time, ma
 			ScoreMilli:    fusion.ScoreMilli,
 			Opinion:       fusion.Opinion,
 		}
+
+		// 計算金鼴本地低頻微震源振幅（抗 Sybil 單點封頂：單一未驗證節點絕不可能獨自達 800_000 PPM）。
+		var tremor int64
+		if len(a.timeoutEvents) > 0 {
+			tFusion := epistemic.FuseEvents(a.timeoutEvents, now)
+			tAmp := tFusion.Opinion.Disbelief
+			if tAmp > 300_000 {
+				tAmp = 300_000
+			}
+			tremor += tAmp
+		}
+		if !a.hasRed && fusion.Opinion.Disbelief > 0 {
+			fAmp := (fusion.Opinion.Disbelief * 6) / 10
+			if fAmp > 350_000 {
+				fAmp = 350_000
+			}
+			tremor += fAmp
+		}
+		if len(a.proposedHashes) > 0 {
+			// 未驗證 proposed 紅盾單點微震上限鎖定 150_000 PPM（防單一惡意 Subagent 觸發 DoS）。
+			pAmp := int64(len(a.proposedHashes)) * 75_000
+			if pAmp > 150_000 {
+				pAmp = 150_000
+			}
+			tremor += pAmp
+		}
+		if a.hasRed {
+			tremor = bionav.PPM
+		}
+		if tremor > bionav.PPM {
+			tremor = bionav.PPM
+		}
+		if tremor > 0 {
+			localTremors[target] = tremor
+		}
 	}
 
-	edges, err := epistemic.LoadTopology(ws)
-	if err != nil {
-		return nil, err
-	}
 	propagated := epistemic.PropagateBlastRadius(localStates, edges, maxHops)
+	seismicReports := bionav.SolveSeismicWavefield(localTremors, bEdges, maxHops, bionav.DefaultSeismicDampPPM)
 
-	out := make([]TargetSummary, 0, len(propagated))
-	for target, pt := range propagated {
+	// 確保金鼴震動波場影響到的拓撲上游節點亦出現在輸出摘要中。
+	allOutTargets := make(map[string]struct{}, len(propagated)+len(seismicReports))
+	for t := range propagated {
+		allOutTargets[t] = struct{}{}
+	}
+	for t, sr := range seismicReports {
+		if sr.ResonantFieldPPM > 0 {
+			allOutTargets[t] = struct{}{}
+		}
+	}
+
+	out := make([]TargetSummary, 0, len(allOutTargets))
+	for target := range allOutTargets {
+		pt, hasProp := propagated[target]
+		if !hasProp {
+			grad := bionav.ComputeNodeGradient(target, depths[target], 0, 0, 0)
+			pt = epistemic.PropagatedTarget{
+				LocalTargetState: epistemic.LocalTargetState{
+					Target:  target,
+					Opinion: epistemic.VacuousOpinion(grad.ConservativePriorPPM),
+				},
+				EffectiveConductancePPM: epistemic.PPM,
+			}
+		}
+
 		a := byTarget[target]
+		grad, hasGrad := gradients[target]
+		if !hasGrad {
+			grad = bionav.ComputeNodeGradient(target, depths[target], 0, 0, 0)
+		}
+		sr := seismicReports[target]
+
 		var (
-			activeRedIDs        []string
-			pendingRedCount     int
-			pendingRedIDs       []string
-			cooldownUntil       string
-			lastNote            string
-			fusion              epistemic.FusionResult
+			activeRedIDs       []string
+			pendingRedCount    int
+			pendingRedIDs      []string
+			cooldownUntil      string
+			lastNote           string
+			fusion             epistemic.FusionResult
+			directedPheromones []bionav.EdgePheromoneTensor
 		)
 		if a != nil {
 			activeRedIDs = a.activeRedIDs
@@ -717,6 +1090,7 @@ func SenseWithTopology(ws *sandbox.WorkspaceFS, module string, now time.Time, ma
 			cooldownUntil = a.cooldownUntil
 			lastNote = a.lastNote
 			fusion = fusions[target]
+			directedPheromones = bionav.AggregateEdgePheromones(a.directed)
 		} else {
 			fusion = epistemic.FusionResult{
 				Opinion:         pt.Opinion,
@@ -738,24 +1112,34 @@ func SenseWithTopology(ws *sandbox.WorkspaceFS, module string, now time.Time, ma
 		}
 
 		out = append(out, TargetSummary{
-			Target:                  target,
-			RouteStatus:             routeStatus,
-			ScoreMilli:              pt.ScoreMilli,
-			ScorePPM:                fusion.ScorePPM,
-			ExpectedProbPPM:         fusion.ExpectedProbPPM,
-			Opinion:                 pt.Opinion,
-			EchoSuppressedCount:     fusion.EchoSuppressedCount,
-			EffectiveConductancePPM: pt.EffectiveConductancePPM,
-			UpstreamRedBlocked:      pt.UpstreamRedBlocked,
-			BlockingChain:           pt.BlockingChain,
-			HasVerifiedRed:          pt.HasDirectRed,
-			ActiveRedIDs:            activeRedIDs,
-			PendingRedCount:         pendingRedCount,
-			PendingRedIDs:           pendingRedIDs,
-			InCooldown:              pt.InCooldown,
-			CooldownUntil:           cooldownUntil,
-			DaysSinceLast:           pt.DaysSinceLast,
-			LastNote:                lastNote,
+			Target:                   target,
+			RouteStatus:              routeStatus,
+			ScoreMilli:               pt.ScoreMilli,
+			ScorePPM:                 fusion.ScorePPM,
+			ExpectedProbPPM:          fusion.ExpectedProbPPM,
+			Opinion:                  pt.Opinion,
+			EchoSuppressedCount:      fusion.EchoSuppressedCount,
+			EffectiveConductancePPM:  pt.EffectiveConductancePPM,
+			UpstreamRedBlocked:       pt.UpstreamRedBlocked,
+			BlockingChain:            pt.BlockingChain,
+			HasVerifiedRed:           pt.HasDirectRed,
+			ActiveRedIDs:             activeRedIDs,
+			PendingRedCount:          pendingRedCount,
+			PendingRedIDs:            pendingRedIDs,
+			InCooldown:               pt.InCooldown,
+			CooldownUntil:            cooldownUntil,
+			DaysSinceLast:            pt.DaysSinceLast,
+			LastNote:                 lastNote,
+			DepthInclinationPPM:      grad.DepthInclinationPPM,
+			CO2ConcentrationPPM:      grad.CO2ConcentrationPPM,
+			ThermalChurnPPM:          grad.ThermalChurnPPM,
+			DynamicMaxHops:           grad.DynamicMaxHops,
+			VentilationZone:          grad.VentilationZone,
+			LocalTremorPPM:           sr.LocalTremorPPM,
+			SeismicFieldPPM:          sr.ResonantFieldPPM,
+			SeismicQuarantineAdvised: sr.QuarantineAdvised,
+			SeismicContributors:      sr.ContributingPeers,
+			DirectedPheromones:       directedPheromones,
 		})
 	}
 

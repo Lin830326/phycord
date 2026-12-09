@@ -1,8 +1,12 @@
 package sandbox
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
 	"testing"
 )
 
@@ -94,5 +98,77 @@ func TestWorkspaceFS_RejectsPathTraversal(t *testing.T) {
 
 	if _, err := os.Stat(victimPath); !os.IsNotExist(err) {
 		t.Fatalf("victim file %s should not exist", victimPath)
+	}
+}
+
+func TestWorkspaceFS_WithLockConcurrentAndCrossHandle(t *testing.T) {
+	dir := t.TempDir()
+	ws1, err := Open(dir)
+	if err != nil {
+		t.Fatalf("Open ws1 failed: %v", err)
+	}
+	defer ws1.Close()
+
+	ws2, err := Open(dir)
+	if err != nil {
+		t.Fatalf("Open ws2 failed: %v", err)
+	}
+	defer ws2.Close()
+
+	// Reject unsafe lock scopes.
+	for _, bad := range []string{"", "../escape", "a/b", `a\b`, "has space"} {
+		if err := ws1.WithLock(bad, func() error { return nil }); !errors.Is(err, ErrInvalidLockScope) {
+			t.Fatalf("WithLock(%q) expected ErrInvalidLockScope, got %v", bad, err)
+		}
+	}
+
+	const workers = 16
+	var wg sync.WaitGroup
+	errCh := make(chan error, workers)
+
+	// Half workers use ws1 and half use ws2 (two separate WorkspaceFS instances with distinct in-process mutexes),
+	// proving OS kernel file lock serializes read-modify-write atomically.
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		ws := ws1
+		if i%2 == 1 {
+			ws = ws2
+		}
+		go func(w *WorkspaceFS) {
+			defer wg.Done()
+			err := w.WithLock("counter", func() error {
+				cur := 0
+				if ok, err := w.Exists(".phycord/counter.txt"); err != nil {
+					return err
+				} else if ok {
+					raw, err := w.ReadFile(".phycord/counter.txt")
+					if err != nil {
+						return err
+					}
+					n, err := strconv.Atoi(strings.TrimSpace(string(raw)))
+					if err != nil {
+						return err
+					}
+					cur = n
+				}
+				return w.WriteFileAtomic(".phycord/counter.txt", []byte(strconv.Itoa(cur+1)))
+			})
+			if err != nil {
+				errCh <- err
+			}
+		}(ws)
+	}
+	wg.Wait()
+	close(errCh)
+	for err := range errCh {
+		t.Fatalf("concurrent WithLock error: %v", err)
+	}
+
+	raw, err := ws1.ReadFile(".phycord/counter.txt")
+	if err != nil {
+		t.Fatalf("ReadFile counter failed: %v", err)
+	}
+	if got := strings.TrimSpace(string(raw)); got != strconv.Itoa(workers) {
+		t.Fatalf("expected counter=%d, got %q", workers, got)
 	}
 }

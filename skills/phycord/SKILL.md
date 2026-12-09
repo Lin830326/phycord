@@ -1,9 +1,9 @@
 ---
 name: phycord
-description: Phycord v2.0 黏菌座標與零信任硬閘門實戰作業技能。僅在執行跨視窗／多步驟之「軟體發版（release）」、「企業資料 ETL（data_etl）」、「資安事件隔離與鑑識（sec_incident）」或「基礎設施變更（infra_change）」流程時條件觸發；一般閒聊、單純問答、純排版或單檔微調不載入。涵蓋四腦區喚醒（cas-status → focus → sense → gate → mark/note）與 Ed25519 Capability Token ＋ Fencing Token 簽核閉環。
+description: Phycord v3.0 仿生地下空間導航、黏菌座標與零信任硬閘門實戰作業技能。僅在執行跨視窗／多步驟之「軟體發版（release）」、「企業資料 ETL（data_etl）」、「資安事件隔離與鑑識（sec_incident）」或「基礎設施變更（infra_change）」流程時條件觸發；一般閒聊、單純問答、純排版或單檔微調不載入。涵蓋四腦區喚醒（cas-status → focus → sense → navigate → gate → mark/note）、地下生物導航（地磁切回／囊鼠倒車／白蟻梯度／金鼴震動掃描）與 Ed25519 Capability Token ＋ Fencing Token 簽核閉環。
 ---
 
-# Phycord v2.0 實戰手冊（四腦區喚醒與零信任閘門閉環）
+# Phycord v3.0 實戰手冊（四腦區喚醒、仿生空間導航與零信任閘門閉環）
 
 ## 1. 條件觸發邊界
 
@@ -24,8 +24,13 @@ description: Phycord v2.0 黏菌座標與零信任硬閘門實戰作業技能。
 4. **前額葉＋前扣帶迴過閘（Gate）**：
    - `phycord gate --run-id <run-id> --action <action> [--params-json '{...}'] [--targets <t>] [--idempotency-key <key>] [--capability-token <phcap_v1_...>]`（MCP：`phycord_gate`）。
    - 若啟用信任庫（`.phycord/trust/keys.json`）或動作需要 `human` / `verifier` 閘門，**AI 絕不可自簽**，必須向對應主體取得合法 `phcap_v1_...` Capability Token 與遞增 `FencingToken`。
-5. **留痕與避坑沉澱（Mark / Note）**：
-   - 順暢或摩擦訊號：`phycord mark --module <module> --target <target> --symbol <+|-|x|~|!> [--evidence-hash <sha256>] [--epistemic-tier <tier>] --note "..."`（未帶 `--human-verified` 之紅盾 `x` 強制進 `proposed` 防污染）。
+5. **仿生地下空間導航（Navigate）**：
+   - 地磁錨定與推進：`phycord navigate --op align --run-id <run-id> --targets <t>` / `--op advance`（MCP：`phycord_navigate`），以 128-bit 定點向量防止盲鼴鼠偏離主軸與歐洲鼴鼠極限環鬼打牆。
+   - 投機探索與無損回退：嘗試不確定修復前先 `--op fork_branch --branch-id <id>` 建立囊鼠 COW 檢查點；若走入死胡同立即 `--op gopher_backtrack` 零污染還原主幹道狀態與重工預算。
+   - 授權磁極旋轉：若 `policy.alang` 經授權收緊演進，透過 `--op rotate_epoch`（搭配 `human`/`verifier` 憑證）平滑遷移在途 Run，避免報廢前置進度。
+   - 震動與梯度全圖掃描：不可逆上線前可執行 `--op seismic_scan --module <module>` 確認白蟻 $\text{CO}_2$ 濃度與金鼴低頻震動波場無建設性共振預警。
+6. **留痕與避坑沉澱（Mark / Note）**：
+   - 順暢、摩擦或有向通道訊號：`phycord mark --module <module> [--from-target <src>] --target <target> [--channel safety|latency|integrity|throughput] --symbol <+|-|x|~|!> [--evidence-hash <sha256>] [--epistemic-tier <tier>] --note "..."`（未帶 `--human-verified` 之紅盾 `x` 強制進 `proposed` 防污染）。
    - 踩坑經驗：`phycord note --module <module> --content "..."`（經人工 `phycord verify --kind note` 後才進入結晶池，上限 12 條）。
 
 ## 3. 零信任 Capability Token 簽核閉環

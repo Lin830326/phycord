@@ -205,29 +205,33 @@ func RegisterPublicKey(ws *sandbox.WorkspaceFS, keyID string, role PrincipalRole
 		now = now.UTC()
 	}
 
-	trustStoreMu.Lock()
-	defer trustStoreMu.Unlock()
+	var key TrustKey
+	err = ws.WithLock("trust_keys", func() error {
+		trustStoreMu.Lock()
+		defer trustStoreMu.Unlock()
 
-	ts, err := loadTrustStoreLocked(ws)
-	if err != nil {
-		return TrustKey{}, err
-	}
-	for _, existing := range ts.Keys {
-		if existing.KeyID == keyID {
-			return TrustKey{}, fmt.Errorf("%w: %s", ErrKeyExists, keyID)
+		ts, err := loadTrustStoreLocked(ws)
+		if err != nil {
+			return err
 		}
-	}
+		for _, existing := range ts.Keys {
+			if existing.KeyID == keyID {
+				return fmt.Errorf("%w: %s", ErrKeyExists, keyID)
+			}
+		}
 
-	key := TrustKey{
-		KeyID:           keyID,
-		Role:            role,
-		PublicKeyBase64: base64.StdEncoding.EncodeToString(pubBytes),
-		Actor:           strings.TrimSpace(actor),
-		CreatedAt:       now,
-		Active:          true,
-	}
-	ts.Keys = append(ts.Keys, key)
-	if err := saveTrustStoreLocked(ws, ts); err != nil {
+		key = TrustKey{
+			KeyID:           keyID,
+			Role:            role,
+			PublicKeyBase64: base64.StdEncoding.EncodeToString(pubBytes),
+			Actor:           strings.TrimSpace(actor),
+			CreatedAt:       now,
+			Active:          true,
+		}
+		ts.Keys = append(ts.Keys, key)
+		return saveTrustStoreLocked(ws, ts)
+	})
+	if err != nil {
 		return TrustKey{}, err
 	}
 	return key, nil
@@ -243,19 +247,27 @@ func LookupKey(ws *sandbox.WorkspaceFS, keyID string) (TrustKey, error) {
 		return TrustKey{}, ErrInvalidKeyID
 	}
 
-	trustStoreMu.Lock()
-	defer trustStoreMu.Unlock()
+	var found TrustKey
+	err := ws.WithLock("trust_keys", func() error {
+		trustStoreMu.Lock()
+		defer trustStoreMu.Unlock()
 
-	ts, err := loadTrustStoreLocked(ws)
+		ts, err := loadTrustStoreLocked(ws)
+		if err != nil {
+			return err
+		}
+		for _, k := range ts.Keys {
+			if k.KeyID == keyID {
+				found = k
+				return nil
+			}
+		}
+		return fmt.Errorf("%w: %s", ErrKeyNotFound, keyID)
+	})
 	if err != nil {
 		return TrustKey{}, err
 	}
-	for _, k := range ts.Keys {
-		if k.KeyID == keyID {
-			return k, nil
-		}
-	}
-	return TrustKey{}, fmt.Errorf("%w: %s", ErrKeyNotFound, keyID)
+	return found, nil
 }
 
 // DigestTargets computes a deterministic SHA-256 hex digest over normalized target names.
