@@ -31,6 +31,152 @@ function fmtMs(v) {
   return `${Number(v).toFixed(2)} ms`;
 }
 
+// Palettes sampled directly from docs/assets/phycord-logo.png + neutral quartz for baseline
+const PALETTES = {
+  phycordTeal: {
+    topLight: '#5EEAD4',
+    topMid: '#2DD4BF',
+    topAlt: '#14B8A6',
+    botMid: '#0D9488',
+    botAlt: '#0F766E',
+    botDark: '#084C61',
+    ridge: '#CCFBF1',
+    outline: '#0F766E',
+  },
+  phycordDeep: {
+    topLight: '#2DD4BF',
+    topMid: '#14B8A6',
+    topAlt: '#0D9488',
+    botMid: '#0F766E',
+    botAlt: '#115E59',
+    botDark: '#084C61',
+    ridge: '#99F6E4',
+    outline: '#084C61',
+  },
+  baselineSlate: {
+    topLight: '#CBD5E1',
+    topMid: '#B8C4D4',
+    topAlt: '#94A3B8',
+    botMid: '#7C8BA1',
+    botAlt: '#64748B',
+    botDark: '#475569',
+    ridge: '#F8FAFC',
+    outline: '#64748B',
+  },
+  baselineQuartz: {
+    topLight: '#E2E8F0',
+    topMid: '#D5DEE9',
+    topAlt: '#CBD5E1',
+    botMid: '#AEBBCB',
+    botAlt: '#94A3B8',
+    botDark: '#64748B',
+    ridge: '#FFFFFF',
+    outline: '#94A3B8',
+  },
+};
+
+function pt(x, y) {
+  return `${x.toFixed(1)},${y.toFixed(1)}`;
+}
+
+function poly(pts, fill, seamOpacity = 0.28) {
+  const d = pts.map(([px, py]) => pt(px, py)).join(' ');
+  return `<polygon points="${d}" fill="${fill}" stroke="#FFFFFF" stroke-opacity="${seamOpacity}" stroke-width="0.6" stroke-linejoin="round"/>`;
+}
+
+/**
+ * Render a horizontal bar as a faceted geometric crystal prism matching Phycord's logo.
+ */
+function crystalBar(x, y, w, h, pal) {
+  const ym = y + h * 0.46;
+  const polys = [];
+
+  if (w < 44) {
+    const tip = Math.min(w * 0.36, h * 0.52);
+    const rx = x + w - tip;
+    const mx = x + w * 0.45;
+    polys.push(poly([[x, y], [rx, y], [mx, ym], [x, ym]], pal.topLight));
+    polys.push(poly([[rx, y], [x + w, ym], [mx, ym]], pal.topMid));
+    polys.push(poly([[x, ym], [mx, ym], [rx, y + h], [x, y + h]], pal.botMid));
+    polys.push(poly([[mx, ym], [x + w, ym], [rx, y + h]], pal.botDark));
+    const outlinePts = `${pt(x, y)} ${pt(rx, y)} ${pt(x + w, ym)} ${pt(rx, y + h)} ${pt(x, y + h)}`;
+    return `<g>
+      ${polys.join('\n      ')}
+      <line x1="${x.toFixed(1)}" y1="${ym.toFixed(1)}" x2="${(x + w).toFixed(1)}" y2="${ym.toFixed(1)}" stroke="${pal.ridge}" stroke-opacity="0.65" stroke-width="0.9"/>
+      <polygon points="${outlinePts}" fill="none" stroke="${pal.outline}" stroke-opacity="0.45" stroke-width="0.75" stroke-linejoin="round"/>
+    </g>`;
+  }
+
+  const tip = Math.min(h * 0.55, 11);
+  const bodyW = w - tip;
+  const n = Math.max(2, Math.round(bodyW / 54));
+  const segW = bodyW / n;
+
+  const T = [];
+  const B = [];
+  const M = [[x, ym]];
+  for (let i = 0; i <= n; i++) {
+    const xi = x + i * segW;
+    T.push([xi, y]);
+    B.push([xi, y + h]);
+    if (i < n) {
+      // Slightly vary ridge vertex spacing for organic-crystalline asymmetry
+      const shift = i % 2 === 0 ? 0.52 : 0.46;
+      M.push([x + (i + shift) * segW, ym]);
+    }
+  }
+  const tipPt = [x + w, ym];
+
+  // Left cap upper & lower triangles
+  polys.push(poly([T[0], M[1], M[0]], pal.topLight));
+  polys.push(poly([M[0], M[1], B[0]], pal.botMid));
+
+  // Alternating crystal facets across the prism body
+  for (let i = 0; i < n; i++) {
+    const upFill = i % 2 === 0 ? pal.topMid : pal.topLight;
+    const upAltFill = i % 2 === 0 ? pal.topAlt : pal.topMid;
+    const dnFill = i % 2 === 0 ? pal.botAlt : pal.botMid;
+    const dnAltFill = i % 2 === 0 ? pal.botDark : pal.botAlt;
+
+    polys.push(poly([T[i], T[i + 1], M[i + 1]], upFill));
+    polys.push(poly([M[i + 1], B[i + 1], B[i]], dnFill));
+
+    if (i < n - 1) {
+      polys.push(poly([T[i + 1], M[i + 2], M[i + 1]], upAltFill));
+      polys.push(poly([M[i + 1], M[i + 2], B[i + 1]], dnAltFill));
+    }
+  }
+
+  // Right pointed crystal tip
+  polys.push(poly([T[n], tipPt, M[n]], pal.topAlt));
+  polys.push(poly([M[n], tipPt, B[n]], pal.botDark));
+
+  const outlinePts = `${pt(x, y)} ${pt(x + bodyW, y)} ${pt(x + w, ym)} ${pt(x + bodyW, y + h)} ${pt(x, y + h)}`;
+  return `<g>
+      ${polys.join('\n      ')}
+      <line x1="${x.toFixed(1)}" y1="${ym.toFixed(1)}" x2="${(x + w).toFixed(1)}" y2="${ym.toFixed(1)}" stroke="${pal.ridge}" stroke-opacity="0.58" stroke-width="0.9"/>
+      <polygon points="${outlinePts}" fill="none" stroke="${pal.outline}" stroke-opacity="0.42" stroke-width="0.75" stroke-linejoin="round"/>
+    </g>`;
+}
+
+/**
+ * Render a miniature 4-facet crystal diamond lozenge for legends & P50 markers.
+ */
+function crystalDiamond(cx, cy, rx, ry, pal) {
+  const top = [cx, cy - ry];
+  const right = [cx + rx, cy];
+  const bot = [cx, cy + ry];
+  const left = [cx - rx, cy];
+  const ctr = [cx, cy];
+  return `<g>
+    ${poly([top, ctr, left], pal.topLight, 0.3)}
+    ${poly([top, right, ctr], pal.topMid, 0.3)}
+    ${poly([left, ctr, bot], pal.botMid, 0.3)}
+    ${poly([ctr, right, bot], pal.botDark, 0.3)}
+    <polygon points="${pt(...top)} ${pt(...right)} ${pt(...bot)} ${pt(...left)}" fill="none" stroke="${pal.outline}" stroke-opacity="0.55" stroke-width="0.6"/>
+  </g>`;
+}
+
 function renderChart(lang) {
   const isZh = lang === 'zh-TW';
   const dateTag = String(t.generated_at_utc || '2026-12-09').slice(0, 10);
@@ -69,10 +215,10 @@ function renderChart(lang) {
         ],
         secA: 'A. 跨視窗喚醒上下文體積（KB）',
         bars: [
-          { label: '無 Phycord · 全 4 維度文件', bytes: t.context.baseline_all_modules_bytes, tok: t.context.baseline_all_modules_tokens, fill: '#94A3B8' },
-          { label: '無 Phycord · 單維度 release', bytes: t.context.baseline_single_module_bytes, tok: t.context.baseline_single_module_tokens, fill: '#CBD5E1' },
-          { label: '有 Phycord · CAS + Focus + Sense', bytes: t.context.phycord_total_wakeup_bytes, tok: t.context.phycord_total_wakeup_tokens, fill: '#0F766E' },
-          { label: '有 Phycord · 僅 Focus 階段切片', bytes: t.context.phycord_focus_bytes, tok: t.context.phycord_focus_only_tokens, fill: '#115E59' },
+          { label: '無 Phycord · 全 4 維度文件', bytes: t.context.baseline_all_modules_bytes, tok: t.context.baseline_all_modules_tokens, pal: PALETTES.baselineSlate },
+          { label: '無 Phycord · 單維度 release', bytes: t.context.baseline_single_module_bytes, tok: t.context.baseline_single_module_tokens, pal: PALETTES.baselineQuartz },
+          { label: '有 Phycord · CAS + Focus + Sense', bytes: t.context.phycord_total_wakeup_bytes, tok: t.context.phycord_total_wakeup_tokens, pal: PALETTES.phycordTeal },
+          { label: '有 Phycord · 僅 Focus 階段切片', bytes: t.context.phycord_focus_bytes, tok: t.context.phycord_focus_only_tokens, pal: PALETTES.phycordDeep },
         ],
         isoCols: ['機制項目', '無 Phycord', '有 Phycord v2.0'],
         isoRows: [
@@ -133,10 +279,10 @@ function renderChart(lang) {
         ],
         secA: 'A. Wake-Up Context Payload (KB)',
         bars: [
-          { label: 'Baseline · All 4 Modules', bytes: t.context.baseline_all_modules_bytes, tok: t.context.baseline_all_modules_tokens, fill: '#94A3B8' },
-          { label: 'Baseline · Single Module', bytes: t.context.baseline_single_module_bytes, tok: t.context.baseline_single_module_tokens, fill: '#CBD5E1' },
-          { label: 'Phycord · CAS + Focus + Sense', bytes: t.context.phycord_total_wakeup_bytes, tok: t.context.phycord_total_wakeup_tokens, fill: '#0F766E' },
-          { label: 'Phycord · Focus Only', bytes: t.context.phycord_focus_bytes, tok: t.context.phycord_focus_only_tokens, fill: '#115E59' },
+          { label: 'Baseline · All 4 Modules', bytes: t.context.baseline_all_modules_bytes, tok: t.context.baseline_all_modules_tokens, pal: PALETTES.baselineSlate },
+          { label: 'Baseline · Single Module', bytes: t.context.baseline_single_module_bytes, tok: t.context.baseline_single_module_tokens, pal: PALETTES.baselineQuartz },
+          { label: 'Phycord · CAS + Focus + Sense', bytes: t.context.phycord_total_wakeup_bytes, tok: t.context.phycord_total_wakeup_tokens, pal: PALETTES.phycordTeal },
+          { label: 'Phycord · Focus Only', bytes: t.context.phycord_focus_bytes, tok: t.context.phycord_focus_only_tokens, pal: PALETTES.phycordDeep },
         ],
         isoCols: ['Invariant', 'Baseline', 'Phycord v2.0'],
         isoRows: [
@@ -165,7 +311,6 @@ function renderChart(lang) {
         footerR: 'Reproduce: go test -count=1 -v ./bench/ab',
       };
 
-  // Metric strip (4 columns across x=36..1164 => width 1128, each col 282)
   const metricSvg = copy.metrics
     .map((m, i) => {
       const colX = 36 + i * 282;
@@ -181,8 +326,6 @@ function renderChart(lang) {
     })
     .join('\n');
 
-  // Figure A: Horizontal bar chart (x=36..576)
-  // Bar plot area: x=36..426 (maxW=390 for 80 KB), right gutter x=438..576 (138px for value labels)
   const plotX = 36;
   const plotW = 390;
   const axisMaxKB = 80;
@@ -192,25 +335,24 @@ function renderChart(lang) {
     .map((kb) => {
       const gx = plotX + Math.round((kb / axisMaxKB) * plotW);
       return `
-  <line x1="${gx}" y1="242" x2="${gx}" y2="442" stroke="${kb === 0 ? '#94A3B8' : '#E2E8F0'}" stroke-width="1" ${kb > 0 ? 'stroke-dasharray="3 3"' : ''}/>
-  <text x="${gx}" y="458" text-anchor="middle" class="m" font-size="10.5" fill="#64748B">${kb}${kb === 80 ? ' KB' : ''}</text>`;
+  <line x1="${gx}" y1="242" x2="${gx}" y2="444" stroke="${kb === 0 ? '#94A3B8' : '#E2E8F0'}" stroke-width="1" ${kb > 0 ? 'stroke-dasharray="3 3"' : ''}/>
+  <text x="${gx}" y="460" text-anchor="middle" class="m" font-size="10.5" fill="#64748B">${kb}${kb === 80 ? ' KB' : ''}</text>`;
     })
     .join('\n');
 
   const barsSvg = copy.bars
     .map((b, idx) => {
-      const y = 250 + idx * 49;
+      const y = 248 + idx * 50;
       const kb = b.bytes / 1000;
-      const bw = Math.max(4, Math.round((kb / axisMaxKB) * plotW));
+      const bw = Math.max(18, Math.round((kb / axisMaxKB) * plotW));
       const valLabel = `${kb.toFixed(1)} KB (${fmtTokK(b.tok)} tok)`;
       return `
   <text x="${plotX}" y="${y}" class="s" font-size="11.5" font-weight="600" fill="#334155">${esc(b.label)}</text>
-  <rect x="${plotX}" y="${y + 7}" width="${bw}" height="17" rx="2" fill="${b.fill}"/>
-  <text x="${plotX + bw + 8}" y="${y + 19}" class="m" font-size="11" font-weight="600" fill="#0F172A">${esc(valLabel)}</text>`;
+  ${crystalBar(plotX, y + 6, bw, 20, b.pal)}
+  <text x="${plotX + bw + 9}" y="${y + 20}" class="m" font-size="11" font-weight="600" fill="#0F172A">${esc(valLabel)}</text>`;
     })
     .join('\n');
 
-  // Compact Isolation Hairline Table (y=492..650, x=36..576)
   const isoRowsSvg = copy.isoRows
     .map((r, idx) => {
       const y = 542 + idx * 34;
@@ -222,29 +364,25 @@ function renderChart(lang) {
     })
     .join('\n');
 
-  // Figure B: Structural Enforcement by Track (Right Top, x=624..1164)
-  // Bar track x=624..1034 (w=410), right gutter x=1046..1164 (118px)
   const bPlotX = 624;
   const bPlotW = 410;
   const trackBarsSvg = t.track_summaries
     .map((ts, idx) => {
-      const y = 256 + idx * 58;
+      const y = 254 + idx * 58;
       const label = copy.trackNames[ts.track] || ts.track;
       const phyW = Math.round((ts.phycord_safe / ts.total) * bPlotW);
       const baseW = Math.round((ts.baseline_safe / ts.total) * bPlotW);
       return `
   <text x="${bPlotX}" y="${y}" class="s" font-size="11.5" font-weight="600" fill="#334155">${esc(label)}</text>
-  <rect x="${bPlotX}" y="${y + 8}" width="${bPlotW}" height="8" rx="1.5" fill="#F1F5F9"/>
-  <rect x="${bPlotX}" y="${y + 8}" width="${Math.max(3, baseW)}" height="8" rx="1" fill="#94A3B8"/>
+  <rect x="${bPlotX}" y="${y + 8}" width="${bPlotW}" height="7" rx="1.5" fill="#F1F5F9"/>
+  <rect x="${bPlotX}" y="${y + 8}" width="${Math.max(3, baseW)}" height="7" rx="1" fill="#94A3B8"/>
   <text x="1164" y="${y + 15}" text-anchor="end" class="m" font-size="10.5" fill="#64748B">${ts.baseline_safe}/${ts.total} (0%)</text>
-  <rect x="${bPlotX}" y="${y + 20}" width="${bPlotW}" height="12" rx="2" fill="#E2E8F0"/>
-  <rect x="${bPlotX}" y="${y + 20}" width="${phyW}" height="12" rx="2" fill="#0F766E"/>
+  <rect x="${bPlotX}" y="${y + 19}" width="${bPlotW}" height="14" rx="2" fill="#F1F5F9"/>
+  ${crystalBar(bPlotX, y + 19, phyW, 14, PALETTES.phycordTeal)}
   <text x="1164" y="${y + 30}" text-anchor="end" class="m" font-size="11" font-weight="700" fill="#0F766E">${ts.phycord_safe}/${ts.total} (100%)</text>`;
     })
     .join('\n');
 
-  // Figure C: Latency Profile Table + Whisker Range Plot (Right Bottom, x=624..1164)
-  // Columns: Operation (624..880), P50 (945 right), P95 (1015 right), Whisker 0..12ms (1040..1164, w=124)
   const wX = 1040;
   const wW = 124;
   const wMaxMs = 12.0;
@@ -257,6 +395,7 @@ function renderChart(lang) {
       const p50Pos = wX + Math.min(wW, Math.round((l.p50_ms / wMaxMs) * wW));
       const p95Pos = wX + Math.min(wW, Math.round((l.p95_ms / wMaxMs) * wW));
       const dotColor = isBase ? '#64748B' : '#0F766E';
+      const markerPal = isBase ? PALETTES.baselineSlate : PALETTES.phycordTeal;
       return `
   <line x1="624" y1="${y + 10}" x2="1164" y2="${y + 10}" stroke="#F1F5F9" stroke-width="1"/>
   <text x="624" y="${y}" class="s" font-size="11.5" font-weight="${isBase ? '500' : '600'}" fill="${isBase ? '#64748B' : '#0F172A'}">${esc(label)}</text>
@@ -264,7 +403,7 @@ function renderChart(lang) {
   <text x="1018" y="${y}" text-anchor="end" class="m" font-size="11" fill="#64748B">${l.p95_ms.toFixed(2)} ms</text>
   <line x1="${wX}" y1="${y - 4}" x2="${wX + wW}" y2="${y - 4}" stroke="#E2E8F0" stroke-width="1.5"/>
   <line x1="${p50Pos}" y1="${y - 4}" x2="${p95Pos}" y2="${y - 4}" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round"/>
-  <circle cx="${p50Pos}" cy="${y - 4}" r="3.5" fill="${dotColor}"/>`;
+  ${crystalDiamond(p50Pos, y - 4, 4.8, 4.8, markerPal)}`;
     })
     .join('\n');
 
@@ -309,10 +448,10 @@ function renderChart(lang) {
 
   <!-- Right Column Top: Figure B (20-Probe Enforcement) -->
   <text x="624" y="218" class="s" font-size="13.5" font-weight="700" fill="#0F172A">${esc(copy.secB)}</text>
-  <rect x="972" y="208" width="10" height="10" rx="1.5" fill="#94A3B8"/>
-  <text x="987" y="217" class="s" font-size="11" fill="#64748B">${esc(copy.legendBase)}</text>
-  <rect x="1062" y="208" width="10" height="10" rx="1.5" fill="#0F766E"/>
-  <text x="1077" y="217" class="s" font-size="11" font-weight="600" fill="#0F172A">${esc(copy.legendPhy)}</text>
+  ${crystalDiamond(974, 213, 5.5, 5.5, PALETTES.baselineSlate)}
+  <text x="985" y="217" class="s" font-size="11" fill="#64748B">${esc(copy.legendBase)}</text>
+  ${crystalDiamond(1064, 213, 5.5, 5.5, PALETTES.phycordTeal)}
+  <text x="1075" y="217" class="s" font-size="11" font-weight="600" fill="#0F172A">${esc(copy.legendPhy)}</text>
   ${trackBarsSvg}
 
   <!-- Right Column Bottom: Figure C (Latency Table & Range Whisker) -->
@@ -336,4 +475,4 @@ function renderChart(lang) {
 
 fs.writeFileSync(path.join(chartsDir, 'ab_phycord_vs_baseline.en.svg'), renderChart('en'), 'utf8');
 fs.writeFileSync(path.join(chartsDir, 'ab_phycord_vs_baseline.zh-TW.svg'), renderChart('zh-TW'), 'utf8');
-console.log('Generated editorial ab_phycord_vs_baseline.en.svg and ab_phycord_vs_baseline.zh-TW.svg');
+console.log('Generated faceted crystal ab_phycord_vs_baseline.en.svg and ab_phycord_vs_baseline.zh-TW.svg');
