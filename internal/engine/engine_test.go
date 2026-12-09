@@ -742,3 +742,88 @@ func TestDimensions_DataETL_SecIncident_InfraChange_EndToEnd(t *testing.T) {
 		t.Fatalf("expected MCP phycord_modules to list new modules, got %s", string(b))
 	}
 }
+
+func TestMultiWorkspaceMCP_AndEmbeddedSpecsFallback(t *testing.T) {
+	// 建立兩個完全空白的目標工作區（不含任何 specs/ 檔案），驗證全域 MCP 跨專案與內嵌規格回退。
+	defaultDir := t.TempDir()
+	dirA := t.TempDir()
+	dirB := t.TempDir()
+
+	defaultWS, err := sandbox.Open(defaultDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = defaultWS.Close() })
+	defaultEng := New(defaultWS, store.NewFileStore(defaultWS))
+
+	// 1. 驗證一般 HTTP 鎖定模式（NewMCPService）嚴格拒收動態 workspace 覆寫。
+	pinnedSvc := NewMCPService(defaultEng)
+	if _, err := pinnedSvc.ListModules(context.Background(), mcpserver.ModulesRequest{Workspace: dirA}); !errors.Is(err, ErrWorkspaceOverrideDisabled) {
+		t.Fatalf("expected ErrWorkspaceOverrideDisabled on pinned service, got %v", err)
+	}
+
+	// 2. 驗證多工作區 stdio MCP 模式（NewMultiWorkspaceMCPService）可在無 specs/ 的空白專案開箱即用。
+	multiSvc := NewMultiWorkspaceMCPService(defaultEng)
+	modsRaw, err := multiSvc.ListModules(context.Background(), mcpserver.ModulesRequest{Workspace: dirA})
+	if err != nil {
+		t.Fatalf("ListModules on empty dirA failed: %v", err)
+	}
+	mods, ok := modsRaw.([]ModuleInfo)
+	if !ok || len(mods) < 4 {
+		t.Fatalf("expected >=4 embedded modules on empty dirA, got %+v", modsRaw)
+	}
+
+	if _, err := multiSvc.InitRun(context.Background(), mcpserver.InitRunRequest{
+		Workspace: dirA,
+		Module:    "release",
+		RunID:     "ws-a-run",
+	}); err != nil {
+		t.Fatalf("InitRun on dirA failed: %v", err)
+	}
+	focusRaw, err := multiSvc.Focus(context.Background(), mcpserver.FocusRequest{
+		Workspace: dirA,
+		Module:    "release",
+		RunID:     "ws-a-run",
+	})
+	if err != nil {
+		t.Fatalf("Focus on dirA failed: %v", err)
+	}
+	focusRes := focusRaw.(FocusResult)
+	if !strings.Contains(focusRes.StageGuidance, "draft") {
+		t.Fatalf("expected embedded draft RUNBOOK guidance, got %q", focusRes.StageGuidance)
+	}
+	gateRaw, err := multiSvc.Gate(context.Background(), mcpserver.GateRequest{
+		Workspace: dirA,
+		RunID:     "ws-a-run",
+		Action:    "pass_tests",
+		Params:    map[string]any{"tests_passed": true, "failed_tests": 0},
+	})
+	if err != nil {
+		t.Fatalf("Gate on dirA failed: %v", err)
+	}
+	if !gateRaw.(GateResult).Ok || gateRaw.(GateResult).Run.State != "tested" {
+		t.Fatalf("unexpected GateResult on dirA: %+v", gateRaw)
+	}
+
+	// 3. 驗證 dirB 與 dirA 狀態完全隔離，且 dirB 亦可獨立使用內嵌規格初始化。
+	if _, err := multiSvc.Focus(context.Background(), mcpserver.FocusRequest{
+		Workspace: dirB,
+		Module:    "release",
+		RunID:     "ws-a-run",
+	}); err == nil {
+		t.Fatalf("expected dirB not to see dirA run ws-a-run")
+	}
+	if _, err := multiSvc.InitRun(context.Background(), mcpserver.InitRunRequest{
+		Workspace: dirB,
+		Module:    "infra_change",
+		RunID:     "ws-b-run",
+	}); err != nil {
+		t.Fatalf("InitRun on dirB failed: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dirA, ".phycord", "runs", "ws-a-run.json")); err != nil {
+		t.Fatalf("expected dirA run file to exist: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dirB, ".phycord", "runs", "ws-b-run.json")); err != nil {
+		t.Fatalf("expected dirB run file to exist: %v", err)
+	}
+}

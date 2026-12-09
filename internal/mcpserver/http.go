@@ -24,7 +24,7 @@ func NewHTTPHandler(svc Service) http.Handler {
 		if !requireMethod(w, r, http.MethodGet) {
 			return
 		}
-		res, err := svc.ListModules(r.Context())
+		res, err := svc.ListModules(r.Context(), ModulesRequest{})
 		if err != nil {
 			writeErr(w, http.StatusInternalServerError, err)
 			return

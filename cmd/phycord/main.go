@@ -506,7 +506,7 @@ func main() {
 		defer ws.Close()
 		ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 		defer cancel()
-		srv := mcpserver.NewServer(engine.NewMCPService(eng))
+		srv := mcpserver.NewServer(engine.NewMultiWorkspaceMCPService(eng))
 		if err := srv.ServeStdio(ctx, os.Stdin, os.Stdout); err != nil {
 			die("mcp server error", err)
 		}

@@ -2,42 +2,87 @@ package engine
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/Lin830326/phycord/internal/epistemic"
 	"github.com/Lin830326/phycord/internal/mcpserver"
 	"github.com/Lin830326/phycord/internal/module"
+	"github.com/Lin830326/phycord/internal/sandbox"
 	"github.com/Lin830326/phycord/internal/signal"
+	"github.com/Lin830326/phycord/internal/store"
 	"github.com/Lin830326/phycord/internal/vow"
 )
 
+// ErrWorkspaceOverrideDisabled 表示此端點（如 HTTP Gate Server）已鎖定啟動時的工作區，禁止動態切換 workspace。
+var ErrWorkspaceOverrideDisabled = errors.New("engine: dynamic workspace override is disabled on this endpoint")
+
 // MCPService adapts *Engine to mcpserver.Service for stdio MCP and HTTP Gate servers.
 type MCPService struct {
-	eng *Engine
+	eng                   *Engine
+	allowDynamicWorkspace bool
 }
 
-// NewMCPService returns an mcpserver.Service backed by eng.
+// NewMCPService returns an mcpserver.Service pinned strictly to eng's workspace (safe for HTTP serve).
 func NewMCPService(eng *Engine) *MCPService {
-	return &MCPService{eng: eng}
+	return &MCPService{
+		eng:                   eng,
+		allowDynamicWorkspace: false,
+	}
 }
 
-func (s *MCPService) ListModules(ctx context.Context) (any, error) {
-	return s.eng.ListModules()
+// NewMultiWorkspaceMCPService returns an mcpserver.Service for local stdio MCP servers that
+// allows each tool call to target a specific project workspace inside its own os.Root sandbox.
+func NewMultiWorkspaceMCPService(eng *Engine) *MCPService {
+	return &MCPService{
+		eng:                   eng,
+		allowDynamicWorkspace: true,
+	}
+}
+
+func (s *MCPService) withEngine(workspace string, fn func(eng *Engine) (any, error)) (any, error) {
+	wsDir := strings.TrimSpace(workspace)
+	if wsDir == "" {
+		return fn(s.eng)
+	}
+	if !s.allowDynamicWorkspace {
+		return nil, ErrWorkspaceOverrideDisabled
+	}
+	ws, err := sandbox.Open(wsDir)
+	if err != nil {
+		return nil, err
+	}
+	defer ws.Close()
+	tmpEng := New(ws, store.NewFileStore(ws))
+	if s.eng != nil && s.eng.nowFn != nil {
+		tmpEng.nowFn = s.eng.nowFn
+	}
+	return fn(tmpEng)
+}
+
+func (s *MCPService) ListModules(ctx context.Context, req mcpserver.ModulesRequest) (any, error) {
+	return s.withEngine(req.Workspace, func(eng *Engine) (any, error) {
+		return eng.ListModules()
+	})
 }
 
 func (s *MCPService) InitRun(ctx context.Context, req mcpserver.InitRunRequest) (any, error) {
 	if strings.TrimSpace(req.Module) == "" {
 		return nil, fmt.Errorf("module is required")
 	}
-	return s.eng.InitRunWithTenant(req.Module, req.RunID, req.TenantID)
+	return s.withEngine(req.Workspace, func(eng *Engine) (any, error) {
+		return eng.InitRunWithTenant(req.Module, req.RunID, req.TenantID)
+	})
 }
 
 func (s *MCPService) Focus(ctx context.Context, req mcpserver.FocusRequest) (any, error) {
 	if strings.TrimSpace(req.Module) == "" {
 		return nil, fmt.Errorf("module is required")
 	}
-	return s.eng.Focus(req.Module, req.RunID)
+	return s.withEngine(req.Workspace, func(eng *Engine) (any, error) {
+		return eng.Focus(req.Module, req.RunID)
+	})
 }
 
 func (s *MCPService) Sense(ctx context.Context, req mcpserver.SenseRequest) (any, error) {
@@ -48,14 +93,18 @@ func (s *MCPService) Sense(ctx context.Context, req mcpserver.SenseRequest) (any
 	if hops <= 0 {
 		hops = epistemic.DefaultMaxHops
 	}
-	return signal.SenseWithTopology(s.eng.ws, req.Module, s.eng.nowFn(), hops)
+	return s.withEngine(req.Workspace, func(eng *Engine) (any, error) {
+		return signal.SenseWithTopology(eng.ws, req.Module, eng.nowFn(), hops)
+	})
 }
 
 func (s *MCPService) Pending(ctx context.Context, req mcpserver.PendingRequest) (any, error) {
 	if strings.TrimSpace(req.Module) == "" {
 		return nil, fmt.Errorf("module is required")
 	}
-	return s.eng.Pending(req.Module)
+	return s.withEngine(req.Workspace, func(eng *Engine) (any, error) {
+		return eng.Pending(req.Module)
+	})
 }
 
 func (s *MCPService) Gate(ctx context.Context, req mcpserver.GateRequest) (any, error) {
@@ -85,7 +134,9 @@ func (s *MCPService) Gate(ctx context.Context, req mcpserver.GateRequest) (any, 
 		TenantID:              req.TenantID,
 		ParamsJSON:            req.Params,
 	}
-	return s.eng.Gate(req.RunID, req.Action, p)
+	return s.withEngine(req.Workspace, func(eng *Engine) (any, error) {
+		return eng.Gate(req.RunID, req.Action, p)
+	})
 }
 
 func (s *MCPService) Mark(ctx context.Context, req mcpserver.MarkRequest) (any, error) {
@@ -96,30 +147,34 @@ func (s *MCPService) Mark(ctx context.Context, req mcpserver.MarkRequest) (any, 
 	if actor == "" {
 		actor = "agent"
 	}
-	return signal.MarkWithOptions(
-		s.eng.ws,
-		signal.MarkOptions{
-			Module:        req.Module,
-			FromTarget:    req.FromTarget,
-			Target:        req.Target,
-			Channel:       req.Channel,
-			Symbol:        req.Symbol,
-			Until:         req.Until,
-			Note:          req.Note,
-			Actor:         actor,
-			HumanVerified: req.HumanVerified,
-			EvidenceHash:  req.EvidenceHash,
-			EpistemicTier: epistemic.EpistemicTier(strings.TrimSpace(req.EpistemicTier)),
-		},
-		s.eng.nowFn(),
-	)
+	return s.withEngine(req.Workspace, func(eng *Engine) (any, error) {
+		return signal.MarkWithOptions(
+			eng.ws,
+			signal.MarkOptions{
+				Module:        req.Module,
+				FromTarget:    req.FromTarget,
+				Target:        req.Target,
+				Channel:       req.Channel,
+				Symbol:        req.Symbol,
+				Until:         req.Until,
+				Note:          req.Note,
+				Actor:         actor,
+				HumanVerified: req.HumanVerified,
+				EvidenceHash:  req.EvidenceHash,
+				EpistemicTier: epistemic.EpistemicTier(strings.TrimSpace(req.EpistemicTier)),
+			},
+			eng.nowFn(),
+		)
+	})
 }
 
 func (s *MCPService) ProposeNote(ctx context.Context, req mcpserver.NoteRequest) (any, error) {
 	if strings.TrimSpace(req.Module) == "" || strings.TrimSpace(req.Content) == "" {
 		return nil, fmt.Errorf("module and content are required")
 	}
-	return s.eng.ProposeNote(req.Module, req.Content)
+	return s.withEngine(req.Workspace, func(eng *Engine) (any, error) {
+		return eng.ProposeNote(req.Module, req.Content)
+	})
 }
 
 func (s *MCPService) Verify(ctx context.Context, req mcpserver.VerifyRequest) (any, error) {
@@ -134,17 +189,19 @@ func (s *MCPService) Verify(ctx context.Context, req mcpserver.VerifyRequest) (a
 	if actor == "" {
 		actor = "human"
 	}
-	switch strings.TrimSpace(req.Kind) {
-	case "", "signal":
-		return s.eng.VerifySignal(req.ID, approve, actor, req.CapabilityTokens, req.RequireSignedVow)
-	case "note":
-		if strings.TrimSpace(req.Module) == "" {
-			return nil, fmt.Errorf("module is required when kind=note")
+	return s.withEngine(req.Workspace, func(eng *Engine) (any, error) {
+		switch strings.TrimSpace(req.Kind) {
+		case "", "signal":
+			return eng.VerifySignal(req.ID, approve, actor, req.CapabilityTokens, req.RequireSignedVow)
+		case "note":
+			if strings.TrimSpace(req.Module) == "" {
+				return nil, fmt.Errorf("module is required when kind=note")
+			}
+			return eng.VerifyNoteWithVow(req.Module, req.ID, approve, actor, req.CapabilityTokens, req.RequireSignedVow)
+		default:
+			return nil, fmt.Errorf("unknown kind %q (expected signal or note)", req.Kind)
 		}
-		return s.eng.VerifyNoteWithVow(req.Module, req.ID, approve, actor, req.CapabilityTokens, req.RequireSignedVow)
-	default:
-		return nil, fmt.Errorf("unknown kind %q (expected signal or note)", req.Kind)
-	}
+	})
 }
 
 func (s *MCPService) Resolve(ctx context.Context, req mcpserver.ResolveRequest) (any, error) {
@@ -155,65 +212,77 @@ func (s *MCPService) Resolve(ctx context.Context, req mcpserver.ResolveRequest) 
 	if actor == "" {
 		actor = "human"
 	}
-	return s.eng.ResolveSignal(req.ID, req.Reason, actor, req.HumanVerified, req.CapabilityTokens, req.RequireSignedVow)
+	return s.withEngine(req.Workspace, func(eng *Engine) (any, error) {
+		return eng.ResolveSignal(req.ID, req.Reason, actor, req.HumanVerified, req.CapabilityTokens, req.RequireSignedVow)
+	})
 }
 
 func (s *MCPService) VowKeygen(ctx context.Context, req mcpserver.VowKeygenRequest) (any, error) {
-	privHex, key, err := s.eng.VowKeygen(req.KeyID, vow.PrincipalRole(strings.TrimSpace(req.Role)), req.Actor)
-	if err != nil {
-		return nil, err
-	}
-	return map[string]any{
-		"private_seed_hex": privHex,
-		"key":              key,
-	}, nil
+	return s.withEngine(req.Workspace, func(eng *Engine) (any, error) {
+		privHex, key, err := eng.VowKeygen(req.KeyID, vow.PrincipalRole(strings.TrimSpace(req.Role)), req.Actor)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{
+			"private_seed_hex": privHex,
+			"key":              key,
+		}, nil
+	})
 }
 
 func (s *MCPService) VowSign(ctx context.Context, req mcpserver.VowSignRequest) (any, error) {
-	return s.eng.VowSign(
-		req.PrivateSeedHex,
-		req.KeyID,
-		vow.PrincipalRole(strings.TrimSpace(req.Role)),
-		req.TenantID,
-		req.RunID,
-		req.Module,
-		req.Action,
-		req.Targets,
-		req.TTLSeconds,
-		req.FencingToken,
-	)
+	return s.withEngine(req.Workspace, func(eng *Engine) (any, error) {
+		return eng.VowSign(
+			req.PrivateSeedHex,
+			req.KeyID,
+			vow.PrincipalRole(strings.TrimSpace(req.Role)),
+			req.TenantID,
+			req.RunID,
+			req.Module,
+			req.Action,
+			req.Targets,
+			req.TTLSeconds,
+			req.FencingToken,
+		)
+	})
 }
 
 func (s *MCPService) VowRevoke(ctx context.Context, req mcpserver.VowRevokeRequest) (any, error) {
-	if err := s.eng.VowRevoke(req.KeyID, req.TokenID, req.Reason, req.Actor); err != nil {
-		return nil, err
-	}
-	return map[string]any{"ok": true, "key_id": req.KeyID, "token_id": req.TokenID}, nil
+	return s.withEngine(req.Workspace, func(eng *Engine) (any, error) {
+		if err := eng.VowRevoke(req.KeyID, req.TokenID, req.Reason, req.Actor); err != nil {
+			return nil, err
+		}
+		return map[string]any{"ok": true, "key_id": req.KeyID, "token_id": req.TokenID}, nil
+	})
 }
 
 func (s *MCPService) CASStatus(ctx context.Context, req mcpserver.CASStatusRequest) (any, error) {
-	return s.eng.CASStatus(req.StoreDir)
+	return s.withEngine(req.Workspace, func(eng *Engine) (any, error) {
+		return eng.CASStatus(req.StoreDir)
+	})
 }
 
 func (s *MCPService) Navigate(ctx context.Context, req mcpserver.NavigateRequest) (any, error) {
-	return s.eng.Navigate(NavigateRequest{
-		Op:                  req.Op,
-		Module:              req.Module,
-		RunID:               req.RunID,
-		Target:              req.Target,
-		Targets:             req.Targets,
-		IntentAnchor:        req.IntentAnchor,
-		BranchID:            req.BranchID,
-		StepVector:          req.StepVector,
-		OrthogonalDetourPPM: req.OrthogonalDetourPPM,
-		ReverseStep:         req.ReverseStep,
-		StepNoisePPM:        req.StepNoisePPM,
-		AllowDetour:         req.AllowDetour,
-		PromoteBranch:       req.PromoteBranch,
-		HumanSignoff:        req.HumanSignoff,
-		ClearGates:          req.ClearGates,
-		CapabilityTokens:    req.CapabilityTokens,
-		RequireSignedVow:    req.RequireSignedVow,
-		MaxHops:             req.MaxHops,
+	return s.withEngine(req.Workspace, func(eng *Engine) (any, error) {
+		return eng.Navigate(NavigateRequest{
+			Op:                  req.Op,
+			Module:              req.Module,
+			RunID:               req.RunID,
+			Target:              req.Target,
+			Targets:             req.Targets,
+			IntentAnchor:        req.IntentAnchor,
+			BranchID:            req.BranchID,
+			StepVector:          req.StepVector,
+			OrthogonalDetourPPM: req.OrthogonalDetourPPM,
+			ReverseStep:         req.ReverseStep,
+			StepNoisePPM:        req.StepNoisePPM,
+			AllowDetour:         req.AllowDetour,
+			PromoteBranch:       req.PromoteBranch,
+			HumanSignoff:        req.HumanSignoff,
+			ClearGates:          req.ClearGates,
+			CapabilityTokens:    req.CapabilityTokens,
+			RequireSignedVow:    req.RequireSignedVow,
+			MaxHops:             req.MaxHops,
+		})
 	})
 }

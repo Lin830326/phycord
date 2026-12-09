@@ -21,7 +21,7 @@ const (
 // Service defines the domain operations exposed over both stdio MCP and HTTP.
 // Phase 2 injects the real Engine-backed implementation.
 type Service interface {
-	ListModules(ctx context.Context) (any, error)
+	ListModules(ctx context.Context, req ModulesRequest) (any, error)
 	InitRun(ctx context.Context, req InitRunRequest) (any, error)
 	Focus(ctx context.Context, req FocusRequest) (any, error)
 	Sense(ctx context.Context, req SenseRequest) (any, error)
@@ -38,27 +38,36 @@ type Service interface {
 	Navigate(ctx context.Context, req NavigateRequest) (any, error)
 }
 
+type ModulesRequest struct {
+	Workspace string `json:"workspace,omitempty"`
+}
+
 type InitRunRequest struct {
-	Module   string `json:"module"`
-	RunID    string `json:"run_id,omitempty"`
-	TenantID string `json:"tenant_id,omitempty"`
+	Workspace string `json:"workspace,omitempty"`
+	Module    string `json:"module"`
+	RunID     string `json:"run_id,omitempty"`
+	TenantID  string `json:"tenant_id,omitempty"`
 }
 
 type FocusRequest struct {
-	Module string `json:"module"`
-	RunID  string `json:"run_id,omitempty"`
+	Workspace string `json:"workspace,omitempty"`
+	Module    string `json:"module"`
+	RunID     string `json:"run_id,omitempty"`
 }
 
 type SenseRequest struct {
-	Module  string `json:"module"`
-	MaxHops int    `json:"max_hops,omitempty"`
+	Workspace string `json:"workspace,omitempty"`
+	Module    string `json:"module"`
+	MaxHops   int    `json:"max_hops,omitempty"`
 }
 
 type PendingRequest struct {
-	Module string `json:"module"`
+	Workspace string `json:"workspace,omitempty"`
+	Module    string `json:"module"`
 }
 
 type GateRequest struct {
+	Workspace        string         `json:"workspace,omitempty"`
 	RunID            string         `json:"run_id"`
 	Action           string         `json:"action"`
 	IdempotencyKey   string         `json:"idempotency_key,omitempty"`
@@ -81,7 +90,8 @@ func (g *GateRequest) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	known := map[string]bool{
-		"run_id": true, "action": true, "idempotency_key": true,
+		"workspace": true,
+		"run_id":    true, "action": true, "idempotency_key": true,
 		"tenant_id": true, "capability_tokens": true, "require_signed_vow": true,
 		"targets": true, "params": true,
 	}
@@ -102,6 +112,7 @@ func (g *GateRequest) UnmarshalJSON(data []byte) error {
 }
 
 type MarkRequest struct {
+	Workspace     string `json:"workspace,omitempty"`
 	Module        string `json:"module"`
 	FromTarget    string `json:"from_target,omitempty"`
 	Target        string `json:"target"`
@@ -116,11 +127,13 @@ type MarkRequest struct {
 }
 
 type NoteRequest struct {
-	Module  string `json:"module"`
-	Content string `json:"content"`
+	Workspace string `json:"workspace,omitempty"`
+	Module    string `json:"module"`
+	Content   string `json:"content"`
 }
 
 type VerifyRequest struct {
+	Workspace        string   `json:"workspace,omitempty"`
 	Kind             string   `json:"kind"`
 	ID               string   `json:"id"`
 	Module           string   `json:"module,omitempty"`
@@ -131,6 +144,7 @@ type VerifyRequest struct {
 }
 
 type ResolveRequest struct {
+	Workspace        string   `json:"workspace,omitempty"`
 	ID               string   `json:"id"`
 	Reason           string   `json:"reason"`
 	Actor            string   `json:"actor,omitempty"`
@@ -140,12 +154,14 @@ type ResolveRequest struct {
 }
 
 type VowKeygenRequest struct {
-	KeyID string `json:"key_id"`
-	Role  string `json:"role"`
-	Actor string `json:"actor,omitempty"`
+	Workspace string `json:"workspace,omitempty"`
+	KeyID     string `json:"key_id"`
+	Role      string `json:"role"`
+	Actor     string `json:"actor,omitempty"`
 }
 
 type VowSignRequest struct {
+	Workspace      string   `json:"workspace,omitempty"`
 	PrivateSeedHex string   `json:"private_seed_hex"`
 	KeyID          string   `json:"key_id"`
 	Role           string   `json:"role"`
@@ -159,18 +175,21 @@ type VowSignRequest struct {
 }
 
 type VowRevokeRequest struct {
-	KeyID   string `json:"key_id,omitempty"`
-	TokenID uint64 `json:"token_id,omitempty"`
-	Reason  string `json:"reason"`
-	Actor   string `json:"actor,omitempty"`
+	Workspace string `json:"workspace,omitempty"`
+	KeyID     string `json:"key_id,omitempty"`
+	TokenID   uint64 `json:"token_id,omitempty"`
+	Reason    string `json:"reason"`
+	Actor     string `json:"actor,omitempty"`
 }
 
 type CASStatusRequest struct {
-	StoreDir string `json:"store_dir,omitempty"`
+	Workspace string `json:"workspace,omitempty"`
+	StoreDir  string `json:"store_dir,omitempty"`
 }
 
 // NavigateRequest 封裝第 15 支 MCP 工具 phycord_navigate 之輸入參數。
 type NavigateRequest struct {
+	Workspace           string   `json:"workspace,omitempty"`
 	Op                  string   `json:"op"`
 	Module              string   `json:"module,omitempty"`
 	RunID               string   `json:"run_id,omitempty"`
@@ -247,7 +266,7 @@ func NewServer(svc Service) *Server {
 	}
 }
 
-// Tools returns the 14 Phycord MCP tool definitions.
+// Tools returns the 15 Phycord MCP tool definitions.
 func Tools() []ToolDefinition {
 	return []ToolDefinition{
 		{
@@ -425,6 +444,9 @@ func Tools() []ToolDefinition {
 func objSchema(props map[string]any, required []string) map[string]any {
 	if props == nil {
 		props = map[string]any{}
+	}
+	if _, ok := props["workspace"]; !ok {
+		props["workspace"] = strProp("Optional target workspace root directory path (recommended when invoking a globally installed MCP server across projects).")
 	}
 	schema := map[string]any{
 		"type":       "object",
@@ -659,7 +681,11 @@ func (s *Server) dispatchTool(ctx context.Context, name string, rawArgs json.Raw
 	}
 	switch name {
 	case "phycord_modules":
-		res, err := s.svc.ListModules(ctx)
+		req, err := decodeArgs[ModulesRequest](rawArgs)
+		if err != nil {
+			return nil, true, err
+		}
+		res, err := s.svc.ListModules(ctx, req)
 		return res, true, err
 	case "phycord_init_run":
 		req, err := decodeArgs[InitRunRequest](rawArgs)

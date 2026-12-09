@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"path"
 	"regexp"
 	"sort"
@@ -22,6 +23,7 @@ import (
 	"github.com/Lin830326/phycord/internal/signal"
 	"github.com/Lin830326/phycord/internal/store"
 	"github.com/Lin830326/phycord/internal/vow"
+	physpecs "github.com/Lin830326/phycord/specs"
 )
 
 const MaxVerifiedNotes = 12
@@ -88,12 +90,18 @@ func (e *Engine) computeSpecHash(mod string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if !exists {
-		return "", fmt.Errorf("%w: %s", ErrModuleNotFound, mod)
-	}
-	raw, err := e.ws.ReadFile(p)
-	if err != nil {
-		return "", err
+	var raw []byte
+	if exists {
+		raw, err = e.ws.ReadFile(p)
+		if err != nil {
+			return "", err
+		}
+	} else {
+		// 工作區未自訂 specs/ 時，自動回退至內嵌官方規格
+		raw, err = fs.ReadFile(physpecs.BuiltinFS, fmt.Sprintf("modules/%s/policy.alang", mod))
+		if err != nil {
+			return "", fmt.Errorf("%w: %s", ErrModuleNotFound, mod)
+		}
 	}
 	sum := sha256.Sum256(raw)
 	return hex.EncodeToString(sum[:]), nil
@@ -144,53 +152,105 @@ type ModuleInfo struct {
 	HasAdapter   bool   `json:"has_adapter"`
 }
 
-// ListModules scans specs/modules/ and specs/certs/ to return available modules and metadata.
+// ListModules scans specs/modules/ and specs/certs/ (plus embedded built-in defaults)
+// to return available modules and metadata.
 func (e *Engine) ListModules() ([]ModuleInfo, error) {
+	var out []ModuleInfo
+	seen := make(map[string]bool)
+
 	exists, err := e.ws.Exists("specs/modules")
 	if err != nil {
 		return nil, err
 	}
-	if !exists {
-		return nil, nil
-	}
-	entries, err := e.ws.ListDir("specs/modules")
-	if err != nil {
-		return nil, err
-	}
-	var out []ModuleInfo
-	for _, entry := range entries {
-		if !entry.IsDir() {
-			continue
-		}
-		name := entry.Name()
-		if err := store.ValidateID(name); err != nil {
-			continue
-		}
-		hash, err := e.computeSpecHash(name)
+	if exists {
+		entries, err := e.ws.ListDir("specs/modules")
 		if err != nil {
-			continue
+			return nil, err
 		}
-		rbPath := moduleRunbookPath(name)
-		if ok, _ := e.ws.Exists(rbPath); !ok {
-			rbPath = ""
+		for _, entry := range entries {
+			if !entry.IsDir() {
+				continue
+			}
+			name := entry.Name()
+			if err := store.ValidateID(name); err != nil {
+				continue
+			}
+			hash, err := e.computeSpecHash(name)
+			if err != nil {
+				continue
+			}
+			rbPath := moduleRunbookPath(name)
+			if ok, _ := e.ws.Exists(rbPath); !ok {
+				if _, berr := fs.Stat(physpecs.BuiltinFS, fmt.Sprintf("modules/%s/RUNBOOK.md", name)); berr == nil {
+					rbPath = "builtin:specs/modules/" + name + "/RUNBOOK.md"
+				} else {
+					rbPath = ""
+				}
+			}
+			cPath := moduleCertPath(name)
+			hasCert, _ := e.ws.Exists(cPath)
+			if !hasCert {
+				if _, berr := fs.Stat(physpecs.BuiltinFS, fmt.Sprintf("certs/%s.cert.json", name)); berr == nil {
+					hasCert = true
+					cPath = "builtin:specs/certs/" + name + ".cert.json"
+				} else {
+					cPath = ""
+				}
+			}
+			_, hasAdapter := e.registry.Get(name)
+			seen[name] = true
+			out = append(out, ModuleInfo{
+				Name:         name,
+				InitialState: e.initialStateForModule(name),
+				PolicyPath:   modulePolicyPath(name),
+				RunbookPath:  rbPath,
+				SpecSHA256:   hash,
+				CertPath:     cPath,
+				HasCert:      hasCert,
+				HasAdapter:   hasAdapter,
+			})
 		}
-		cPath := moduleCertPath(name)
-		hasCert, _ := e.ws.Exists(cPath)
-		if !hasCert {
-			cPath = ""
-		}
-		_, hasAdapter := e.registry.Get(name)
-		out = append(out, ModuleInfo{
-			Name:         name,
-			InitialState: e.initialStateForModule(name),
-			PolicyPath:   modulePolicyPath(name),
-			RunbookPath:  rbPath,
-			SpecSHA256:   hash,
-			CertPath:     cPath,
-			HasCert:      hasCert,
-			HasAdapter:   hasAdapter,
-		})
 	}
+
+	// 合併工作區未覆寫之內嵌官方維度模組，確保新專案免複製 specs/ 即可直接使用。
+	if builtinEntries, berr := fs.ReadDir(physpecs.BuiltinFS, "modules"); berr == nil {
+		for _, entry := range builtinEntries {
+			if !entry.IsDir() {
+				continue
+			}
+			name := entry.Name()
+			if seen[name] || store.ValidateID(name) != nil {
+				continue
+			}
+			hash, err := e.computeSpecHash(name)
+			if err != nil {
+				continue
+			}
+			rbPath := ""
+			if _, err := fs.Stat(physpecs.BuiltinFS, fmt.Sprintf("modules/%s/RUNBOOK.md", name)); err == nil {
+				rbPath = "builtin:specs/modules/" + name + "/RUNBOOK.md"
+			}
+			cPath := ""
+			hasCert := false
+			if _, err := fs.Stat(physpecs.BuiltinFS, fmt.Sprintf("certs/%s.cert.json", name)); err == nil {
+				hasCert = true
+				cPath = "builtin:specs/certs/" + name + ".cert.json"
+			}
+			_, hasAdapter := e.registry.Get(name)
+			seen[name] = true
+			out = append(out, ModuleInfo{
+				Name:         name,
+				InitialState: e.initialStateForModule(name),
+				PolicyPath:   "builtin:specs/modules/" + name + "/policy.alang",
+				RunbookPath:  rbPath,
+				SpecSHA256:   hash,
+				CertPath:     cPath,
+				HasCert:      hasCert,
+				HasAdapter:   hasAdapter,
+			})
+		}
+	}
+
 	sort.Slice(out, func(i, j int) bool {
 		return out[i].Name < out[j].Name
 	})
@@ -310,6 +370,8 @@ func (e *Engine) Focus(mod, runID string) (FocusResult, error) {
 		if err == nil {
 			guidance = extractStageSection(string(rbBytes), stage)
 		}
+	} else if rbBytes, berr := fs.ReadFile(physpecs.BuiltinFS, fmt.Sprintf("modules/%s/RUNBOOK.md", mod)); berr == nil {
+		guidance = extractStageSection(string(rbBytes), stage)
 	}
 
 	allNotes, err := e.store.LoadNotes(mod)

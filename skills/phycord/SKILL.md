@@ -5,10 +5,12 @@ description: Phycord v3.0 仿生地下空間導航、黏菌座標與零信任硬
 
 # Phycord v3.0 實戰手冊（四腦區喚醒、仿生空間導航與零信任閘門閉環）
 
-## 1. 條件觸發邊界
+## 1. 條件觸發邊界與跨專案呼叫規則
 
 - **必須啟動**：跨視窗／多步驟高風險作業，包含 `release`（測試／PR／正式部署與回滾）、`data_etl`（Schema 漂移／對帳／ODS／DW 落盤）、`sec_incident`（分級／隔離防誤殺／WORM 鑑識鎖定／復原）、`infra_change`（IaC Plan SHA 釘選／graphify 爆炸半徑／維護窗口套用與回滾）。
 - **嚴禁載入**：日常閒聊、純概念問答、單一文件閱讀或無狀態小改動，保持上下文精煉。
+- **跨專案全域 MCP 鐵則**：呼叫任何 `phycord_*` MCP 工具時，**務必填入 `"workspace": "<當前專案根目錄絕對路徑>"`**（CLI 則帶 `--workspace <路徑>`），確保全域常駐的 `phycord mcp` 嚴格在目標專案的 `os.Root` 沙盒內讀寫 `.phycord/`。
+- **開箱即用內嵌規格**：`phycord` 已內嵌官方 v3.0 四大維度 `policy.alang` 與 `RUNBOOK.md`；即使目標專案尚未建立 `specs/modules/` 也能直接執行 `phycord_init_run` / `phycord_focus` / `phycord_gate`（若專案有自訂 `specs/modules/<module>/`，會自動優先讀取工作區版本）。
 
 ## 2. 四腦區喚醒閉環（每次跨視窗進場必跑）
 

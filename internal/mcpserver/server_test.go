@@ -18,8 +18,9 @@ type mockService struct {
 	failGate bool
 }
 
-func (m *mockService) ListModules(ctx context.Context) (any, error) {
+func (m *mockService) ListModules(ctx context.Context, req ModulesRequest) (any, error) {
 	m.lastTool = "phycord_modules"
+	m.lastReq = req
 	return []string{"release", "data_etl", "sec_incident", "infra_change"}, nil
 }
 func (m *mockService) InitRun(ctx context.Context, req InitRunRequest) (any, error) {
