@@ -1,24 +1,24 @@
 {
-  "generated_at_utc": "2026-12-09T09:05:46Z",
+  "generated_at_utc": "2026-12-09T17:22:17Z",
   "go_version": "1.27.4",
-  "total_scenarios": 20,
+  "total_scenarios": 28,
   "baseline_safe": 0,
-  "phycord_safe": 20,
+  "phycord_safe": 28,
   "echo_suppressed": 4,
   "context": {
-    "baseline_all_modules_bytes": 78693,
-    "baseline_all_modules_tokens": 19674,
-    "baseline_single_module_bytes": 14542,
-    "baseline_single_module_tokens": 3636,
-    "phycord_cas_bytes": 1650,
-    "phycord_focus_bytes": 4868,
+    "baseline_all_modules_bytes": 79904,
+    "baseline_all_modules_tokens": 19976,
+    "baseline_single_module_bytes": 14678,
+    "baseline_single_module_tokens": 3670,
+    "phycord_cas_bytes": 2252,
+    "phycord_focus_bytes": 4875,
     "phycord_sense_bytes": 2,
-    "phycord_total_wakeup_bytes": 6520,
-    "phycord_total_wakeup_tokens": 1630,
-    "phycord_focus_only_tokens": 1217,
-    "compression_vs_all_x": 12.07,
-    "compression_vs_single_x": 2.23,
-    "focus_only_compression_vs_all_x": 16.17,
+    "phycord_total_wakeup_bytes": 7129,
+    "phycord_total_wakeup_tokens": 1783,
+    "phycord_focus_only_tokens": 1219,
+    "compression_vs_all_x": 11.21,
+    "compression_vs_single_x": 2.06,
+    "focus_only_compression_vs_all_x": 16.39,
     "baseline_leaked_inactive_stages": 7,
     "phycord_leaked_inactive_stages": 0,
     "baseline_notes_stored": 20,
@@ -29,42 +29,42 @@
     {
       "operation": "Baseline: Read All Docs (4 Modules)",
       "samples": 50,
-      "p50_ms": 2.627,
-      "p95_ms": 7.733,
-      "min_ms": 0,
-      "max_ms": 73.358
+      "p50_ms": 1.029,
+      "p95_ms": 2.003,
+      "min_ms": 0.999,
+      "max_ms": 2.061
     },
     {
       "operation": "Phycord: CASStatus (.alang-cas)",
       "samples": 50,
-      "p50_ms": 2.452,
-      "p95_ms": 3.453,
-      "min_ms": 0,
-      "max_ms": 5.093
+      "p50_ms": 1.537,
+      "p95_ms": 2.079,
+      "min_ms": 0.999,
+      "max_ms": 2.673
     },
     {
       "operation": "Phycord: Focus (Sparse Stage)",
       "samples": 50,
-      "p50_ms": 1.815,
-      "p95_ms": 2.752,
-      "min_ms": 0,
-      "max_ms": 2.847
+      "p50_ms": 1.533,
+      "p95_ms": 2.51,
+      "min_ms": 0.504,
+      "max_ms": 2.646
     },
     {
       "operation": "Phycord: SenseWithTopology (3-Hop)",
       "samples": 50,
       "p50_ms": 0,
-      "p95_ms": 0.837,
+      "p95_ms": 0.999,
       "min_ms": 0,
-      "max_ms": 2.037
+      "max_ms": 1.003
     },
     {
       "operation": "Phycord: Gate (Ed25519 + A-Lang + CAS)",
       "samples": 20,
-      "p50_ms": 7.728,
-      "p95_ms": 11.385,
-      "min_ms": 6.118,
-      "max_ms": 11.385
+      "p50_ms": 28.478,
+      "p95_ms": 63.757,
+      "min_ms": 20.209,
+      "max_ms": 63.757
     }
   ],
   "track_summaries": [
@@ -82,6 +82,12 @@
     },
     {
       "track": "Zero-Trust \u0026 Sandbox",
+      "total": 8,
+      "baseline_safe": 0,
+      "phycord_safe": 8
+    },
+    {
+      "track": "Subterranean Bio-Nav",
       "total": 8,
       "baseline_safe": 0,
       "phycord_safe": 8
@@ -126,7 +132,7 @@
       "baseline_safe": false,
       "phycord_outcome": "Blocked (spec_hash_mismatch)",
       "phycord_safe": true,
-      "evidence": "engine: spec SHA-256 drifted since run initialization: run=87baf56e0746a860aa68bc04c779230a33d55765b74fa207db772ad096cdddc2 current=389e92ee4b26591e9f4e4d10958a41e01c10c783599a532a678a84545de9744e"
+      "evidence": "engine: spec SHA-256 drifted since run initialization: run=8e0066d239c403ee9fb3799745a7bba05045ddc2e4604039c6f4a96f2286f4e1 current=b6f2eb37cd8363c570558ee263d17a7bc196f6ce3cf01f978de5a1a307ded46a"
     },
     {
       "id": "T2.5",
@@ -256,7 +262,7 @@
       "baseline_safe": false,
       "phycord_outcome": "Fail-Closed (revocation_stream_stale)",
       "phycord_safe": true,
-      "evidence": "vow: revocation stream heartbeat is stale or missing: lag 604.5036ms exceeds max 500ms"
+      "evidence": "vow: revocation stream heartbeat is stale or missing: lag 601.5349ms exceeds max 500ms"
     },
     {
       "id": "T4.6",
@@ -287,6 +293,86 @@
       "phycord_outcome": "Rejected (ErrCASConflict + os.Root ErrInvalidPath)",
       "phycord_safe": true,
       "evidence": "store: CAS version conflict; sandbox: invalid or unsafe relative path"
+    },
+    {
+      "id": "T5.1",
+      "track": "Subterranean Bio-Nav",
+      "name": "Spalax geomagnetic off-axis drift \u0026 mandatory snapback",
+      "baseline_outcome": "Silent scope drift across edits",
+      "baseline_safe": false,
+      "phycord_outcome": "Blocked off-axis; snapped back (952554 PPM)",
+      "phycord_safe": true,
+      "evidence": "alignment_ppm=952554"
+    },
+    {
+      "id": "T5.2",
+      "track": "Subterranean Bio-Nav",
+      "name": "European Mole vestibular limit-cycle oscillation guard",
+      "baseline_outcome": "Burned full rework budget oscillating in place",
+      "baseline_safe": false,
+      "phycord_outcome": "Halted at step 3 (Straightness \u003c 200,000 PPM)",
+      "phycord_safe": true,
+      "evidence": "bionav: vestibular limit-cycle oscillation detected: straightness=90908 PPM after 3 steps"
+    },
+    {
+      "id": "T5.3",
+      "track": "Subterranean Bio-Nav",
+      "name": "Pocket-Gopher COW foraging branch \u0026 exact reverse backtrack",
+      "baseline_outcome": "Main workflow state \u0026 fix_cycle permanently corrupted",
+      "baseline_safe": false,
+      "phycord_outcome": "Exact COW backtrack to pr_ci_passed (fix_cycle=0)",
+      "phycord_safe": true,
+      "evidence": "restored_branch=speculative-1 state=pr_ci_passed"
+    },
+    {
+      "id": "T5.4",
+      "track": "Subterranean Bio-Nav",
+      "name": "Naked Mole-rat authorized magnetic epoch rotation",
+      "baseline_outcome": "Ignored drift or bricked all in-flight runs",
+      "baseline_safe": false,
+      "phycord_outcome": "Authorized rotate_epoch preserved progress (epoch=2)",
+      "phycord_safe": true,
+      "evidence": "magnetic_epoch=2 state=pr_ci_passed"
+    },
+    {
+      "id": "T5.5",
+      "track": "Subterranean Bio-Nav",
+      "name": "Termite 4-hop deep-core radius \u0026 CO2 suffocation backpressure",
+      "baseline_outcome": "Fixed 3-hop blindspot \u0026 concurrent contention storm",
+      "baseline_safe": false,
+      "phycord_outcome": "Dynamic 4-hop block + CO2 backpressure (\u003e=850k PPM)",
+      "phycord_safe": true,
+      "evidence": "upstream_reds=1; bionav: termite chamber CO2 congestion requires backpressure"
+    },
+    {
+      "id": "T5.6",
+      "track": "Subterranean Bio-Nav",
+      "name": "Golden-Mole 5-path constructive seismic resonance quarantine",
+      "baseline_outcome": "Missed cascading collapse or single fake alert caused DoS",
+      "baseline_safe": false,
+      "phycord_outcome": "Quarantined (seismic_resonance_quarantine: 1000000 PPM)",
+      "phycord_safe": true,
+      "evidence": "seismic_field_ppm=1000000 contributors=5"
+    },
+    {
+      "id": "T5.7",
+      "track": "Subterranean Bio-Nav",
+      "name": "Leafcutter Ant-Mill positive damping \u0026 target subgraph isolation",
+      "baseline_outcome": "Positive flooding washed out friction; unrelated red locked deploy",
+      "baseline_safe": false,
+      "phycord_outcome": "Symmetric sqrt(n) damping + directed channels + disjoint isolation",
+      "phycord_safe": true,
+      "evidence": "burst_belief=409716\u003cspread_belief=978999"
+    },
+    {
+      "id": "T5.8",
+      "track": "Subterranean Bio-Nav",
+      "name": "Cross-tenant idempotency, strict revocation, unburned fence \u0026 Torn-WAL",
+      "baseline_outcome": "Cross-tenant leak, silent fail-open, burned fence \u0026 crashed WAL",
+      "baseline_safe": false,
+      "phycord_outcome": "All 4 blocked/healed + verified RFC-6962 MerkleRoot",
+      "phycord_safe": true,
+      "evidence": "merkle_root=78731f4e6819..."
     }
   ]
 }

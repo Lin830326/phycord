@@ -184,13 +184,13 @@ def main() -> None:
     title_y = 148
 
     part1 = "Phycord "
-    part2 = "v2.0"
+    part2 = "v3.0"
     draw.text((text_x, title_y), part1, font=font_bold, fill=(248, 250, 252, 255))
     p1_bbox = draw.textbbox((text_x, title_y), part1, font=font_bold)
     p2_x = p1_bbox[2] + 4
     draw.text((p2_x, title_y), part2, font=font_bold, fill=(45, 212, 191, 255))
 
-    subtitle = "Stigmergy Coordinates · 128-bit Subjective Logic · Ed25519 Vow & Z3"
+    subtitle = "Subterranean Bio-Nav · Stigmergy · 128-bit Logic · Ed25519 & Z3"
     sub_y = 304
     draw.text((text_x + 4, sub_y), subtitle, font=font_sub, fill=(203, 213, 225, 255))
 
@@ -213,9 +213,9 @@ def main() -> None:
     # 4 Monospace Feature Pills
     pills = [
         ("Z3 + Farkas Proven", "#14B8A6", "#5EEAD4"),
-        ("128-bit Fixed-Point", "#38BDF8", "#7DD3FC"),
-        ("Ed25519 & Fencing", "#818CF8", "#A5B4FC"),
-        ("14-Tool MCP · 0 Deps", "#F59E0B", "#FCD34D"),
+        ("128-bit BioNav & Logic", "#38BDF8", "#7DD3FC"),
+        ("Ed25519 & OS Locks", "#818CF8", "#A5B4FC"),
+        ("15-Tool MCP · 0 Deps", "#F59E0B", "#FCD34D"),
     ]
     px_cur = text_x
     py = 424

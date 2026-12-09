@@ -180,12 +180,14 @@ function crystalDiamond(cx, cy, rx, ry, pal) {
 function renderChart(lang) {
   const isZh = lang === 'zh-TW';
   const dateTag = String(t.generated_at_utc || '2026-12-09').slice(0, 10);
+  const maxP95 = Math.max(...t.latencies.map((l) => Number(l.p95_ms || 0)));
+  const wMaxMs = Math.max(12, Math.ceil(maxP95 / 10) * 10);
 
   const copy = isZh
     ? {
-        aria: 'Phycord v2.0 實機 A/B 對照基準測試圖表',
-        title: 'Phycord v2.0 實機 A/B 基準測試：無 Phycord vs. 有 Phycord',
-        subtitle: `測試集 bench/ab/ab_benchmark_test.go · Go ${t.go_version} · 4 條軌道 · ${t.total_scenarios} 項探針 · 50 次暖機採樣`,
+        aria: 'Phycord v3.0 實機 A/B 對照基準測試圖表',
+        title: 'Phycord v3.0 實機 A/B 基準測試：無 Phycord vs. 有 Phycord',
+        subtitle: `測試集 bench/ab/ · Go ${t.go_version} · 5 條軌道 · ${t.total_scenarios} 項探針 · 50 次暖機採樣`,
         tag: `實機 A/B 遙測 · ${dateTag}`,
         metrics: [
           {
@@ -220,22 +222,23 @@ function renderChart(lang) {
           { label: '有 Phycord · CAS + Focus + Sense', bytes: t.context.phycord_total_wakeup_bytes, tok: t.context.phycord_total_wakeup_tokens, pal: PALETTES.phycordTeal },
           { label: '有 Phycord · 僅 Focus 階段切片', bytes: t.context.phycord_focus_bytes, tok: t.context.phycord_focus_only_tokens, pal: PALETTES.phycordDeep },
         ],
-        isoCols: ['機制項目', '無 Phycord', '有 Phycord v2.0'],
+        isoCols: ['機制項目', '無 Phycord', '有 Phycord v3.0'],
         isoRows: [
           ['非當前階段洩漏（merged_main）', `${t.context.baseline_leaked_inactive_stages} / 7 階段`, `${t.context.phycord_leaked_inactive_stages} / 7 階段`],
           ['筆記上限防膨脹（提報 20 條）', `${t.context.baseline_notes_stored} 條（無上限）`, `${t.context.phycord_verified_notes_cap} 條（拒收 ${t.context.phycord_notes_rejected_over_cap} 條）`],
           ['回音室重複抑制（5× 同源）', '0 筆抑制', `${t.echo_suppressed} / 5 筆抑制`],
         ],
-        secB: 'B. 結構性防線覆蓋率（20 項探針）',
+        secB: `B. 結構性防線覆蓋率（${t.total_scenarios} 項探針）`,
         legendBase: '無 Phycord',
-        legendPhy: '有 Phycord v2.0',
+        legendPhy: '有 Phycord v3.0',
         trackNames: {
           'Workflow & Rules': '狀態機、重工與 4 維度規則 (n=8)',
           'Epistemic & Topology': '主觀邏輯、回音室與 2-Hop 拓撲 (n=4)',
           'Zero-Trust & Sandbox': 'Ed25519、Fencing、MVCC 與 os.Root (n=8)',
+          'Subterranean Bio-Nav': '仿生導航：地磁、前庭、白蟻與金鼴 (n=8)',
         },
         secC: 'C. 熱路徑延遲分佈（ms）',
-        latCols: ['操作項目', 'P50', 'P95', '範圍（0–12 ms）'],
+        latCols: ['操作項目', 'P50', 'P95', `範圍（0–${wMaxMs} ms）`],
         opLabels: [
           'Baseline：重讀全 4 維度文件',
           'Phycord：CASStatus (.alang-cas)',
@@ -247,9 +250,9 @@ function renderChart(lang) {
         footerR: '重現指令：go test -count=1 -v ./bench/ab',
       }
     : {
-        aria: 'Phycord v2.0 Empirical A/B Benchmark Results',
-        title: 'Phycord v2.0 Empirical A/B Benchmark: Without Phycord vs. With Phycord',
-        subtitle: `Suite: bench/ab/ab_benchmark_test.go · Go ${t.go_version} · 4 tracks · ${t.total_scenarios} probes · 50 warm samples`,
+        aria: 'Phycord v3.0 Empirical A/B Benchmark Results',
+        title: 'Phycord v3.0 Empirical A/B Benchmark: Without Phycord vs. With Phycord',
+        subtitle: `Suite: bench/ab/ · Go ${t.go_version} · 5 tracks · ${t.total_scenarios} probes · 50 warm samples`,
         tag: `Empirical A/B · ${dateTag}`,
         metrics: [
           {
@@ -284,22 +287,23 @@ function renderChart(lang) {
           { label: 'Phycord · CAS + Focus + Sense', bytes: t.context.phycord_total_wakeup_bytes, tok: t.context.phycord_total_wakeup_tokens, pal: PALETTES.phycordTeal },
           { label: 'Phycord · Focus Only', bytes: t.context.phycord_focus_bytes, tok: t.context.phycord_focus_only_tokens, pal: PALETTES.phycordDeep },
         ],
-        isoCols: ['Invariant', 'Baseline', 'Phycord v2.0'],
+        isoCols: ['Invariant', 'Baseline', 'Phycord v3.0'],
         isoRows: [
           ['Inactive stages leaked', `${t.context.baseline_leaked_inactive_stages} / 7 stages`, `${t.context.phycord_leaked_inactive_stages} / 7 stages`],
           ['Notes stored (20 submitted)', `${t.context.baseline_notes_stored} (unbounded)`, `${t.context.phycord_verified_notes_cap} (${t.context.phycord_notes_rejected_over_cap} rejected)`],
           ['Echo-chamber dedup (5×)', '0 suppressed', `${t.echo_suppressed} / 5 suppressed`],
         ],
-        secB: 'B. Structural Enforcement (20 Probes)',
+        secB: `B. Structural Enforcement (${t.total_scenarios} Probes)`,
         legendBase: 'Baseline',
-        legendPhy: 'Phycord v2.0',
+        legendPhy: 'Phycord v3.0',
         trackNames: {
           'Workflow & Rules': 'Workflow, Rework & 4-Module Rules (n=8)',
           'Epistemic & Topology': 'Epistemic, Echo & 2-Hop Graph (n=4)',
           'Zero-Trust & Sandbox': 'Ed25519, Fencing, MVCC & os.Root (n=8)',
+          'Subterranean Bio-Nav': 'Bio-Nav: Geomag, PathInt, Gradient & Seismic (n=8)',
         },
         secC: 'C. Measured Latency Profile (ms)',
-        latCols: ['Operation', 'P50', 'P95', 'Range (0–12 ms)'],
+        latCols: ['Operation', 'P50', 'P95', `Range (0–${wMaxMs} ms)`],
         opLabels: [
           'Baseline: Read All Docs (4 Modules)',
           'Phycord: CASStatus (.alang-cas)',
@@ -368,7 +372,7 @@ function renderChart(lang) {
   const bPlotW = 410;
   const trackBarsSvg = t.track_summaries
     .map((ts, idx) => {
-      const y = 254 + idx * 58;
+      const y = 250 + idx * 54;
       const label = copy.trackNames[ts.track] || ts.track;
       const phyW = Math.round((ts.phycord_safe / ts.total) * bPlotW);
       const baseW = Math.round((ts.baseline_safe / ts.total) * bPlotW);
@@ -385,11 +389,10 @@ function renderChart(lang) {
 
   const wX = 1040;
   const wW = 124;
-  const wMaxMs = 12.0;
 
   const latRowsSvg = t.latencies
     .map((l, idx) => {
-      const y = 524 + idx * 30;
+      const y = 574 + idx * 30;
       const label = copy.opLabels[idx] || l.operation;
       const isBase = idx === 0;
       const p50Pos = wX + Math.min(wW, Math.round((l.p50_ms / wMaxMs) * wW));
@@ -408,7 +411,7 @@ function renderChart(lang) {
     .join('\n');
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" role="img" aria-label="${esc(copy.aria)}">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 770" width="1200" height="770" role="img" aria-label="${esc(copy.aria)}">
   <defs>
     <style>
       .s { font-family: 'Noto Sans TC', 'Microsoft JhengHei', 'Segoe UI', system-ui, -apple-system, sans-serif; }
@@ -417,8 +420,8 @@ function renderChart(lang) {
   </defs>
 
   <!-- Pure White Editorial Canvas -->
-  <rect x="0" y="0" width="1200" height="720" fill="#FFFFFF"/>
-  <rect x="0.5" y="0.5" width="1199" height="719" rx="4" fill="none" stroke="#E2E8F0" stroke-width="1"/>
+  <rect x="0" y="0" width="1200" height="770" fill="#FFFFFF"/>
+  <rect x="0.5" y="0.5" width="1199" height="769" rx="4" fill="none" stroke="#E2E8F0" stroke-width="1"/>
 
   <!-- Header -->
   <text x="36" y="42" class="s" font-size="19" font-weight="700" fill="#0F172A">${esc(copy.title)}</text>
@@ -431,7 +434,7 @@ function renderChart(lang) {
   <line x1="36" y1="184" x2="1164" y2="184" stroke="#E2E8F0" stroke-width="1"/>
 
   <!-- Center Vertical Divider -->
-  <line x1="600" y1="202" x2="600" y2="668" stroke="#E2E8F0" stroke-width="1"/>
+  <line x1="600" y1="202" x2="600" y2="718" stroke="#E2E8F0" stroke-width="1"/>
 
   <!-- Left Column: Figure A (Context Payload & Isolation) -->
   <text x="36" y="218" class="s" font-size="13.5" font-weight="700" fill="#0F172A">${esc(copy.secA)}</text>
@@ -446,7 +449,7 @@ function renderChart(lang) {
   <line x1="36" y1="518" x2="576" y2="518" stroke="#CBD5E1" stroke-width="1"/>
   ${isoRowsSvg}
 
-  <!-- Right Column Top: Figure B (20-Probe Enforcement) -->
+  <!-- Right Column Top: Figure B (28-Probe Enforcement) -->
   <text x="624" y="218" class="s" font-size="13.5" font-weight="700" fill="#0F172A">${esc(copy.secB)}</text>
   ${crystalDiamond(974, 213, 5.5, 5.5, PALETTES.baselineSlate)}
   <text x="985" y="217" class="s" font-size="11" fill="#64748B">${esc(copy.legendBase)}</text>
@@ -455,20 +458,20 @@ function renderChart(lang) {
   ${trackBarsSvg}
 
   <!-- Right Column Bottom: Figure C (Latency Table & Range Whisker) -->
-  <line x1="624" y1="442" x2="1164" y2="442" stroke="#E2E8F0" stroke-width="1"/>
-  <text x="624" y="468" class="s" font-size="13.5" font-weight="700" fill="#0F172A">${esc(copy.secC)}</text>
-  <line x1="624" y1="480" x2="1164" y2="480" stroke="#0F172A" stroke-width="1.5"/>
-  <text x="624" y="497" class="s" font-size="11" font-weight="700" fill="#475569">${esc(copy.latCols[0])}</text>
-  <text x="945" y="497" text-anchor="end" class="m" font-size="11" font-weight="700" fill="#475569">${esc(copy.latCols[1])}</text>
-  <text x="1018" y="497" text-anchor="end" class="m" font-size="11" font-weight="700" fill="#475569">${esc(copy.latCols[2])}</text>
-  <text x="1164" y="497" text-anchor="end" class="s" font-size="11" font-weight="700" fill="#475569">${esc(copy.latCols[3])}</text>
-  <line x1="624" y1="504" x2="1164" y2="504" stroke="#CBD5E1" stroke-width="1"/>
+  <line x1="624" y1="492" x2="1164" y2="492" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="624" y="518" class="s" font-size="13.5" font-weight="700" fill="#0F172A">${esc(copy.secC)}</text>
+  <line x1="624" y1="530" x2="1164" y2="530" stroke="#0F172A" stroke-width="1.5"/>
+  <text x="624" y="547" class="s" font-size="11" font-weight="700" fill="#475569">${esc(copy.latCols[0])}</text>
+  <text x="945" y="547" text-anchor="end" class="m" font-size="11" font-weight="700" fill="#475569">${esc(copy.latCols[1])}</text>
+  <text x="1018" y="547" text-anchor="end" class="m" font-size="11" font-weight="700" fill="#475569">${esc(copy.latCols[2])}</text>
+  <text x="1164" y="547" text-anchor="end" class="s" font-size="11" font-weight="700" fill="#475569">${esc(copy.latCols[3])}</text>
+  <line x1="624" y1="554" x2="1164" y2="554" stroke="#CBD5E1" stroke-width="1"/>
   ${latRowsSvg}
 
   <!-- Footer -->
-  <line x1="36" y1="680" x2="1164" y2="680" stroke="#E2E8F0" stroke-width="1"/>
-  <text x="36" y="700" class="m" font-size="11" fill="#64748B">${esc(copy.footerL)}</text>
-  <text x="1164" y="700" text-anchor="end" class="m" font-size="11" fill="#64748B">${esc(copy.footerR)}</text>
+  <line x1="36" y1="730" x2="1164" y2="730" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="36" y="750" class="m" font-size="11" fill="#64748B">${esc(copy.footerL)}</text>
+  <text x="1164" y="750" text-anchor="end" class="m" font-size="11" fill="#64748B">${esc(copy.footerR)}</text>
 </svg>
 `;
 }

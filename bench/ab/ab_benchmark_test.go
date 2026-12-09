@@ -895,8 +895,13 @@ func TestABComparisonSuite(t *testing.T) {
 		Evidence: fmt.Sprintf("%s; %s", store.ErrCASConflict.Error(), sandbox.ErrInvalidPath.Error()),
 	})
 
+	// =========================================================================
+	// TRACK 5: Subterranean Bio-Navigation & Multi-Process Hardening (8 Probes)
+	// =========================================================================
+	scenarios = append(scenarios, collectSubterraneanBioScenarios(t)...)
+
 	// Summarize tracks and totals
-	trackOrder := []string{"Workflow & Rules", "Epistemic & Topology", "Zero-Trust & Sandbox"}
+	trackOrder := []string{"Workflow & Rules", "Epistemic & Topology", "Zero-Trust & Sandbox", "Subterranean Bio-Nav"}
 	byTrack := map[string]*TrackSummary{}
 	for _, tr := range trackOrder {
 		byTrack[tr] = &TrackSummary{Track: tr}
@@ -938,8 +943,8 @@ func TestABComparisonSuite(t *testing.T) {
 		Scenarios:      scenarios,
 	}
 
-	if telemetry.TotalScenarios != 20 || telemetry.PhycordSafe != 20 {
-		t.Fatalf("expected 20/20 scenarios enforced, got %d/%d", telemetry.PhycordSafe, telemetry.TotalScenarios)
+	if telemetry.TotalScenarios != 28 || telemetry.PhycordSafe != 28 {
+		t.Fatalf("expected 28/28 scenarios enforced, got %d/%d", telemetry.PhycordSafe, telemetry.TotalScenarios)
 	}
 
 	if os.Getenv("PHYCORD_WRITE_TELEMETRY") == "1" {

@@ -4,6 +4,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const telemetryPath = path.join(__dirname, '..', 'benchmarks', 'ab_telemetry.json');
+const telemetry = JSON.parse(fs.readFileSync(telemetryPath, 'utf8'));
+const casBytes = telemetry.context.phycord_cas_bytes.toLocaleString('en-US');
+const casP50 = telemetry.latencies[1].p50_ms.toFixed(2);
+const compX = telemetry.context.compression_vs_all_x;
+const focusBytes = telemetry.context.phycord_focus_bytes.toLocaleString('en-US');
+const focusP50 = telemetry.latencies[2].p50_ms.toFixed(2);
+const gateP50 = telemetry.latencies[4].p50_ms.toFixed(2);
 
 function esc(s) {
   return String(s)
@@ -67,10 +75,10 @@ function renderArchitecture(lang) {
 
   const copy = isZh
     ? {
-        aria: 'Phycord v2.0 AI Agent 調用、記憶喚醒與零信任硬閘門架構圖',
-        title: 'AI Agent 調用 Phycord v2.0 架構：記憶喚醒、拓撲判斷與零信任硬閘門',
-        subtitle: '14 支 stdio MCP 工具 / CLI / HTTP · Go os.Root 沙盒 · 四腦區程序性記憶與不可自簽閉環',
-        tag: '系統架構 · v2.0',
+        aria: 'Phycord v3.0 AI Agent 調用、仿生空間導航與零信任硬閘門架構圖',
+        title: 'AI Agent 調用 Phycord v3.0 架構：仿生空間導航、記憶喚醒與零信任硬閘門',
+        subtitle: '15 支 stdio MCP 工具 / CLI / HTTP · Go os.Root ＋ 跨行程核心鎖 · 四腦區記憶與仿生地下導航閉環',
+        tag: '系統架構 · v3.0',
         aiTitle: 'AI 開發代理',
         aiSub: 'Antigravity · Claude · Codex',
         aiLines: [
@@ -79,7 +87,7 @@ function renderArchitecture(lang) {
           'release / data_etl / sec / infra',
         ],
         aiCallLabel: '調用介面',
-        aiPills: ['MCP (14)', 'CLI', 'HTTP'],
+        aiPills: ['MCP (15)', 'CLI', 'HTTP'],
         ztTop: '零信任邊界',
         ztBot: '私鑰絕不進入工作區',
         humanTitle: '人類 / 驗證者主體',
@@ -90,58 +98,58 @@ function renderArchitecture(lang) {
           '2. verify / resolve：核可或駁回',
           '   proposed 隔離筆記與紅盾',
         ],
-        runtimeTitle: 'Phycord v2.0 執行核心',
-        sandboxBadge: 'Go os.Root 路徑沙盒 · 零外部依賴',
+        runtimeTitle: 'Phycord v3.0 執行核心',
+        sandboxBadge: 'Go os.Root ＋ OS 核心鎖 · 零外部依賴',
         // Node 01
         n1Head: '小腦喚醒 · cas-status',
-        n1Sub: '凍結規則與憑證完整性 (< 3 ms)',
+        n1Sub: 'RFC-6962 Merkle 根驗算與憑證完整性',
         n1Lines: [
-          '讀取 .alang-cas/ RFC-6962 Merkle 帳本',
-          '喚醒 coordinate_safety_ledger 不變量：',
-          'notes ≤ 12 · fencing 單調遞增 · 紅盾 = 0',
-          '實測：1,650 B · P50 2.45 ms',
+          '實算 .alang-cas/ Merkle-DAG 根與 6 條結晶',
+          '喚醒 coordinate + subterranean 雙帳本不變量',
+          'notes ≤ 12 · 地磁軸對齊 · 紅盾/共振保護',
+          `實測：${casBytes} B · P50 ${casP50} ms`,
         ],
         // Node 02
         n2Head: '新皮質切片 · focus',
-        n2Sub: '稀疏階段激活 (12.07× 壓縮)',
+        n2Sub: `稀疏階段激活 (${compX}× 壓縮)`,
         n2Lines: [
           '依 run_id 鎖定 .phycord/runs/<id>.json',
           '僅切出 RUNBOOK 當前 <!-- stage:<state> -->',
           '載入 ≤ 12 條已驗證避坑筆記（過濾草稿）',
-          '實測：4,868 B · 0 無關階段洩漏 · P50 1.81 ms',
+          `實測：${focusBytes} B · 0 階段洩漏 · P50 ${focusP50} ms`,
         ],
         // Node 03
-        n3Head: '海馬迴感知 · sense',
-        n3Sub: '128-bit 主觀邏輯與 3-Hop 拓撲',
+        n3Head: '海馬迴感知與導航 · sense / navigate',
+        n3Sub: '128-bit 仿生空間定向、梯度與波場',
         n3Lines: [
-          '摺疊 .phycord/signals.jsonl (+ - x ~ !)',
-          '純整數半衰期衰減與 OpinionPPM 融合',
-          'EvidenceHash 防回音室去重 (4/5 抑制)',
-          'graphify 3-Hop 傳播：db-core → app-api',
-          '實測：P50 < 0.5 ms · 隔離未驗證 AI 紅盾',
+          '盲鼴鼠地磁軸切回 ＋ 裸鼴鼠授權磁極旋轉',
+          '歐洲鼴鼠防震盪 (<200k) ＋ 囊鼠 COW 倒車',
+          '白蟻深度 3..8 Hop / 四級 CO₂ 窒息背壓',
+          '切葉蟻四通道費洛蒙 ＋ 金鼴震動波場共振',
+          '實測：Sense P50 < 0.5 ms · 隔離 AI 紅盾',
         ],
         // Node 04
         n4Head: '前額葉＋前扣帶迴 · gate',
-        n4Sub: 'A-Lang Ω + Z3 乘積自動機與零信任驗簽',
+        n4Sub: 'A-Lang Ω + Z3 雙自動機、零信任驗簽與核心鎖',
         n4Lines: [
-          '1. 核對 policy.alang SHA-256 漂移與狀態轉移／預算規則',
-          '2. 核對 Ed25519 phcap_v1_、≤ 500ms 撤銷新鮮度與單調 Fencing',
-          '3. 檢查目標直接紅盾與上游連鎖紅盾（須為 0）',
-          '4. IdempotencyKey 冪等重播 ＋ MVCC SaveRunCAS 原子存檔',
+          '1. 核對 policy.alang 漂移、地磁偏角、狀態轉移與預算規則',
+          '2. Ed25519 phcap_v1_、strict_mode ≤500ms 撤銷與單調 Fencing',
+          '3. 目標子圖紅盾／金鼴震動共振 (≥800k)／白蟻 CO₂ (≥850k) 攔截',
+          '4. 跨租戶冪等鍵 ＋ 先 SaveRunCAS 再 CommitFence 原子提交',
         ],
-        n4Pass: 'PASS · 推進與解鎖副作用 (7.73 ms)',
+        n4Pass: `PASS · 推進與解鎖 (${gateP50} ms)`,
         n4Block: 'BLOCK (exit=2) · 物理拒收並回傳理由',
         // Node 05
-        n5Head: '記憶寫回與防投毒隔離 · mark / note → proposed → verify',
-        n5LeftTitle: 'Agent 留痕與待審隔離（零自簽污染）',
+        n5Head: '記憶寫回、抗刷分與自癒隔離 · mark / note → proposed → verify',
+        n5LeftTitle: '四通道留痕、抗刷分與 Torn-WAL 自癒',
         n5LeftLines: [
-          '• mark (+ / - / ~ / !) 追加寫入不可變 WAL (.phycord/signals.jsonl)',
-          '• AI 提報紅盾 x 與避坑 note 強制鎖進 proposed 池，不阻斷正常部署',
+          '• mark (+/-/~/!) 寫入 4 通道 WAL，正負對稱 60s √n 抗刷分阻尼',
+          '• AI 紅盾 x 與 note 鎖入 proposed 池；WAL 斷電半寫自動修復',
         ],
         n5RightTitle: '人類簽核結晶與跨視窗回饋閉環',
         n5RightLines: [
-          '• verify 核可後由 note_guard 嚴限 ≤ 12 條晉升（第 13 條起物理拒收）',
-          '• 已驗證筆記與紅盾狀態自動回饋至下一視窗的 02 focus 與 03 sense',
+          '• verify 核可後由 note_guard 嚴限 ≤ 12 條晉升（#13 起物理拒收）',
+          '• 已驗證筆記與波場狀態自動回饋至下一視窗的 02 focus 與 03 sense',
         ],
         edgeWake: '1. 喚醒',
         edgeGate: '2. 過閘',
@@ -149,14 +157,14 @@ function renderArchitecture(lang) {
         edgeSign: 'phcap_v1_ 簽章憑證',
         edgeVerify: 'verify',
         edgeLoop: '跨視窗記憶回饋',
-        footerL: 'Phycord v2.0 · 四腦區程序性記憶與零信任硬閘門架構',
+        footerL: 'Phycord v3.0 · 仿生地下空間導航、四腦區記憶與零信任硬閘門架構',
         footerR: 'docs/assets/phycord-architecture.zh-TW.svg',
       }
     : {
-        aria: 'Phycord v2.0 AI Agent Invocation, Memory & Zero-Trust Gate Architecture',
-        title: 'How AI Agents Invoke Phycord v2.0: Memory Wake-Up, Epistemic Sensing & Zero-Trust Gate',
-        subtitle: '14-tool stdio MCP / CLI / HTTP · Go os.Root workspace sandbox · 4-Brain procedural memory loop',
-        tag: 'Architecture · v2.0',
+        aria: 'Phycord v3.0 AI Agent Invocation, Bio-Navigation & Zero-Trust Gate Architecture',
+        title: 'How AI Agents Invoke Phycord v3.0: Bio-Navigation, Memory Wake-Up & Zero-Trust Gate',
+        subtitle: '15-tool stdio MCP / CLI / HTTP · Go os.Root + OS locks · 4-Brain memory & subterranean bio-nav loop',
+        tag: 'Architecture · v3.0',
         aiTitle: 'AI Coding Agent',
         aiSub: 'Antigravity · Claude · Codex',
         aiLines: [
@@ -165,7 +173,7 @@ function renderArchitecture(lang) {
           'release · data_etl · sec · infra',
         ],
         aiCallLabel: 'Interfaces',
-        aiPills: ['MCP (14)', 'CLI', 'HTTP'],
+        aiPills: ['MCP (15)', 'CLI', 'HTTP'],
         ztTop: 'Zero-Trust Boundary',
         ztBot: 'Private Key Off-Workspace',
         humanTitle: 'Human / Verifier',
@@ -176,58 +184,58 @@ function renderArchitecture(lang) {
           '2. verify / resolve: promotes',
           '   proposed notes & clears red shields',
         ],
-        runtimeTitle: 'Phycord v2.0 Runtime',
-        sandboxBadge: 'Go os.Root Sandbox · 0 External Deps',
+        runtimeTitle: 'Phycord v3.0 Runtime',
+        sandboxBadge: 'Go os.Root + OS Locks · 0 External Deps',
         // Node 01
         n1Head: 'Cerebellum · cas-status',
-        n1Sub: 'Merkle Ledger & Invariants (< 3 ms)',
+        n1Sub: 'RFC-6962 Merkle Root & Cert Integrity',
         n1Lines: [
-          'Reads .alang-cas/ RFC-6962 Merkle-DAG & certs',
-          'Wakes coordinate_safety_ledger invariants:',
-          'notes ≤ 12 · monotonic fencing · red = 0',
-          'Measured: 1,650 B · P50 2.45 ms',
+          'Verifies .alang-cas/ Merkle root & 6 crystals',
+          'Wakes coordinate + subterranean invariants:',
+          'notes ≤ 12 · geomag axis · seismic/CO2 cap',
+          `Measured: ${casBytes} B · P50 ${casP50} ms`,
         ],
         // Node 02
         n2Head: 'Neocortex · focus',
-        n2Sub: 'Sparse Stage Projection (12.07× smaller)',
+        n2Sub: `Sparse Stage Projection (${compX}× smaller)`,
         n2Lines: [
           'Loads run state from .phycord/runs/<id>.json',
           'Slices only active <!-- stage:<state> --> block',
           'Injects verified notes (≤ 12), filters drafts',
-          'Measured: 4,868 B · 0 leaked stages · P50 1.81 ms',
+          `Measured: ${focusBytes} B · 0 leaked · P50 ${focusP50} ms`,
         ],
         // Node 03
-        n3Head: 'Hippocampus · sense',
-        n3Sub: '128-bit Subjective Logic & 3-Hop Graph',
+        n3Head: 'Hippocampus · sense & navigate',
+        n3Sub: '128-bit Bio-Nav, Gradients & Seismic',
         n3Lines: [
-          'Folds .phycord/signals.jsonl (+ - x ~ !)',
-          'Integer half-life decay & OpinionPPM fusion',
-          'EvidenceHash anti-echo dedup (4/5 suppressed)',
-          'graphify 3-Hop propagation: db-core → app-api',
-          'Measured: P50 < 0.5 ms · proposed AI isolation',
+          '16-D Spalax geomag snapback & rotate_epoch',
+          'Mole oscillation guard & Gopher COW branch',
+          'Termite 3..8 Hop depth & 4-tier CO2 cap',
+          '4-ch pheromones & Golden-Mole wavefield',
+          'Measured: Sense P50 < 0.5 ms · AI isolated',
         ],
         // Node 04
         n4Head: 'Prefrontal + ACC · gate',
-        n4Sub: 'A-Lang Ω + Z3 Automata & Zero-Trust Verification',
+        n4Sub: 'A-Lang Ω + Z3 Automata, Zero-Trust & OS Locks',
         n4Lines: [
-          '1. SpecSHA256 drift guard, transitions & fix_cycle budget rules',
-          '2. Ed25519 phcap_v1_ scope, ≤ 500ms Fail-Closed & monotonic Fencing',
-          '3. Direct & upstream graphify red-shield check (must equal 0)',
-          '4. IdempotencyKey replay & MVCC SaveRunCAS atomic commit',
+          '1. SpecSHA256 drift, geomag alignment & fix_cycle budget guard',
+          '2. Ed25519 phcap_v1_, strict_mode ≤500ms Fail-Closed & Fencing',
+          '3. Target-scoped red shields, seismic (≥800k) & CO2 (≥850k)',
+          '4. Tenant-scoped Idempotency & CAS-first atomic CommitFence',
         ],
-        n4Pass: 'PASS · Advance & Effect (7.73 ms)',
+        n4Pass: `PASS · Advance & Commit (${gateP50} ms)`,
         n4Block: 'BLOCK (exit=2) · Structured Deny',
         // Node 05
-        n5Head: 'Memory Write-Back & Quarantine · mark / note → proposed → verify',
-        n5LeftTitle: 'Agent Stigmergy & Quarantine (Zero Poisoning)',
+        n5Head: 'Memory Write-Back, Anti-Mill & Healing · mark / note → verify',
+        n5LeftTitle: '4-Ch Stigmergy, Anti-Mill & Torn-WAL Healing',
         n5LeftLines: [
-          '• mark (+ / - / ~ / !) appends to immutable WAL (.phycord/signals.jsonl)',
-          '• Unverified AI red shields (x) & notes stay in proposed (no DoS / bloat)',
+          '• mark (+/-/~/!) writes 4-ch WAL with symmetric 60s √n damping',
+          '• Unverified AI x/notes stay in proposed; torn WAL auto-heals',
         ],
         n5RightTitle: 'Human Promotion & Cross-Window Feedback Loop',
         n5RightLines: [
-          '• verify promotes notes under note_guard ≤ 12 hard cap (#13+ rejected)',
-          '• Verified lessons & resolved shields feed next window 02 focus & 03 sense',
+          '• verify promotes notes under ≤ 12 hard cap (#13+ denied)',
+          '• Verified lessons & wavefields feed next 02 focus & 03 sense',
         ],
         edgeWake: '1. wake',
         edgeGate: '2. gate',
@@ -235,7 +243,7 @@ function renderArchitecture(lang) {
         edgeSign: 'phcap_v1_ token',
         edgeVerify: 'verify',
         edgeLoop: 'Next-window recall',
-        footerL: 'Phycord v2.0 · 4-Brain Procedural Memory & Zero-Trust Gate Architecture',
+        footerL: 'Phycord v3.0 · Subterranean Bio-Navigation, 4-Brain Memory & Zero-Trust Gate',
         footerR: 'docs/assets/phycord-architecture.en.svg',
       };
 

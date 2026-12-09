@@ -87,7 +87,7 @@ AI Agent 很擅長讀程式碼與快速探索專案，但只要歷經 **跨視�
 | **4. 結晶帳本層** | `.alang-cas/` ＋ `specs/certs/*.cert.json` ＋ `internal/generated/` | RFC-6962 Merkle 不變量、Farkas 憑證與零依賴 Go 反射碼 | `phycord cas-status`（P50 `2.45 ms`） |
 
 <p align="center">
-  <img src="../../docs/assets/phycord-architecture.zh-TW.svg" alt="AI Agent 調用 Phycord v2.0 架構：記憶喚醒、拓撲判斷與零信任硬閘門" width="880"/>
+  <img src="../../docs/assets/phycord-architecture.zh-TW.svg" alt="AI Agent 調用 Phycord v3.0 架構：仿生空間導航、記憶喚醒與零信任硬閘門" width="880"/>
 </p>
 
 ---

@@ -87,7 +87,7 @@ Read the full 28-probe breakdown, latency percentiles, and honest methodology in
 | **4. Crystallized Ledger Layer** | `.alang-cas/` + `specs/certs/*.cert.json` + `internal/generated/` | RFC-6962 Merkle invariants, Farkas proofs & zero-dep Go reflex code | `phycord cas-status` (`2.45 ms` P50) |
 
 <p align="center">
-  <img src="docs/assets/phycord-architecture.en.svg" alt="How AI Agents Invoke Phycord v2.0: Memory Wake-Up, Epistemic Sensing &amp; Zero-Trust Gate" width="880"/>
+  <img src="docs/assets/phycord-architecture.en.svg" alt="How AI Agents Invoke Phycord v3.0: Bio-Navigation, Memory Wake-Up &amp; Zero-Trust Gate" width="880"/>
 </p>
 
 ---
