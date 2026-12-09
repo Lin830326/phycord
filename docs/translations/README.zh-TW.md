@@ -6,7 +6,7 @@
 
 <h1>Phycord v2.0（<code>phycord</code>）</h1>
 
-<p><b>黏菌座標程序性記憶、128-bit 定點主觀邏輯，與 Ed25519 零信任誓約 ＋ A-Lang Ω Z3 硬閘門引擎。</b></p>
+<p><b>座標訊號記憶、128-bit 定點主觀邏輯，與 Ed25519 零信任誓約 ＋ A-Lang Ω Z3 硬閘門引擎。</b></p>
 
 <p>
   <a href="../benchmarks/AB_BENCHMARK_REPORT.zh-TW.md"><b>A/B 實測對照報告</b></a>
@@ -33,7 +33,7 @@
 
 AI Agent 很擅長讀程式碼與快速探索專案，但只要歷經 **跨視窗交接**、**`/compact` 上下文壓縮** 或 **多代理平行協作**，依然常出現「**失憶重翻全檔**」、「**急著結案跳過人工簽核**」、「**Subagent 回音室重複報錯**」與「**殭屍代理遲到覆蓋最新正式狀態**」等問題。
 
-**Phycord v2.0** 將黏菌環境留痕（Stigmergy）與 **A-Lang Ω v2.2.1 ＋ Z3 形式化狀態機**、**128-bit 定點主觀邏輯** 及 **Ed25519 主體綁定 Capability Token（`phcap_v1_...`）** 整合進單一零依賴 Go 靜態執行檔——同時提供 CLI、**14 支內建工具的 stdio MCP Server** 與 HTTP Gate Server，並以 OS 層級 `os.Root` 沙盒鎖死讀寫邊界。
+**Phycord v2.0** 將座標訊號留痕（Stigmergy）與 **A-Lang Ω v2.2.1 ＋ Z3 形式化狀態機**、**128-bit 定點主觀邏輯** 及 **Ed25519 主體綁定 Capability Token（`phcap_v1_...`）** 整合進單一零依賴 Go 靜態執行檔——同時提供 CLI、**14 支內建工具的 stdio MCP Server** 與 HTTP Gate Server，並以 OS 層級 `os.Root` 沙盒鎖死讀寫邊界。
 
 ### 為什麼團隊與 AI Agent 需要 Phycord v2.0
 
