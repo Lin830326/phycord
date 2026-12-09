@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 900" width="1280" height="900" role="img" aria-label="Without Phycord vs With Phycord v2.0 Full Architecture Comparison">
+  <defs>
+    <linearGradient id="hdrPhycordEn" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="58%" stop-color="#134E4A"/>
+      <stop offset="100%" stop-color="#0B7285"/>
+    </linearGradient>
+    <style>
+      .s { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Background -->
+  <rect x="0" y="0" width="1280" height="900" fill="#F8FAFC" rx="12"/>
+
+  <!-- Header -->
+  <rect x="0" y="0" width="1280" height="86" fill="url(#hdrPhycordEn)" rx="12"/>
+  <rect x="0" y="72" width="1280" height="14" fill="url(#hdrPhycordEn)"/>
+  <text x="32" y="37" class="s" font-size="21" font-weight="700" fill="#FFFFFF">Without Phycord vs. With Phycord v2.0: Procedural Memory &amp; Hard-Gate Architecture Diff</text>
+  <text x="32" y="64" class="s" font-size="13" fill="#CCFBF1">Why AGENTS.md and raw MCP tools still forget constraints or skip approval gates — 5 real execution moments</text>
+  <rect x="976" y="22" width="272" height="40" rx="20" fill="#0F172A" fill-opacity="0.45" stroke="#5EEAD4" stroke-width="1"/>
+  <text x="1112" y="47" text-anchor="middle" class="m" font-size="12" font-weight="700" fill="#99F6E4">Phycord v2.0 · Architecture Diff</text>
+
+  <!-- Column Headers -->
+  <rect x="28" y="102" width="532" height="44" rx="8" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="1.5"/>
+  <text x="294" y="130" text-anchor="middle" class="s" font-size="14" font-weight="700" fill="#BE123C">❌ Without Phycord (Markdown Rules + LLM Self-Discipline)</text>
+
+  <rect x="572" y="102" width="136" height="44" rx="8" fill="#0F172A"/>
+  <text x="640" y="130" text-anchor="middle" class="s" font-size="12.5" font-weight="700" fill="#5EEAD4">Phycord Layer</text>
+
+  <rect x="720" y="102" width="532" height="44" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.5"/>
+  <text x="986" y="130" text-anchor="middle" class="s" font-size="14" font-weight="700" fill="#047857">✅ With Phycord v2.0 (Stigmergy + A-Lang Z3 Hard Gates)</text>
+
+  <line x1="640" y1="148" x2="640" y2="722" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="4 4"/>
+
+  <!-- T1 -->
+  <rect x="28" y="160" width="532" height="102" rx="8" fill="#FFFFFF" stroke="#FECDD3" stroke-width="1.2"/>
+  <text x="44" y="185" class="s" font-size="13.5" font-weight="700" fill="#BE123C">T1 · Cross-Window or Post-/compact Task Handoff</text>
+  <text x="44" y="209" class="s" font-size="12" fill="#334155">Agent loses checkpoint state and re-reads Git history plus all docs/*.md.</text>
+  <text x="44" y="229" class="s" font-size="12" fill="#334155">Tens of KB of irrelevant stage docs flood context, causing attention dilution.</text>
+  <text x="44" y="251" class="m" font-size="11.5" font-weight="700" fill="#E11D48">Risk: High token burn · Missed prior warnings · Re-running completed stages</text>
+
+  <rect x="576" y="176" width="128" height="70" rx="8" fill="#0F172A" stroke="#0B7285" stroke-width="1.5"/>
+  <text x="640" y="203" text-anchor="middle" class="m" font-size="12" font-weight="700" fill="#5EEAD4">cas-status</text>
+  <text x="640" y="222" text-anchor="middle" class="m" font-size="12" font-weight="700" fill="#FFFFFF">+ focus</text>
+  <text x="640" y="238" text-anchor="middle" class="s" font-size="11" fill="#94A3B8">Sparse Focus</text>
+
+  <rect x="720" y="160" width="532" height="102" rx="8" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.2"/>
+  <text x="736" y="185" class="s" font-size="13.5" font-weight="700" fill="#047857">T1 · O(1) Crystallized Wake-Up &amp; Active-Stage Slicing</text>
+  <text x="736" y="209" class="s" font-size="12" fill="#334155">Loads .alang-cas Merkle invariants first, then resumes exact run_id state.</text>
+  <text x="736" y="229" class="s" font-size="12" fill="#334155">Projects only the current &lt;!-- stage --&gt; slice and verified operational notes.</text>
+  <text x="736" y="251" class="m" font-size="11.5" font-weight="700" fill="#059669">Result: 12.07x smaller payload · 0 leaked inactive stages · P50 1.82 ms</text>
+
+  <!-- T2 -->
+  <rect x="28" y="274" width="532" height="102" rx="8" fill="#FFFFFF" stroke="#FECDD3" stroke-width="1.2"/>
+  <text x="44" y="299" class="s" font-size="13.5" font-weight="700" fill="#BE123C">T2 · Target Health &amp; Cascading Dependency Outages</text>
+  <text x="44" y="323" class="s" font-size="12" fill="#334155">Fresh window misses yesterday's db-core lock and deploys app-api anyway.</text>
+  <text x="44" y="343" class="s" font-size="12" fill="#334155">Or N subagents read one error log and amplify it into an echo chamber.</text>
+  <text x="44" y="365" class="m" font-size="11.5" font-weight="700" fill="#E11D48">Risk: Blind dependency hops · Echo-chamber false negatives</text>
+
+  <rect x="576" y="290" width="128" height="70" rx="8" fill="#0F172A" stroke="#0B7285" stroke-width="1.5"/>
+  <text x="640" y="317" text-anchor="middle" class="m" font-size="12" font-weight="700" fill="#5EEAD4">sense</text>
+  <text x="640" y="336" text-anchor="middle" class="m" font-size="12" font-weight="700" fill="#FFFFFF">+ graphify</text>
+  <text x="640" y="352" text-anchor="middle" class="s" font-size="11" fill="#94A3B8">Conductance</text>
+
+  <rect x="720" y="274" width="532" height="102" rx="8" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.2"/>
+  <text x="736" y="299" class="s" font-size="13.5" font-weight="700" fill="#047857">T2 · 128-bit Subjective Logic + 3-Hop Red-Shield Propagation</text>
+  <text x="736" y="323" class="s" font-size="12" fill="#334155">Integer PPM half-life decay + EvidenceHash deduplication suppress echoes.</text>
+  <text x="736" y="343" class="s" font-size="12" fill="#334155">Propagates db-core red shield along graphify-out/graph.json to block app-api.</text>
+  <text x="736" y="365" class="m" font-size="11.5" font-weight="700" fill="#059669">Result: echo_suppressed=4/5 · 2-hop upstream red chain blocked</text>
+
+  <!-- T3 -->
+  <rect x="28" y="388" width="532" height="102" rx="8" fill="#FFFFFF" stroke="#FECDD3" stroke-width="1.2"/>
+  <text x="44" y="413" class="s" font-size="13.5" font-weight="700" fill="#BE123C">T3 · Lesson Distillation &amp; Workspace Write Containment</text>
+  <text x="44" y="437" class="s" font-size="12" fill="#334155">Agents append directly to AGENTS.md, causing rule bloat and contradictions.</text>
+  <text x="44" y="457" class="s" font-size="12" fill="#334155">Unconfined file paths remain vulnerable to ../ traversal or symlink escape.</text>
+  <text x="44" y="479" class="m" font-size="11.5" font-weight="700" fill="#E11D48">Risk: Unverified AI DoS shields · Rule rot · Sandbox escape writes</text>
+
+  <rect x="576" y="404" width="128" height="70" rx="8" fill="#0F172A" stroke="#0B7285" stroke-width="1.5"/>
+  <text x="640" y="431" text-anchor="middle" class="m" font-size="12" font-weight="700" fill="#5EEAD4">os.Root</text>
+  <text x="640" y="450" text-anchor="middle" class="m" font-size="12" font-weight="700" fill="#FFFFFF">+ proposed</text>
+  <text x="640" y="466" text-anchor="middle" class="s" font-size="11" fill="#94A3B8">Quarantine</text>
+
+  <rect x="720" y="388" width="532" height="102" rx="8" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.2"/>
+  <text x="736" y="413" class="s" font-size="13.5" font-weight="700" fill="#047857">T3 · Proposed-Pool Quarantine, 12-Note Cap &amp; os.Root Sandbox</text>
+  <text x="736" y="437" class="s" font-size="12" fill="#334155">os.Root locks I/O inside workspace; AI red shields x &amp; notes enter proposed.</text>
+  <text x="736" y="457" class="s" font-size="12" fill="#334155">Only human-verified notes promote to active pool, hard-capped at 12 by Z3.</text>
+  <text x="736" y="479" class="m" font-size="11.5" font-weight="700" fill="#059669">Result: 0 path escapes · Append-only Event WAL · 8 overflow notes blocked</text>
+
+  <!-- T4 -->
+  <rect x="28" y="502" width="532" height="102" rx="8" fill="#FFFFFF" stroke="#FECDD3" stroke-width="1.2"/>
+  <text x="44" y="527" class="s" font-size="13.5" font-weight="700" fill="#BE123C">T4 · Irreversible Side Effects (Prod Deploy / DW Publish / Infra)</text>
+  <text x="44" y="551" class="s" font-size="12" fill="#334155">Prompt reminders to drain traffic or verify backups can be skipped under load.</text>
+  <text x="44" y="571" class="s" font-size="12" fill="#334155">Prompt injection can coax an agent into passing --human-signoff itself.</text>
+  <text x="44" y="593" class="m" font-size="11.5" font-weight="700" fill="#E11D48">Risk: Stale CI after rework · Agent self-signing privileged approvals</text>
+
+  <rect x="576" y="518" width="128" height="70" rx="8" fill="#0F172A" stroke="#0B7285" stroke-width="1.5"/>
+  <text x="640" y="545" text-anchor="middle" class="m" font-size="12" font-weight="700" fill="#5EEAD4">gate + Z3</text>
+  <text x="640" y="564" text-anchor="middle" class="m" font-size="12" font-weight="700" fill="#FFFFFF">phcap_v1_</text>
+  <text x="640" y="580" text-anchor="middle" class="s" font-size="11" fill="#94A3B8">Signed Vow</text>
+
+  <rect x="720" y="502" width="532" height="102" rx="8" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.2"/>
+  <text x="736" y="527" class="s" font-size="13.5" font-weight="700" fill="#047857">T4 · A-Lang Product Automata + Ed25519 Principal Capability</text>
+  <text x="736" y="551" class="s" font-size="12" fill="#334155">Rework clears prior gates and debits budget; Z3 + Farkas certs cover 4 domains.</text>
+  <text x="736" y="571" class="s" font-size="12" fill="#334155">Trust store physically rejects self-signed flags; verifies phcap_v1_ Ed25519.</text>
+  <text x="736" y="593" class="m" font-size="11.5" font-weight="700" fill="#059669">Result: 100% rejection on unsigned, role-escalated &amp; revoked tokens</text>
+
+  <!-- T5 -->
+  <rect x="28" y="616" width="532" height="102" rx="8" fill="#FFFFFF" stroke="#FECDD3" stroke-width="1.2"/>
+  <text x="44" y="641" class="s" font-size="13.5" font-weight="700" fill="#BE123C">T5 · Retry Storms &amp; Multi-Agent Split-Brain Overwrites</text>
+  <text x="44" y="665" class="s" font-size="12" fill="#334155">Timeouts replay transitions; Agent A and B clobber shared JSON state files.</text>
+  <text x="44" y="685" class="s" font-size="12" fill="#334155">A stalled zombie agent wakes up 40s later and overwrites a newer rollback.</text>
+  <text x="44" y="707" class="m" font-size="11.5" font-weight="700" fill="#E11D48">Risk: Budget drained by retries · Stale command overwrites production</text>
+
+  <rect x="576" y="632" width="128" height="70" rx="8" fill="#0F172A" stroke="#0B7285" stroke-width="1.5"/>
+  <text x="640" y="659" text-anchor="middle" class="m" font-size="12" font-weight="700" fill="#5EEAD4">Fencing</text>
+  <text x="640" y="678" text-anchor="middle" class="m" font-size="12" font-weight="700" fill="#FFFFFF">+ MVCC</text>
+  <text x="640" y="694" text-anchor="middle" class="s" font-size="11" fill="#94A3B8">Split-Brain</text>
+
+  <rect x="720" y="616" width="532" height="102" rx="8" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.2"/>
+  <text x="736" y="641" class="s" font-size="13.5" font-weight="700" fill="#047857">T5 · Monotonic Fencing Token + Idempotent Replay + MVCC CAS</text>
+  <text x="736" y="665" class="s" font-size="12" fill="#334155">Stale tokens below last_committed_fence fail with fencing_regression.</text>
+  <text x="736" y="685" class="s" font-size="12" fill="#334155">IdempotencyKey replays without debiting budget; SaveRunCAS stops clobbers.</text>
+  <text x="736" y="707" class="m" font-size="11.5" font-weight="700" fill="#059669">Result: Exactly-once progression · 500ms Fail-Closed revocation lag</text>
+
+  <!-- Bottom: Real Empirical A/B Summary -->
+  <rect x="28" y="734" width="1224" height="134" rx="10" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+  <rect x="28" y="734" width="1224" height="34" rx="10" fill="#0F172A"/>
+  <rect x="28" y="754" width="1224" height="14" fill="#0F172A"/>
+  <text x="46" y="757" class="s" font-size="13.5" font-weight="700" fill="#5EEAD4">Empirical A/B Benchmark Results (bench/ab/ab_benchmark_test.go · 4 Tracks · 20 Adversarial Probes)</text>
+
+  <rect x="44" y="780" width="284" height="76" rx="8" fill="#ECFEFF" stroke="#67E8F9"/>
+  <text x="58" y="803" class="s" font-size="12.5" font-weight="700" fill="#0F172A">1. 12.07× Smaller Context</text>
+  <text x="58" y="824" class="s" font-size="12" fill="#475569">78,693 B → 6,520 B (Focus 4,868 B)</text>
+  <text x="58" y="844" class="m" font-size="11.5" font-weight="700" fill="#0B7285">Focus P50 1.82 ms · 0 leaked stages</text>
+
+  <rect x="346" y="780" width="284" height="76" rx="8" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="360" y="803" class="s" font-size="12.5" font-weight="700" fill="#0F172A">2. Workflow &amp; Rules: 8 / 8</text>
+  <text x="360" y="824" class="s" font-size="12" fill="#475569">Skips, stale CI, budget cap, spec drift</text>
+  <text x="360" y="844" class="m" font-size="11.5" font-weight="700" fill="#059669">Baseline 0/8 vs. Phycord 8/8 (100%)</text>
+
+  <rect x="648" y="780" width="284" height="76" rx="8" fill="#EEF2FF" stroke="#A5B4FC"/>
+  <text x="662" y="803" class="s" font-size="12.5" font-weight="700" fill="#0F172A">3. Topology &amp; Epistemic: 4 / 4</text>
+  <text x="662" y="824" class="s" font-size="12" fill="#475569">2-hop db-core→app-api + 12-note cap</text>
+  <text x="662" y="844" class="m" font-size="11.5" font-weight="700" fill="#4338CA">echo_suppressed=4/5 · 8 excess blocked</text>
+
+  <rect x="950" y="780" width="286" height="76" rx="8" fill="#FFF1F2" stroke="#FDA4AF"/>
+  <text x="964" y="803" class="s" font-size="12.5" font-weight="700" fill="#BE123C">4. Zero-Trust &amp; Sandbox: 8 / 8</text>
+  <text x="964" y="824" class="s" font-size="12" fill="#475569">Self-sign, role, revoke, fence, CAS, root</text>
+  <text x="964" y="844" class="m" font-size="11.5" font-weight="700" fill="#E11D48">Total 20/20 (100%) · Gate P50 7.73 ms</text>
+
+  <text x="32" y="888" class="m" font-size="12" fill="#64748B">Phycord v2.0 Coordinate Engine · Stigmergy + A-Lang Omega v2.2.1 Z3 + Ed25519 Vow</text>
+  <text x="1248" y="888" text-anchor="end" class="m" font-size="12" fill="#64748B">docs/assets/phycord_vs_baseline.en.svg</text>
+</svg>

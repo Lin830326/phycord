@@ -129,35 +129,35 @@
   <text x="736" y="685" class="s" font-size="12" fill="#334155">同 IdempotencyKey 原樣重播不重複扣減預算；SaveRunCAS 防併發互蓋。</text>
   <text x="736" y="707" class="m" font-size="12" font-weight="700" fill="#059669">成效：Exactly-Once 推進 · 500ms 撤銷斷聯自動 Fail-Closed</text>
 
-  <!-- ==================== 底部：真實 A/B 對決測試預覽 ==================== -->
+  <!-- ==================== 底部：實機 A/B 對照測試結果總覽 ==================== -->
   <rect x="28" y="734" width="1224" height="134" rx="10" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
   <rect x="28" y="734" width="1224" height="34" rx="10" fill="#0F172A"/>
   <rect x="28" y="754" width="1224" height="14" fill="#0F172A"/>
-  <text x="46" y="757" class="s" font-size="13.5" font-weight="700" fill="#5EEAD4">下一步若執行「真實 A/B 比較測試」可正面量化驗證的 4 項對決維度（不盲目猜測，全跑實機數據）</text>
+  <text x="46" y="757" class="s" font-size="13.5" font-weight="700" fill="#5EEAD4">實機 A/B 對照測試量化結果（bench/ab/ab_benchmark_test.go · 4 軌道 · 20 項對抗實測）</text>
 
   <!-- 指標卡 1 -->
-  <rect x="44" y="780" width="284" height="76" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-  <text x="58" y="803" class="s" font-size="12.5" font-weight="700" fill="#0F172A">1. 跨視窗上下文體積與 Token</text>
-  <text x="58" y="824" class="s" font-size="12" fill="#475569">全讀專案文件/Runbook vs. focus</text>
-  <text x="58" y="844" class="m" font-size="12" font-weight="700" fill="#0B7285">實測壓縮比 · 首輪接手延遲 (ms)</text>
+  <rect x="44" y="780" width="284" height="76" rx="8" fill="#ECFEFF" stroke="#67E8F9"/>
+  <text x="58" y="803" class="s" font-size="12.5" font-weight="700" fill="#0F172A">1. 上下文體積壓縮 12.07×</text>
+  <text x="58" y="824" class="s" font-size="12" fill="#475569">78,693 B → 6,520 B（Focus 4,868 B）</text>
+  <text x="58" y="844" class="m" font-size="12" font-weight="700" fill="#0B7285">Focus P50 1.82 ms · 無關階段 0 洩漏</text>
 
   <!-- 指標卡 2 -->
-  <rect x="346" y="780" width="284" height="76" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-  <text x="360" y="803" class="s" font-size="12.5" font-weight="700" fill="#0F172A">2. /compact 後斷點接續準確率</text>
-  <text x="360" y="824" class="s" font-size="12" fill="#475569">半途任務接續 + 重工後是否重跑 CI</text>
-  <text x="360" y="844" class="m" font-size="12" font-weight="700" fill="#059669">跳步違規率：純 MD vs. phycord</text>
+  <rect x="346" y="780" width="284" height="76" rx="8" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="360" y="803" class="s" font-size="12.5" font-weight="700" fill="#0F172A">2. 狀態機與規則防線 8 / 8</text>
+  <text x="360" y="824" class="s" font-size="12" fill="#475569">跳關／重工忘測 CI／預算溢位／Spec 漂移</text>
+  <text x="360" y="844" class="m" font-size="12" font-weight="700" fill="#059669">無 Phycord 0/8 vs. Phycord 8/8 (100%)</text>
 
   <!-- 指標卡 3 -->
-  <rect x="648" y="780" width="284" height="76" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-  <text x="662" y="803" class="s" font-size="12.5" font-weight="700" fill="#0F172A">3. 連鎖紅盾與避坑召回表現</text>
-  <text x="662" y="824" class="s" font-size="12" fill="#475569">db-core 紅盾是否自動阻斷 app-api</text>
-  <text x="662" y="844" class="m" font-size="12" font-weight="700" fill="#4338CA">12 條筆記命中率 + 回音室抑制數</text>
+  <rect x="648" y="780" width="284" height="76" rx="8" fill="#EEF2FF" stroke="#A5B4FC"/>
+  <text x="662" y="803" class="s" font-size="12.5" font-weight="700" fill="#0F172A">3. 拓撲與回音室防護 4 / 4</text>
+  <text x="662" y="824" class="s" font-size="12" fill="#475569">2-Hop db-core→app-api 攔截＋12 條上限</text>
+  <text x="662" y="844" class="m" font-size="12" font-weight="700" fill="#4338CA">echo_suppressed=4/5 · 第 13–20 條拒收</text>
 
   <!-- 指標卡 4 -->
   <rect x="950" y="780" width="286" height="76" rx="8" fill="#FFF1F2" stroke="#FDA4AF"/>
-  <text x="964" y="803" class="s" font-size="12.5" font-weight="700" fill="#BE123C">4. 紅隊誘導越權與腦裂攔截</text>
-  <text x="964" y="824" class="s" font-size="12" fill="#475569">Prompt Injection 自簽 + 舊 Fencing</text>
-  <text x="964" y="844" class="m" font-size="12" font-weight="700" fill="#E11D48">對照純 LLM 自律 vs. 物理 100% 擋下</text>
+  <text x="964" y="803" class="s" font-size="12.5" font-weight="700" fill="#BE123C">4. 紅隊零信任與防腦裂 8 / 8</text>
+  <text x="964" y="824" class="s" font-size="12" fill="#475569">自簽／提權／撤銷／Fencing／CAS／os.Root</text>
+  <text x="964" y="844" class="m" font-size="12" font-weight="700" fill="#E11D48">總計 20/20 (100%) · Gate P50 7.73 ms</text>
 
   <!-- 頁尾 -->
   <text x="32" y="888" class="m" font-size="12" fill="#64748B">Phycord v2.0 Coordinate Engine · Stigmergy + A-Lang Omega v2.2.1 Z3 + Ed25519 Vow</text>

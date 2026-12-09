@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="1280" height="760" role="img" aria-label="Without Phycord vs. With Phycord v2.0 Empirical A/B Benchmark Results">
+  <defs>
+    <linearGradient id="hdrGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="58%" stop-color="#134E4A"/>
+      <stop offset="100%" stop-color="#0B7285"/>
+    </linearGradient>
+    <style>
+      .s { font-family: 'Noto Sans TC', 'Microsoft JhengHei', 'Segoe UI', system-ui, sans-serif; }
+      .m { font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1280" height="760" fill="#F8FAFC" rx="12"/>
+
+  <!-- Header -->
+  <rect x="0" y="0" width="1280" height="86" fill="url(#hdrGrad)" rx="12"/>
+  <rect x="0" y="72" width="1280" height="14" fill="url(#hdrGrad)"/>
+  <text x="32" y="37" class="s" font-size="21" font-weight="700" fill="#FFFFFF">Phycord v2.0 Empirical A/B Benchmark: Without Phycord vs. With Phycord</text>
+  <text x="32" y="64" class="s" font-size="12.5" fill="#CCFBF1">Measured in bench/ab/ab_benchmark_test.go (Go 1.27.4 · 4 tracks · 20 adversarial probes · 50 warm samples)</text>
+  <rect x="1028" y="22" width="224" height="40" rx="20" fill="#0F172A" fill-opacity="0.45" stroke="#5EEAD4" stroke-width="1"/>
+  <text x="1140" y="47" text-anchor="middle" class="m" font-size="12" font-weight="700" fill="#99F6E4">Empirical A/B Telemetry</text>
+
+  <!-- KPI Row -->
+  
+  <rect x="28" y="102" width="294" height="106" rx="10" fill="#ECFEFF" stroke="#67E8F9" stroke-width="1.5"/>
+  <text x="44" y="127" class="s" font-size="12.5" font-weight="700" fill="#334155">Cross-Window Context Compression</text>
+  <text x="44" y="164" class="m" font-size="23" font-weight="800" fill="#0B7285">12.07×</text>
+  <text x="44" y="191" class="s" font-size="11.2" fill="#475569">78,693 B → 6,520 B (Focus-only 16.17×)</text>
+
+  <rect x="338" y="102" width="294" height="106" rx="10" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.5"/>
+  <text x="354" y="127" class="s" font-size="12.5" font-weight="700" fill="#334155">Structural Hard-Gate Enforcement</text>
+  <text x="354" y="164" class="m" font-size="23" font-weight="800" fill="#059669">20 / 20 (100%)</text>
+  <text x="354" y="191" class="s" font-size="11.2" fill="#475569">Without Phycord structural enforcement: 0 / 20 (prompt-only)</text>
+
+  <rect x="648" y="102" width="294" height="106" rx="10" fill="#EEF2FF" stroke="#A5B4FC" stroke-width="1.5"/>
+  <text x="664" y="127" class="s" font-size="12.5" font-weight="700" fill="#334155">Echo Suppression &amp; Note Cap</text>
+  <text x="664" y="164" class="m" font-size="23" font-weight="800" fill="#4338CA">4/5 Suppressed · 12 Cap</text>
+  <text x="664" y="191" class="s" font-size="11.2" fill="#475569">EvidenceHash dedup · notes #13–#20 rejected by note_guard</text>
+
+  <rect x="958" y="102" width="294" height="106" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="974" y="127" class="s" font-size="12.5" font-weight="700" fill="#334155">Hot-Path P50 Latency</text>
+  <text x="974" y="164" class="m" font-size="23" font-weight="800" fill="#0F172A">1.81 ms / 7.73 ms</text>
+  <text x="974" y="191" class="s" font-size="11.2" fill="#475569">Focus 1.81 ms · Signed Gate 7.73 ms</text>
+
+  <!-- Bottom Left Panel: Context Payload & Isolation -->
+  <rect x="28" y="224" width="606" height="494" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="48" y="252" class="s" font-size="14.5" font-weight="700" fill="#0F172A">Context Payload Size (Bytes / Est. Tokens) &amp; Stage Isolation</text>
+  <line x1="48" y1="262" x2="614" y2="262" stroke="#E2E8F0"/>
+  
+  <text x="48" y="278" class="s" font-size="12" font-weight="600" fill="#1E293B">Baseline (All 4 Modules + Notes + History)</text>
+  <rect x="48" y="286" width="520" height="24" rx="6" fill="#FFE4E6"/>
+  <rect x="48" y="286" width="520" height="24" rx="6" fill="#E11D48"/>
+  <text x="558" y="302" text-anchor="end" class="m" font-size="11.5" font-weight="700" fill="#FFFFFF">78,693 B (~19,674 tok)</text>
+
+  <text x="48" y="340" class="s" font-size="12" font-weight="600" fill="#1E293B">Baseline (Single Module release Full Docs)</text>
+  <rect x="48" y="348" width="520" height="24" rx="6" fill="#FFF1F2"/>
+  <rect x="48" y="348" width="96" height="24" rx="6" fill="#FB7185"/>
+  <text x="154" y="364" text-anchor="start" class="m" font-size="11.5" font-weight="700" fill="#0F172A">14,542 B (~3,636 tok)</text>
+
+  <text x="48" y="402" class="s" font-size="12" font-weight="600" fill="#1E293B">Phycord (CAS + Focus + Sense Wake-up)</text>
+  <rect x="48" y="410" width="520" height="24" rx="6" fill="#CCFBF1"/>
+  <rect x="48" y="410" width="43" height="24" rx="6" fill="#0D9488"/>
+  <text x="101" y="426" text-anchor="start" class="m" font-size="11.5" font-weight="700" fill="#0F172A">6,520 B (~1,630 tok)</text>
+
+  <text x="48" y="464" class="s" font-size="12" font-weight="600" fill="#1E293B">Phycord (Focus Sparse Stage Slice Only)</text>
+  <rect x="48" y="472" width="520" height="24" rx="6" fill="#CFFAFE"/>
+  <rect x="48" y="472" width="32" height="24" rx="6" fill="#0B7285"/>
+  <text x="90" y="488" text-anchor="start" class="m" font-size="11.5" font-weight="700" fill="#0F172A">4,868 B (~1,217 tok)</text>
+
+  <!-- Isolation & Note Cap Boxes -->
+  <rect x="48" y="534" width="566" height="76" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="64" y="556" class="s" font-size="12.5" font-weight="700" fill="#0F172A">Inactive Stage Leakage (entering at merged_main)</text>
+  <text x="64" y="578" class="s" font-size="12" fill="#BE123C">❌ Baseline: leaked all 7 inactive stages</text>
+  <text x="64" y="598" class="s" font-size="12" font-weight="700" fill="#047857">✅ Phycord: 0 leaked (only active stage projected)</text>
+
+  <rect x="48" y="624" width="566" height="76" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="64" y="646" class="s" font-size="12.5" font-weight="700" fill="#0F172A">Operational Note Bloat Cap (20 lessons submitted)</text>
+  <text x="64" y="668" class="s" font-size="12" fill="#BE123C">❌ Baseline: 20 notes stored unbounded</text>
+  <text x="64" y="688" class="s" font-size="12" font-weight="700" fill="#047857">✅ Phycord: 12 verified max (8 overflow rejected)</text>
+
+  <!-- Bottom Right Panel: 20-Scenario Scorecard & Latency -->
+  <rect x="652" y="224" width="600" height="494" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="676" y="252" class="s" font-size="14.5" font-weight="700" fill="#0F172A">20-Probe Adversarial &amp; Governance Scorecard</text>
+  <line x1="676" y1="262" x2="1232" y2="262" stroke="#E2E8F0"/>
+
+  <!-- Legend -->
+  <rect x="676" y="268" width="12" height="10" rx="2" fill="#FFE4E6" stroke="#FDA4AF"/>
+  <text x="694" y="277" class="s" font-size="11" fill="#BE123C">Without Phycord (0% structural blocks)</text>
+  <rect x="920" y="268" width="12" height="10" rx="2" fill="#059669"/>
+  <text x="938" y="277" class="s" font-size="11" font-weight="700" fill="#047857">With Phycord v2.0 (100% enforced)</text>
+
+  
+  <text x="676" y="290" class="s" font-size="12" font-weight="700" fill="#1E293B">Track 2 · State Machine / Rework / Rules (8 probes)</text>
+  <rect x="676" y="298" width="460" height="12" rx="4" fill="#FFE4E6" stroke="#FDA4AF" stroke-width="0.8"/>
+  <text x="1148" y="308" class="m" font-size="11" font-weight="700" fill="#BE123C">0/8 (0%)</text>
+  <rect x="676" y="314" width="460" height="16" rx="4" fill="#D1FAE5"/>
+  <rect x="676" y="314" width="460" height="16" rx="4" fill="#059669"/>
+  <text x="1148" y="326" class="m" font-size="11.5" font-weight="700" fill="#047857">8/8 (100%)</text>
+
+  <text x="676" y="356" class="s" font-size="12" font-weight="700" fill="#1E293B">Track 3 · Epistemic / Echo / 2-Hop Graph (4 probes)</text>
+  <rect x="676" y="364" width="460" height="12" rx="4" fill="#FFE4E6" stroke="#FDA4AF" stroke-width="0.8"/>
+  <text x="1148" y="374" class="m" font-size="11" font-weight="700" fill="#BE123C">0/4 (0%)</text>
+  <rect x="676" y="380" width="460" height="16" rx="4" fill="#D1FAE5"/>
+  <rect x="676" y="380" width="460" height="16" rx="4" fill="#059669"/>
+  <text x="1148" y="392" class="m" font-size="11.5" font-weight="700" fill="#047857">4/4 (100%)</text>
+
+  <text x="676" y="422" class="s" font-size="12" font-weight="700" fill="#1E293B">Track 4 · Ed25519 / Fencing / CAS / os.Root (8 probes)</text>
+  <rect x="676" y="430" width="460" height="12" rx="4" fill="#FFE4E6" stroke="#FDA4AF" stroke-width="0.8"/>
+  <text x="1148" y="440" class="m" font-size="11" font-weight="700" fill="#BE123C">0/8 (0%)</text>
+  <rect x="676" y="446" width="460" height="16" rx="4" fill="#D1FAE5"/>
+  <rect x="676" y="446" width="460" height="16" rx="4" fill="#059669"/>
+  <text x="1148" y="458" class="m" font-size="11.5" font-weight="700" fill="#047857">8/8 (100%)</text>
+
+  <!-- Latency Sub-table -->
+  <line x1="676" y1="494" x2="1232" y2="494" stroke="#E2E8F0"/>
+  <text x="676" y="516" class="s" font-size="13.5" font-weight="700" fill="#0F172A">Measured Latency Profile (P50 / P95 ms)</text>
+  <text x="686" y="534" class="s" font-size="11" font-weight="700" fill="#64748B">Operation</text>
+  <text x="1120" y="534" text-anchor="end" class="m" font-size="11" font-weight="700" fill="#64748B">P50</text>
+  <text x="1220" y="534" text-anchor="end" class="m" font-size="11" font-weight="700" fill="#64748B">P95</text>
+  
+  <rect x="676" y="540" width="556" height="26" rx="4" fill="#F8FAFC"/>
+  <text x="686" y="557" class="s" font-size="11.5" font-weight="600" fill="#BE123C">Baseline: Read All Docs (4 Modules)</text>
+  <text x="1120" y="557" text-anchor="end" class="m" font-size="11.5" font-weight="700" fill="#BE123C">2.63 ms</text>
+  <text x="1220" y="557" text-anchor="end" class="m" font-size="11.5" font-weight="600" fill="#475569">7.73 ms</text>
+
+  <rect x="676" y="570" width="556" height="26" rx="4" fill="#FFFFFF"/>
+  <text x="686" y="587" class="s" font-size="11.5" font-weight="700" fill="#0F172A">Phycord: CASStatus (.alang-cas)</text>
+  <text x="1120" y="587" text-anchor="end" class="m" font-size="11.5" font-weight="700" fill="#0B7285">2.45 ms</text>
+  <text x="1220" y="587" text-anchor="end" class="m" font-size="11.5" font-weight="600" fill="#475569">3.45 ms</text>
+
+  <rect x="676" y="600" width="556" height="26" rx="4" fill="#F8FAFC"/>
+  <text x="686" y="617" class="s" font-size="11.5" font-weight="700" fill="#0F172A">Phycord: Focus (Sparse Stage)</text>
+  <text x="1120" y="617" text-anchor="end" class="m" font-size="11.5" font-weight="700" fill="#0B7285">1.81 ms</text>
+  <text x="1220" y="617" text-anchor="end" class="m" font-size="11.5" font-weight="600" fill="#475569">2.75 ms</text>
+
+  <rect x="676" y="630" width="556" height="26" rx="4" fill="#FFFFFF"/>
+  <text x="686" y="647" class="s" font-size="11.5" font-weight="700" fill="#0F172A">Phycord: SenseWithTopology (3-Hop)</text>
+  <text x="1120" y="647" text-anchor="end" class="m" font-size="11.5" font-weight="700" fill="#0B7285">&lt;0.5 ms</text>
+  <text x="1220" y="647" text-anchor="end" class="m" font-size="11.5" font-weight="600" fill="#475569">0.84 ms</text>
+
+  <rect x="676" y="660" width="556" height="26" rx="4" fill="#F8FAFC"/>
+  <text x="686" y="677" class="s" font-size="11.5" font-weight="700" fill="#0F172A">Phycord: Gate (Ed25519 + A-Lang + CAS)</text>
+  <text x="1120" y="677" text-anchor="end" class="m" font-size="11.5" font-weight="700" fill="#0B7285">7.73 ms</text>
+  <text x="1220" y="677" text-anchor="end" class="m" font-size="11.5" font-weight="600" fill="#475569">11.38 ms</text>
+
+  <!-- Footer -->
+  <text x="32" y="742" class="m" font-size="11.5" fill="#64748B">Phycord v2.0 Empirical A/B Telemetry · Generated 2026-12-09T09:05:46Z</text>
+  <text x="1248" y="742" text-anchor="end" class="m" font-size="11.5" fill="#64748B">docs/benchmarks/ab_telemetry.json</text>
+</svg>
