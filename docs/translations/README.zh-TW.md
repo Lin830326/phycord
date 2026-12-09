@@ -40,10 +40,6 @@ AI Agent 很擅長讀程式碼與快速探索專案，但只要歷經 **跨視�
 - **128-bit 定點主觀邏輯與 3-Hop 拓撲電導（`sense`）。** 五符號（`+` `-` `x` `~` `!`）以純整數查表半衰期衰減與 Jøsang Cumulative Belief Fusion 計算 `OpinionPPM`，透過 `EvidenceHash` 自動壓制回音室重複報錯、將未驗證 AI 紅盾 `x` 隔離於 `proposed` 池防誤殺，並沿 `graphify-out/graph.json` 傳播上游爆炸半徑紅盾。
 - **零信任 Ed25519 誓約、單調 Fencing 與 `os.Root` 沙盒（`gate`）。** 啟用 `.phycord/trust/keys.json` 後，高風險不可逆動作（`deploy_prod`、`publish_dw`、`contain_target`、`apply_canary`）物理拒收 Agent 自簽 `--human-signoff` 旗標，強制核對綁定 Scope/SpecSHA256/TargetDigest 之 `phcap_v1_...` 簽章、`≤ 500 ms` Fail-Closed 撤銷新鮮度、單調 `FencingToken`、`IdempotencyKey` 冪等重播與 MVCC `SaveRunCAS`。
 
-<p align="center">
-  <img src="../../docs/assets/phycord_vs_baseline.svg" alt="無 Phycord vs. 有 Phycord v2.0 全景對照圖" width="880"/>
-</p>
-
 ---
 
 ## 實機 A/B 對照測試：無 Phycord vs. 有 Phycord v2.0
@@ -208,7 +204,7 @@ phycord/
 ├── bench/ab/                    # 4 軌道、20 項探針實機 A/B 對照測試套件 (ab_benchmark_test.go)
 ├── skills/phycord/SKILL.md      # 條件觸發四腦區實戰技能手冊
 └── docs/
-    ├── assets/                  # 透明 Logo、Hero Banner 與中英架構對照圖
+    ├── assets/                  # 透明 Logo 與 Hero Banner
     ├── benchmarks/              # A/B 實測遙測 JSON、雙語報告與 SVG 圖表
     └── translations/            # 繁體中文說明文件鏡像 (README.zh-TW.md)
 ```

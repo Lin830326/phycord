@@ -40,10 +40,6 @@ AI agents explore repositories quickly, yet across fresh windows, `/compact` sum
 - **128-bit subjective logic & 3-hop topology conductance (`sense`).** Five stigmergy symbols (`+`, `-`, `x`, `~`, `!`) decay with pure-integer lookup half-lives and Jøsang Cumulative Belief Fusion (`OpinionPPM`), deduplicate subagent echo chambers via `EvidenceHash`, quarantine unverified AI `x` shields into `proposed`, and propagate upstream red shields across `graphify-out/graph.json`.
 - **Zero-trust Ed25519 vows, monotonic fencing & `os.Root` (`gate`).** High-privilege transitions (`deploy_prod`, `publish_dw`, `contain_target`, `apply_canary`) reject `--human-signoff` self-signing whenever `.phycord/trust/keys.json` is active, requiring scoped `phcap_v1_...` tokens, `≤ 500 ms` Fail-Closed revocation freshness, monotonic `FencingToken`, `IdempotencyKey` replay, and MVCC `SaveRunCAS`.
 
-<p align="center">
-  <img src="docs/assets/phycord_vs_baseline.en.svg" alt="Without Phycord vs. With Phycord v2.0 Architecture Comparison" width="880"/>
-</p>
-
 ---
 
 ## Empirical A/B Benchmark: Without Phycord vs. With Phycord v2.0
@@ -208,7 +204,7 @@ phycord/
 ├── bench/ab/                    # 4-track, 20-probe Empirical A/B Benchmark Suite (ab_benchmark_test.go)
 ├── skills/phycord/SKILL.md      # Conditional Four-Brain Agent Skill for coding assistants
 └── docs/
-    ├── assets/                  # Transparent logo, hero banner & architecture comparison SVGs
+    ├── assets/                  # Transparent logo & hero banner
     ├── benchmarks/              # A/B telemetry JSON, bilingual reports & rendered SVG charts
     └── translations/            # Traditional Chinese README mirror (README.zh-TW.md)
 ```
