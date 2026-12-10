@@ -94,57 +94,90 @@ Read the full 28-probe breakdown, latency percentiles, and honest methodology in
 
 ## Get started in 30 seconds
 
-### 1. Verify formal specs, run tests & build (Windows PowerShell 5.1)
+Phycord ships as a **single zero-dependency Go binary** with Z3-proven state machines (`internal/generated/`) and built-in enterprise specs embedded — **you do not need Z3 or `alang` installed to run it**.
+
+### 1. Install (`macOS` / `Linux` / `Windows`)
+
+```bash
+go install github.com/Lin830326/phycord/cmd/phycord@latest
+```
+
+Or build from source:
+
+```bash
+git clone https://github.com/Lin830326/phycord.git
+cd phycord
+go build -o bin/phycord ./cmd/phycord   # use bin/phycord.exe on Windows
+```
+
+### 2. Connect as a 15-tool MCP Server (Claude Desktop / Cursor / Antigravity)
+
+Add this to your MCP client config (`mcpServers`). All 15 tools support an optional `workspace` argument for multi-workspace sessions:
+
+```json
+{
+  "mcpServers": {
+    "phycord": {
+      "command": "phycord",
+      "args": ["mcp", "--workspace", "/path/to/your/repo"]
+    }
+  }
+}
+```
+
+### 3. Core CLI, Zero-Trust Vow & Bio-Navigation workflow
+
+```bash
+# Inspect registered enterprise dimensions, certs, and crystallized CAS ledger
+phycord modules
+phycord cas-status
+
+# Initialize a tenant-scoped run (locks policy.alang SHA-256) and wake active stage only
+phycord init-run --module release --run-id rel-001 --tenant yfy-prod
+phycord focus --module release --run-id rel-001
+phycord sense --module release
+
+# Register public key in .phycord/trust/keys.json and sign a scoped capability token
+phycord keygen --key-id lead-human --role human --actor alice
+phycord sign-vow --priv-seed <hex> --key-id lead-human --tenant yfy-prod --run-id rel-001 --module release --action deploy_prod --targets aimcp-prod
+
+# Pass deterministic gates with capability token, idempotency key, and target blast-radius check
+phycord gate --run-id rel-001 --action pass_tests --tests-passed
+phycord gate --run-id rel-001 --action deploy_prod --maintenance-approved --traffic-drained --backup-verified --targets aimcp-prod --capability-token phcap_v1_... --idempotency-key deploy-rel-001
+
+# Record directed multi-channel stigmergy signal (with EvidenceHash anti-echo dedup) or propose a lesson note
+phycord mark --module release --from-target app-api --target db-core --channel latency --symbol ! --note "P99 tail spike" --evidence-hash abc123 --epistemic-tier grounded
+phycord note --module release --content "Verify connection pool drain before blue-green swap"
+
+# Subterranean biomimetic navigation: geomagnetic align, Pocket-Gopher branch/backtrack & Golden-Mole seismic scan
+phycord navigate --op align --run-id rel-001 --targets aimcp-prod --intent-anchor "prod-rollout"
+phycord navigate --op fork_branch --run-id rel-001 --branch-id speculative-fix
+phycord navigate --op gopher_backtrack --run-id rel-001
+phycord navigate --op seismic_scan --module release
+
+# Launch 15-tool native stdio MCP server or HTTP Gate Server (with POST /navigate)
+phycord mcp --workspace .
+phycord serve --workspace . --addr 127.0.0.1:8787
+```
+
+### 4. Run the Empirical A/B Benchmark yourself
+
+```bash
+go test -count=1 -v ./bench/ab
+go test -bench=BenchmarkAB_ -benchmem ./bench/ab
+```
+
+### 5. Optional: Re-verify formal specs with Z3 & A-Lang (Contributors)
+
+If you modify `specs/**/*.alang`, re-verify the Z3 proofs and run the full test suite:
 
 ```powershell
+# Example on Windows PowerShell 5.1 (ensure z3 and alang are on PATH)
 $z3Bin = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\Microsoft.Z3_Microsoft.Winget.Source_8wekyb3d8bbwe\z3-5.1.0-x64-win\bin"
 $env:PATH = "$z3Bin;C:\Program Files\Go\bin;$env:USERPROFILE\.local\bin;$env:PATH"
 alang check specs/ --z3 --strict
 go vet ./...
 go test -count=1 -v ./...
-go build -o bin/phycord.exe ./cmd/phycord
-```
-
-### 2. Core CLI, Zero-Trust Vow & MCP workflow
-
-```powershell
-# Inspect registered enterprise dimensions, certs, and crystallized CAS ledger
-./bin/phycord.exe modules
-./bin/phycord.exe cas-status
-
-# Initialize a tenant-scoped run (locks policy.alang SHA-256) and wake active stage only
-./bin/phycord.exe init-run --module release --run-id rel-001 --tenant yfy-prod
-./bin/phycord.exe focus --module release --run-id rel-001
-./bin/phycord.exe sense --module release
-
-# Register public key in .phycord/trust/keys.json and sign a scoped capability token
-./bin/phycord.exe keygen --key-id lead-human --role human --actor alice
-./bin/phycord.exe sign-vow --priv-seed <hex> --key-id lead-human --tenant yfy-prod --run-id rel-001 --module release --action deploy_prod --targets aimcp-prod
-
-# Pass deterministic gates with capability token, idempotency key, and target blast-radius check
-./bin/phycord.exe gate --run-id rel-001 --action pass_tests --tests-passed
-./bin/phycord.exe gate --run-id rel-001 --action deploy_prod --maintenance-approved --traffic-drained --backup-verified --targets aimcp-prod --capability-token phcap_v1_... --idempotency-key deploy-rel-001
-
-# Record directed multi-channel stigmergy signal (with EvidenceHash anti-echo dedup) or propose a lesson note
-./bin/phycord.exe mark --module release --from-target app-api --target db-core --channel latency --symbol ! --note "P99 tail spike" --evidence-hash abc123 --epistemic-tier grounded
-./bin/phycord.exe note --module release --content "Verify connection pool drain before blue-green swap"
-
-# Subterranean biomimetic navigation: geomagnetic align, Pocket-Gopher branch/backtrack, epoch rotation & Golden-Mole seismic scan
-./bin/phycord.exe navigate --op align --run-id rel-001 --targets aimcp-prod --intent-anchor "prod-rollout"
-./bin/phycord.exe navigate --op fork_branch --run-id rel-001 --branch-id speculative-fix
-./bin/phycord.exe navigate --op gopher_backtrack --run-id rel-001
-./bin/phycord.exe navigate --op seismic_scan --module release
-
-# Launch 15-tool native stdio MCP server or HTTP Gate Server (with POST /navigate)
-./bin/phycord.exe mcp --workspace .
-./bin/phycord.exe serve --workspace . --addr 127.0.0.1:8787
-```
-
-### 3. Run the Empirical A/B Benchmark yourself
-
-```powershell
-go test -count=1 -v ./bench/ab
-go test -bench=BenchmarkAB_ -benchmem ./bench/ab
 ```
 
 ---

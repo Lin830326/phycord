@@ -94,57 +94,90 @@ AI Agent 很擅長讀程式碼與快速探索專案，但只要歷經 **跨視�
 
 ## 30 秒快速上手
 
-### 1. 驗證形式化規格、執行測試與編譯（Windows PowerShell 5.1）
+Phycord 編譯為**單一零依賴 Go 執行檔**，已內嵌經 Z3 證明的狀態機（`internal/generated/`）與預設企業維度規格——**執行時不需要預先安裝 Z3 或 `alang`**。
+
+### 1. 安裝（`macOS` / `Linux` / `Windows`）
+
+```bash
+go install github.com/Lin830326/phycord/cmd/phycord@latest
+```
+
+或從原始碼編譯：
+
+```bash
+git clone https://github.com/Lin830326/phycord.git
+cd phycord
+go build -o bin/phycord ./cmd/phycord   # Windows 請改為 bin/phycord.exe
+```
+
+### 2. 接入 15 支工具的 MCP Server（Claude Desktop / Cursor / Antigravity）
+
+將以下設定加入你的 MCP 客戶端（`mcpServers`）。15 支工具皆支援選填 `workspace` 參數以進行跨工作區協作：
+
+```json
+{
+  "mcpServers": {
+    "phycord": {
+      "command": "phycord",
+      "args": ["mcp", "--workspace", "/path/to/your/repo"]
+    }
+  }
+}
+```
+
+### 3. 核心 CLI、零信任簽核與仿生導航工作流
+
+```bash
+# 盤點已註冊企業維度模組、憑證與 .alang-cas 結晶帳本
+phycord modules
+phycord cas-status
+
+# 初始化租戶流程（鎖定 policy.alang SHA-256），並僅喚醒當前階段指引
+phycord init-run --module release --run-id rel-001 --tenant yfy-prod
+phycord focus --module release --run-id rel-001
+phycord sense --module release
+
+# 建立 .phycord/trust/keys.json 公鑰庫並簽發單次動作 Capability Token
+phycord keygen --key-id lead-human --role human --actor alice
+phycord sign-vow --priv-seed <hex> --key-id lead-human --tenant yfy-prod --run-id rel-001 --module release --action deploy_prod --targets aimcp-prod
+
+# 過閘（支援 Capability Token、IdempotencyKey 與目標爆炸半徑紅盾檢查）
+phycord gate --run-id rel-001 --action pass_tests --tests-passed
+phycord gate --run-id rel-001 --action deploy_prod --maintenance-approved --traffic-drained --backup-verified --targets aimcp-prod --capability-token phcap_v1_... --idempotency-key deploy-rel-001
+
+# 留痕（支援有向邊、四通道費洛蒙與 EvidenceHash 回音去重）與提報避坑筆記
+phycord mark --module release --from-target app-api --target db-core --channel latency --symbol ! --note "P99 tail spike" --evidence-hash abc123 --epistemic-tier grounded
+phycord note --module release --content "藍綠切換前務必確認連線池已完全排空"
+
+# 仿生地下空間導航：地磁錨定、囊鼠分岔與無損倒車、金鼴震動波場掃描
+phycord navigate --op align --run-id rel-001 --targets aimcp-prod --intent-anchor "prod-rollout"
+phycord navigate --op fork_branch --run-id rel-001 --branch-id speculative-fix
+phycord navigate --op gopher_backtrack --run-id rel-001
+phycord navigate --op seismic_scan --module release
+
+# 啟動 15 支工具的 Native stdio MCP Server 或 HTTP Gate Server（含 POST /navigate）
+phycord mcp --workspace .
+phycord serve --workspace . --addr 127.0.0.1:8787
+```
+
+### 4. 在本機重跑實機 A/B 對照測試
+
+```bash
+go test -count=1 -v ./bench/ab
+go test -bench=BenchmarkAB_ -benchmem ./bench/ab
+```
+
+### 5. 選用：使用 Z3 與 A-Lang 重驗形式化規格（貢獻者適用）
+
+若有修改 `specs/**/*.alang`，可依下列步驟重驗 Z3 證明並執行完整測試：
 
 ```powershell
+# Windows PowerShell 5.1 範例（請確認 z3 與 alang 已加入 PATH）
 $z3Bin = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\Microsoft.Z3_Microsoft.Winget.Source_8wekyb3d8bbwe\z3-5.1.0-x64-win\bin"
 $env:PATH = "$z3Bin;C:\Program Files\Go\bin;$env:USERPROFILE\.local\bin;$env:PATH"
 alang check specs/ --z3 --strict
 go vet ./...
 go test -count=1 -v ./...
-go build -o bin/phycord.exe ./cmd/phycord
-```
-
-### 2. 核心 CLI、零信任簽核與 MCP 工作流
-
-```powershell
-# 盤點已註冊企業維度模組、憑證與 .alang-cas 結晶帳本
-./bin/phycord.exe modules
-./bin/phycord.exe cas-status
-
-# 初始化租戶流程（鎖定 policy.alang SHA-256），並僅喚醒當前階段指引
-./bin/phycord.exe init-run --module release --run-id rel-001 --tenant yfy-prod
-./bin/phycord.exe focus --module release --run-id rel-001
-./bin/phycord.exe sense --module release
-
-# 建立 .phycord/trust/keys.json 公鑰庫並簽發單次動作 Capability Token
-./bin/phycord.exe keygen --key-id lead-human --role human --actor alice
-./bin/phycord.exe sign-vow --priv-seed <hex> --key-id lead-human --tenant yfy-prod --run-id rel-001 --module release --action deploy_prod --targets aimcp-prod
-
-# 過閘（支援 Capability Token、IdempotencyKey 與目標爆炸半徑紅盾檢查）
-./bin/phycord.exe gate --run-id rel-001 --action pass_tests --tests-passed
-./bin/phycord.exe gate --run-id rel-001 --action deploy_prod --maintenance-approved --traffic-drained --backup-verified --targets aimcp-prod --capability-token phcap_v1_... --idempotency-key deploy-rel-001
-
-# 留痕（支援有向邊、四通道費洛蒙與 EvidenceHash 回音去重）與提報避坑筆記
-./bin/phycord.exe mark --module release --from-target app-api --target db-core --channel latency --symbol ! --note "P99 tail spike" --evidence-hash abc123 --epistemic-tier grounded
-./bin/phycord.exe note --module release --content "藍綠切換前務必確認連線池已完全排空"
-
-# 仿生地下空間導航：地磁錨定、囊鼠分岔與無損倒車、授權磁極旋轉、金鼴震動波場掃描
-./bin/phycord.exe navigate --op align --run-id rel-001 --targets aimcp-prod --intent-anchor "prod-rollout"
-./bin/phycord.exe navigate --op fork_branch --run-id rel-001 --branch-id speculative-fix
-./bin/phycord.exe navigate --op gopher_backtrack --run-id rel-001
-./bin/phycord.exe navigate --op seismic_scan --module release
-
-# 啟動 15 支工具的 Native stdio MCP Server 或 HTTP Gate Server（含 POST /navigate）
-./bin/phycord.exe mcp --workspace .
-./bin/phycord.exe serve --workspace . --addr 127.0.0.1:8787
-```
-
-### 3. 在本機重跑實機 A/B 對照測試
-
-```powershell
-go test -count=1 -v ./bench/ab
-go test -bench=BenchmarkAB_ -benchmem ./bench/ab
 ```
 
 ---
