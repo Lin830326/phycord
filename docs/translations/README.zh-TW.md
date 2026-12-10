@@ -37,10 +37,10 @@ AI Agent 很擅長讀程式碼與快速探索專案，但只要歷經 **跨視�
 
 ### 為什麼團隊與 AI Agent 需要 Phycord v3.0
 
-- **終結失憶稅與真實 Merkle 驗算（`cas-status` + `focus`）。** `/compact` 或新視窗進場時不必再重讀數十 KB 的全量 Runbook 與歷史日誌；Phycord 先喚醒 `.alang-cas` 結晶不變量並實算 RFC-6962 Merkle 根雜湊，再精準切出當前 `<!-- stage:<state> -->` 階段指引與已驗證筆記（**體積縮減 `12.07×`**、**無關階段 `0` 洩漏**、`Focus` P50 **`1.82 ms`**）。
+- **終結失憶稅與真實 Merkle 驗算（`cas-status` + `focus` + `step`）。** `/compact` 或新視窗進場時不必再重讀數十 KB 的全量 Runbook 與歷史日誌；Phycord 先喚醒 `.alang-cas` 結晶不變量並實算 RFC-6962 Merkle 根雜湊，再精準切出當前 `<!-- stage:<state> -->` 階段指引（**體積縮減 `12.07×`**、**無關階段 `0` 洩漏**、`Focus` P50 **`1.82 ms`**），並於頂部置頂顯示 `actionable_checklist`（整合口述臨時政策 `[RUN_TODO]`、已審核與未審核做法筆記絕不遮蔽）與顯式子步驟進度追蹤（`phycord step --done/--todo`）。
 - **四大仿生地下空間導航引擎（`navigate` / `internal/bionav`）。** 以 16 維 128-bit 定點地磁軸落實**盲鼴鼠繞障切回（Spalax Snapback）**與**裸鼴鼠授權磁極旋轉遷移（`rotate_epoch`）**；透過**歐洲鼴鼠前庭路徑整合**在 3 步內熔斷原地鬼打牆極限環（直線效率 `< 200,000 PPM`）；並支援**囊鼠 Copy-on-Write 覓食支道分岔與無損逆向倒車（`fork_branch` / `gopher_backtrack`）**，支道失敗時主幹道閘門與重工預算 0 污染。
 - **白蟻三維環境梯度與金鼴低頻震動波場（`sense`）。** 依反向 Katz 結構深度動態擴展爆炸半徑（`3..8` Hops）並自動收緊深層核心先驗、以四級 $\text{CO}_2$ 代謝濃度實施窒息背壓（`≥ 850,000 PPM`）、支援切葉蟻四通道有向費洛蒙（`safety` / `latency` / `integrity` / `throughput`），並以**金鼴圖拉普拉斯波場求解器**將多路下游微逾時（`!`）與摩擦（`-`）做建設性共振疊加，在紅盾爆發前即提早預警隔離（`≥ 800,000 PPM`）。
-- **零信任 Ed25519 誓約、跨行程核心鎖與原子提交（`gate`）。** 啟用 `.phycord/trust/keys.json` 後物理拒收 Agent 自簽 `--human-signoff`，強化 `strict_mode.json` 刪檔防篡改 `≤ 500 ms` Fail-Closed 撤銷、目標子圖精確紅盾裁剪（不誤殺無關節點）、跨租戶／跨 Run 隔離的 `IdempotencyKey`、Torn-WAL 斷電半寫自癒，以及「先 `SaveRunCAS`、成功後再 `CommitFence`」的原子順序，杜絕衝突時燒毀人類憑證。
+- **零信任 Ed25519 誓約、跨行程核心鎖與原子提交（`gate`）。** CLI 與 MCP 對高風險過閘動作**預設強制零信任簽章驗核**（本機開發需顯式 `--allow-unsigned-dev`，絕不放行 Agent 自簽 `--human-signoff`），強化 `strict_mode.json` 刪檔防篡改 `≤ 500 ms` Fail-Closed 撤銷、目標子圖精確紅盾裁剪（不誤殺無關節點）、跨租戶／跨 Run 隔離的 `IdempotencyKey`、Torn-WAL 斷電半寫自癒，以及「先 `SaveRunCAS`、成功後再 `CommitFence`」的原子順序，杜絕衝突時燒毀人類憑證。
 
 ---
 
