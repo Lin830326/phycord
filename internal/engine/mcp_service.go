@@ -81,7 +81,7 @@ func (s *MCPService) Focus(ctx context.Context, req mcpserver.FocusRequest) (any
 		return nil, fmt.Errorf("module is required")
 	}
 	return s.withEngine(req.Workspace, func(eng *Engine) (any, error) {
-		return eng.Focus(req.Module, req.RunID)
+		return eng.FocusWithOptions(req.Module, req.RunID, req.Verbose)
 	})
 }
 
@@ -107,11 +107,55 @@ func (s *MCPService) Pending(ctx context.Context, req mcpserver.PendingRequest) 
 	})
 }
 
+var knownMCPGateParams = map[string]bool{
+	"tests_passed": true, "failed_tests": true, "ci_green": true, "head_sha_matched": true,
+	"human_signoff": true, "maintenance_approved": true, "traffic_drained": true,
+	"backup_verified": true, "snapshot_available": true, "deploy_failed_or_aborted": true,
+	"artifacts_valid": true, "attempt": true, "max_attempts": true,
+	"requires_human_signoff": true, "verifier_attested": true,
+	// data_etl
+	"schema_hash_matched": true, "breaking_drift_detected": true,
+	"source_schema_version": true, "target_schema_version": true,
+	"row_count_diff": true, "amount_diff_cents": true, "reconcile_verified": true,
+	"backup_snapshot_ready": true,
+	// sec_incident
+	"severity": true, "incident_confirmed": true, "blast_radius_scoped": true,
+	"isolation_safe": true, "worm_locked": true, "evidence_hash_valid": true,
+	"forensic_chain_intact": true, "recovery_verified": true,
+	// infra_change
+	"plan_sha_valid": true, "plan_sha_len": true, "drift_detected": true,
+	"blast_radius_ok": true, "rollback_plan_ready": true,
+}
+
+var mcpGateParamHints = map[string]string{
+	"sha_match":   "head_sha_matched",
+	"sha_matched": "head_sha_matched",
+	"head_sha":    "head_sha_matched",
+	"drained":     "traffic_drained",
+	"backup":      "backup_verified",
+	"maint":       "maintenance_approved",
+	"signoff":     "human_signoff",
+	"tests_ok":    "tests_passed",
+}
+
 func (s *MCPService) Gate(ctx context.Context, req mcpserver.GateRequest) (any, error) {
 	if strings.TrimSpace(req.RunID) == "" || strings.TrimSpace(req.Action) == "" {
 		return nil, fmt.Errorf("run_id and action are required")
 	}
+	for k := range req.Params {
+		if !knownMCPGateParams[k] {
+			if hint, ok := mcpGateParamHints[k]; ok {
+				return nil, fmt.Errorf("unknown gate param %q (did you mean %q?)", k, hint)
+			}
+			return nil, fmt.Errorf("unknown gate param %q (check phycord_gate schema for exact parameter names)", k)
+		}
+	}
+	requireVow := true
+	if req.RequireSignedVow != nil {
+		requireVow = *req.RequireSignedVow
+	}
 	p := GateParams{
+		Module:                strings.TrimSpace(req.Module),
 		TestsPassed:           module.BoolParam(req.Params, "tests_passed"),
 		FailedTests:           module.Int64Param(req.Params, "failed_tests", 0),
 		CIGreen:               module.BoolParam(req.Params, "ci_green"),
@@ -128,7 +172,7 @@ func (s *MCPService) Gate(ctx context.Context, req mcpserver.GateRequest) (any, 
 		RequiresHumanSignoff:  module.BoolParam(req.Params, "requires_human_signoff"),
 		VerifierAttested:      module.BoolParam(req.Params, "verifier_attested"),
 		CapabilityTokens:      req.CapabilityTokens,
-		RequireSignedVow:      req.RequireSignedVow,
+		RequireSignedVow:      requireVow,
 		IdempotencyKey:        req.IdempotencyKey,
 		Targets:               req.Targets,
 		TenantID:              req.TenantID,
@@ -140,14 +184,24 @@ func (s *MCPService) Gate(ctx context.Context, req mcpserver.GateRequest) (any, 
 }
 
 func (s *MCPService) Mark(ctx context.Context, req mcpserver.MarkRequest) (any, error) {
+	if strings.TrimSpace(req.RunID) != "" && strings.TrimSpace(req.Step) != "" && strings.TrimSpace(req.Target) == "" {
+		return s.withEngine(req.Workspace, func(eng *Engine) (any, error) {
+			return eng.RecordStageStep(req.RunID, req.Step)
+		})
+	}
 	if strings.TrimSpace(req.Module) == "" || strings.TrimSpace(req.Target) == "" || strings.TrimSpace(req.Symbol) == "" {
-		return nil, fmt.Errorf("module, target, and symbol are required")
+		return nil, fmt.Errorf("module, target, and symbol are required (or run_id + step for stage sub-step tracking)")
 	}
 	actor := strings.TrimSpace(req.Actor)
 	if actor == "" {
 		actor = "agent"
 	}
 	return s.withEngine(req.Workspace, func(eng *Engine) (any, error) {
+		if strings.TrimSpace(req.RunID) != "" && strings.TrimSpace(req.Step) != "" {
+			if _, err := eng.RecordStageStep(req.RunID, req.Step); err != nil {
+				return nil, err
+			}
+		}
 		return signal.MarkWithOptions(
 			eng.ws,
 			signal.MarkOptions{
@@ -169,11 +223,22 @@ func (s *MCPService) Mark(ctx context.Context, req mcpserver.MarkRequest) (any, 
 }
 
 func (s *MCPService) ProposeNote(ctx context.Context, req mcpserver.NoteRequest) (any, error) {
-	if strings.TrimSpace(req.Module) == "" || strings.TrimSpace(req.Content) == "" {
+	if strings.TrimSpace(req.Content) == "" {
+		return nil, fmt.Errorf("content is required")
+	}
+	if req.RunTodo {
+		if strings.TrimSpace(req.RunID) == "" {
+			return nil, fmt.Errorf("run_id is required when run_todo=true")
+		}
+		return s.withEngine(req.Workspace, func(eng *Engine) (any, error) {
+			return eng.AddRunTodo(req.RunID, req.Content)
+		})
+	}
+	if strings.TrimSpace(req.Module) == "" {
 		return nil, fmt.Errorf("module and content are required")
 	}
 	return s.withEngine(req.Workspace, func(eng *Engine) (any, error) {
-		return eng.ProposeNote(req.Module, req.Content)
+		return eng.ProposeNoteWithMeta(req.Module, req.Content, req.Stage, req.Action)
 	})
 }
 

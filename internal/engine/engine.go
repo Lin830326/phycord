@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"os"
 	"path"
 	"regexp"
 	"sort"
@@ -304,14 +305,18 @@ func (e *Engine) InitRunWithTenant(mod, runID, tenantID string) (store.RunState,
 }
 
 type FocusResult struct {
-	Module        string                 `json:"module"`
-	Run           *store.RunState        `json:"run,omitempty"`
-	CurrentStage  string                 `json:"current_stage"`
-	SpecSHA256    string                 `json:"spec_sha256"`
-	SpecDrifted   bool                   `json:"spec_drifted"`
-	StageGuidance string                 `json:"stage_guidance"`
-	VerifiedNotes []store.Note           `json:"verified_notes,omitempty"`
-	Signals       []signal.TargetSummary `json:"signals,omitempty"`
+	Module              string                 `json:"module"`
+	RunID               string                 `json:"run_id,omitempty"`
+	CurrentStage        string                 `json:"current_stage"`
+	ActionableChecklist []string               `json:"actionable_checklist,omitempty"`
+	CompletedStageSteps []string               `json:"completed_stage_steps,omitempty"`
+	StageGuidance       string                 `json:"stage_guidance"`
+	SpecSHA256          string                 `json:"spec_sha256"`
+	SpecDrifted         bool                   `json:"spec_drifted"`
+	VerifiedNotes       []store.Note           `json:"verified_notes,omitempty"`
+	ProposedNotes       []store.Note           `json:"proposed_notes,omitempty"`
+	Signals             []signal.TargetSummary `json:"signals,omitempty"`
+	Run                 *store.RunState        `json:"run,omitempty"`
 }
 
 // extractStageSection extracts only <!-- stage:<stage> --> ... <!-- /stage:<stage> -->.
@@ -326,8 +331,13 @@ func extractStageSection(markdown, stage string) string {
 	return strings.TrimSpace(m[1])
 }
 
-// Focus returns the minimal, sparse-activated context for the current stage.
+// Focus returns the minimal, sparse-activated context for the current stage (history omitted by default to save tokens).
 func (e *Engine) Focus(mod, runID string) (FocusResult, error) {
+	return e.FocusWithOptions(mod, runID, false)
+}
+
+// FocusWithOptions returns sparse-activated stage context; set verbose=true to include full Run.History.
+func (e *Engine) FocusWithOptions(mod, runID string, verbose bool) (FocusResult, error) {
 	currentHash, err := e.computeSpecHash(mod)
 	if err != nil {
 		return FocusResult{}, err
@@ -358,9 +368,20 @@ func (e *Engine) Focus(mod, runID string) (FocusResult, error) {
 
 	stage := e.initialStateForModule(mod)
 	specDrifted := false
+	resolvedRunID := ""
+	var completedSteps []string
+	var checklist []string
+
 	if activeRun != nil {
+		resolvedRunID = activeRun.RunID
 		stage = activeRun.State
 		specDrifted = activeRun.SpecSHA256 != currentHash
+		if activeRun.StageSteps != nil && len(activeRun.StageSteps[stage]) > 0 {
+			completedSteps = append([]string(nil), activeRun.StageSteps[stage]...)
+		}
+		for _, td := range activeRun.RunTodos {
+			checklist = append(checklist, "[RUN_TODO] "+td)
+		}
 	}
 
 	guidance := ""
@@ -379,9 +400,20 @@ func (e *Engine) Focus(mod, runID string) (FocusResult, error) {
 		return FocusResult{}, err
 	}
 	var verifiedNotes []store.Note
+	var proposedNotes []store.Note
 	for _, n := range allNotes {
-		if n.Status == store.NoteVerified {
+		stageMatches := n.Stage == "" || n.Stage == stage
+		switch n.Status {
+		case store.NoteVerified:
 			verifiedNotes = append(verifiedNotes, n)
+			if stageMatches {
+				checklist = append(checklist, "[VERIFIED] "+n.Content)
+			}
+		case store.NoteProposed:
+			proposedNotes = append(proposedNotes, n)
+			if stageMatches {
+				checklist = append(checklist, "[UNVERIFIED] "+n.Content)
+			}
 		}
 	}
 
@@ -390,16 +422,84 @@ func (e *Engine) Focus(mod, runID string) (FocusResult, error) {
 		return FocusResult{}, err
 	}
 
+	var runOut *store.RunState
+	if activeRun != nil {
+		cp := *activeRun
+		if !verbose {
+			cp.History = nil
+		}
+		runOut = &cp
+	}
+
 	return FocusResult{
-		Module:        mod,
-		Run:           activeRun,
-		CurrentStage:  stage,
-		SpecSHA256:    currentHash,
-		SpecDrifted:   specDrifted,
-		StageGuidance: guidance,
-		VerifiedNotes: verifiedNotes,
-		Signals:       sigs,
+		Module:              mod,
+		RunID:               resolvedRunID,
+		CurrentStage:        stage,
+		ActionableChecklist: checklist,
+		CompletedStageSteps: completedSteps,
+		StageGuidance:       guidance,
+		SpecSHA256:          currentHash,
+		SpecDrifted:         specDrifted,
+		VerifiedNotes:       verifiedNotes,
+		ProposedNotes:       proposedNotes,
+		Signals:             sigs,
+		Run:                 runOut,
 	}, nil
+}
+
+// RecordStageStep records a completed sub-step inside the run's current stage so subsequent sessions never re-run drain/backup.
+func (e *Engine) RecordStageStep(runID, stepName string) (store.RunState, error) {
+	stepName = strings.TrimSpace(stepName)
+	if stepName == "" {
+		return store.RunState{}, fmt.Errorf("engine: step name must not be empty")
+	}
+	run, err := e.store.LoadRun(strings.TrimSpace(runID))
+	if err != nil {
+		return store.RunState{}, err
+	}
+	if run.StageSteps == nil {
+		run.StageSteps = map[string][]string{}
+	}
+	already := false
+	for _, existing := range run.StageSteps[run.State] {
+		if existing == stepName {
+			already = true
+			break
+		}
+	}
+	if !already {
+		run.StageSteps[run.State] = append(run.StageSteps[run.State], stepName)
+	}
+	run.UpdatedAt = e.nowFn()
+	if err := e.store.SaveRunCAS(run.Version, run); err != nil {
+		return store.RunState{}, err
+	}
+	run.Version++
+	return run, nil
+}
+
+// AddRunTodo records an immediate run-scoped policy or checklist item (no human review delay; scoped strictly to this run).
+func (e *Engine) AddRunTodo(runID, todo string) (store.RunState, error) {
+	todo = strings.TrimSpace(todo)
+	if len([]rune(todo)) < 3 {
+		return store.RunState{}, fmt.Errorf("engine: run todo must be at least 3 characters")
+	}
+	run, err := e.store.LoadRun(strings.TrimSpace(runID))
+	if err != nil {
+		return store.RunState{}, err
+	}
+	for _, existing := range run.RunTodos {
+		if existing == todo {
+			return run, nil
+		}
+	}
+	run.RunTodos = append(run.RunTodos, todo)
+	run.UpdatedAt = e.nowFn()
+	if err := e.store.SaveRunCAS(run.Version, run); err != nil {
+		return store.RunState{}, err
+	}
+	run.Version++
+	return run, nil
 }
 
 type GateParams struct {
@@ -422,6 +522,7 @@ type GateParams struct {
 	RequiresHumanSignoff bool  `json:"requires_human_signoff"`
 
 	// v2.0 Zero-trust, idempotency, topology, and multi-dimension extensions
+	Module           string         `json:"module,omitempty"`
 	VerifierAttested bool           `json:"verifier_attested,omitempty"`
 	CapabilityTokens []string       `json:"capability_tokens,omitempty"`
 	RequireSignedVow bool           `json:"require_signed_vow,omitempty"`
@@ -433,10 +534,10 @@ type GateParams struct {
 
 type GateResult struct {
 	Ok                  bool           `json:"ok"`
-	Run                 store.RunState `json:"run"`
-	Effects             []string       `json:"effects,omitempty"`
 	Error               string         `json:"error,omitempty"`
 	RuleErrors          []string       `json:"rule_errors,omitempty"`
+	MissingFlags        []string       `json:"missing_flags,omitempty"`
+	Effects             []string       `json:"effects,omitempty"`
 	BlockingRedSignals  int64          `json:"blocking_red_signals"`
 	UpstreamRedSignals  int64          `json:"upstream_red_signals,omitempty"`
 	BlockingChains      [][]string     `json:"blocking_chains,omitempty"`
@@ -444,6 +545,44 @@ type GateResult struct {
 	SeismicContributors []string       `json:"seismic_contributors,omitempty"`
 	CO2ConcentrationPPM int64          `json:"co2_concentration_ppm,omitempty"`
 	Replayed            bool           `json:"replayed,omitempty"`
+	Run                 store.RunState `json:"run"`
+}
+
+func (e *Engine) resolveCapabilityTokenString(raw string) (string, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" || strings.HasPrefix(trimmed, "phcap_v1_") {
+		return trimmed, nil
+	}
+	candPath := strings.TrimPrefix(trimmed, "@")
+	if b, err := e.ws.ReadFile(candPath); err == nil {
+		return strings.TrimSpace(string(b)), nil
+	}
+	if b, err := os.ReadFile(candPath); err == nil {
+		return strings.TrimSpace(string(b)), nil
+	}
+	return trimmed, nil
+}
+
+func inferMissingGateFlags(action string, merged map[string]any) []string {
+	reqMap := map[string][]string{
+		"pass_tests":  {"tests_passed"},
+		"pass_ci":     {"ci_green", "head_sha_matched"},
+		"deploy_prod": {"human_signoff", "maintenance_approved", "traffic_drained", "backup_verified"},
+		"rollback_prod": {"snapshot_available", "deploy_failed_or_aborted"},
+		"apply_infra": {"human_signoff", "verifier_attested", "maintenance_approved", "backup_verified"},
+		"publish_dw":  {"human_signoff", "verifier_attested", "backup_snapshot_ready"},
+	}
+	keys, ok := reqMap[action]
+	if !ok {
+		return nil
+	}
+	var missing []string
+	for _, k := range keys {
+		if !module.BoolParam(merged, k) {
+			missing = append(missing, "--"+strings.ReplaceAll(k, "_", "-"))
+		}
+	}
+	return missing
 }
 
 type gateIdempotentEnvelope struct {
@@ -506,10 +645,18 @@ func hasElevatedRole(roles []string) bool {
 // & Golden-Mole seismic blast radius, Termite CO2 backpressure, zero-trust Ed25519
 // capability tokens, scoped idempotency, and atomic CAS+Fencing commit.
 func (e *Engine) Gate(runID, action string, params GateParams) (GateResult, error) {
-	// 1. 先載入 Run 並驗證 TenantID，徹底杜絕跨租戶／跨 Run 冪等鍵碰撞洩漏。
+	// 1. 先載入 Run 並驗證 Module 與 TenantID，徹底杜絕跨租戶／跨 Run 冪等鍵碰撞洩漏。
 	run, err := e.store.LoadRun(runID)
 	if err != nil {
 		return GateResult{}, err
+	}
+	if reqMod := strings.TrimSpace(params.Module); reqMod != "" && reqMod != run.Module {
+		return GateResult{
+			Ok:         false,
+			Error:      "module_mismatch",
+			RuleErrors: []string{fmt.Sprintf("run %q belongs to module %q, not %q", run.RunID, run.Module, reqMod)},
+			Run:        run,
+		}, fmt.Errorf("%w: run %q belongs to module %q, not %q", ErrModuleMismatch, run.RunID, run.Module, reqMod)
 	}
 	if reqTenant := strings.TrimSpace(params.TenantID); reqTenant != "" && run.TenantID != "" && reqTenant != run.TenantID {
 		return GateResult{
@@ -592,26 +739,38 @@ func (e *Engine) Gate(runID, action string, params GateParams) (GateResult, erro
 	)
 
 	if needsVow {
+		if !hasTrust {
+			msg := fmt.Sprintf("workspace has no .phycord/trust/keys.json; action %q requires signed capability token for %v — ask a human operator to run phycord keygen first", action, reqRoles)
+			return GateResult{
+				Ok:                 false,
+				Error:              "trust_store_required",
+				RuleErrors:         []string{msg},
+				BlockingRedSignals: directReds,
+				UpstreamRedSignals: upstreamReds,
+				BlockingChains:     filteredChains,
+				Run:                run,
+			}, fmt.Errorf("%w: %s", ErrCapabilityRequired, msg)
+		}
 		if err := vow.CheckRevocationFreshness(e.ws, now, vow.DefaultRevocationMaxLag); err != nil {
 			return GateResult{
 				Ok:                 false,
-				Run:                run,
 				Error:              "revocation_stream_stale",
 				RuleErrors:         []string{err.Error()},
 				BlockingRedSignals: directReds,
 				UpstreamRedSignals: upstreamReds,
 				BlockingChains:     filteredChains,
+				Run:                run,
 			}, err
 		}
 		if len(params.CapabilityTokens) == 0 {
 			return GateResult{
 				Ok:                 false,
-				Run:                run,
 				Error:              "capability_token_required",
-				RuleErrors:         []string{"missing capability token for required role"},
+				RuleErrors:         []string{fmt.Sprintf("missing capability token for required role %v (sign with: phycord sign-vow --module %s --run-id %s --action %s)", reqRoles, run.Module, run.RunID, action)},
 				BlockingRedSignals: directReds,
 				UpstreamRedSignals: upstreamReds,
 				BlockingChains:     filteredChains,
+				Run:                run,
 			}, fmt.Errorf("%w: action %q requires %v", ErrCapabilityRequired, action, reqRoles)
 		}
 
@@ -627,16 +786,17 @@ func (e *Engine) Gate(runID, action string, params GateParams) (GateResult, erro
 		verifiedRoles := make(map[string]bool, len(params.CapabilityTokens))
 
 		for _, rawTok := range params.CapabilityTokens {
-			tok, err := vow.ParseCapability(rawTok)
+			resolvedTok, _ := e.resolveCapabilityTokenString(rawTok)
+			tok, err := vow.ParseCapability(resolvedTok)
 			if err != nil {
 				return GateResult{
 					Ok:                 false,
-					Run:                run,
 					Error:              "invalid_capability_token",
-					RuleErrors:         []string{err.Error()},
+					RuleErrors:         []string{err.Error() + " (hint: pass phcap_v1_... string or a readable token file path)"},
 					BlockingRedSignals: directReds,
 					UpstreamRedSignals: upstreamReds,
 					BlockingChains:     filteredChains,
+					Run:                run,
 				}, err
 			}
 			if run.TenantID == "" && tok.TenantID != "" {
@@ -727,12 +887,13 @@ func (e *Engine) Gate(runID, action string, params GateParams) (GateResult, erro
 	if !stepOut.Ok {
 		return GateResult{
 			Ok:                 false,
-			Run:                run,
 			Error:              stepOut.Error,
 			RuleErrors:         stepOut.RuleErrors,
+			MissingFlags:       inferMissingGateFlags(action, mergedParams),
 			BlockingRedSignals: directReds,
 			UpstreamRedSignals: upstreamReds,
 			BlockingChains:     filteredChains,
+			Run:                run,
 		}, nil
 	}
 
@@ -798,6 +959,24 @@ func (e *Engine) Gate(runID, action string, params GateParams) (GateResult, erro
 	candidateRun.PassedGates = stepOut.PassedGates
 	candidateRun.PassedRules = stepOut.PassedRules
 	candidateRun.LoopCounts = stepOut.LoopCounts
+	// 若發生狀態重工退回先前階段，清空目標階段之已完成子步驟避免殘留過期紀錄
+	if run.StageSteps != nil {
+		clonedSteps := make(map[string][]string, len(run.StageSteps))
+		for k, v := range run.StageSteps {
+			clonedSteps[k] = append([]string(nil), v...)
+		}
+		revisited := false
+		for _, h := range run.History {
+			if h.From == stepOut.NextState || h.To == stepOut.NextState {
+				revisited = true
+				break
+			}
+		}
+		if revisited {
+			delete(clonedSteps, stepOut.NextState)
+		}
+		candidateRun.StageSteps = clonedSteps
+	}
 	candidateRun.History = append(append([]store.HistoryItem(nil), run.History...), store.HistoryItem{
 		From:      prevState,
 		To:        stepOut.NextState,
@@ -956,6 +1135,11 @@ func (e *Engine) Pending(mod string) (PendingResult, error) {
 
 // ProposeNote records a field note in "proposed" state (anti-hallucination guard).
 func (e *Engine) ProposeNote(mod, content string) (store.Note, error) {
+	return e.ProposeNoteWithMeta(mod, content, "", "")
+}
+
+// ProposeNoteWithMeta records a proposed procedural note optionally bound to a specific stage or gate action.
+func (e *Engine) ProposeNoteWithMeta(mod, content, stage, action string) (store.Note, error) {
 	if _, err := e.computeSpecHash(mod); err != nil {
 		return store.Note{}, err
 	}
@@ -982,6 +1166,8 @@ func (e *Engine) ProposeNote(mod, content string) (store.Note, error) {
 	n := store.Note{
 		ID:        id,
 		Module:    mod,
+		Stage:     strings.TrimSpace(stage),
+		Action:    strings.TrimSpace(action),
 		Content:   trimmed,
 		Status:    store.NoteProposed,
 		CreatedAt: e.nowFn(),
@@ -1158,12 +1344,15 @@ func (e *Engine) verifyActionCapability(action, mod, refID string, allowedRoles 
 	if !hasTrust && !requireSignedVow {
 		return nil
 	}
+	if !hasTrust && requireSignedVow {
+		return fmt.Errorf("%w: workspace has no .phycord/trust/keys.json; initialize trust keys via phycord keygen first (required for action=%q run-id=%q)", ErrCapabilityRequired, action, refID)
+	}
 	now := e.nowFn()
 	if err := vow.CheckRevocationFreshness(e.ws, now, vow.DefaultRevocationMaxLag); err != nil {
 		return err
 	}
 	if len(capTokens) == 0 {
-		return fmt.Errorf("%w: %s requires capability token", ErrCapabilityRequired, action)
+		return fmt.Errorf("%w: %s requires capability token (sign with: phycord sign-vow --module %s --run-id %s --action %s)", ErrCapabilityRequired, action, mod, refID, action)
 	}
 	fenceScope := FenceScope("", "vow-op-"+refID)
 	lastFence, err := vow.LastCommittedFence(e.ws, fenceScope)
@@ -1179,9 +1368,10 @@ func (e *Engine) verifyActionCapability(action, mod, refID string, allowedRoles 
 	}
 	var maxFence uint64
 	for _, rawTok := range capTokens {
-		tok, err := vow.ParseCapability(rawTok)
+		resolvedTok, _ := e.resolveCapabilityTokenString(rawTok)
+		tok, err := vow.ParseCapability(resolvedTok)
 		if err != nil {
-			return err
+			return fmt.Errorf("%w (hint: pass phcap_v1_... string or readable token file path)", err)
 		}
 		expectedRun := ""
 		if tok.RunID != "" {

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"strings"
 	"time"
@@ -54,16 +55,17 @@ func usage() {
 用法：
   phycord modules    [--workspace .]
   phycord init-run   [--workspace .] --module <name> [--run-id <id>] [--tenant <id>]
-  phycord focus      [--workspace .] --module <name> [--run-id <id>]
+  phycord focus      [--workspace .] --module <name> [--run-id <id>] [--verbose]
   phycord sense      [--workspace .] --module <name> [--max-hops 3]
   phycord pending    [--workspace .] --module <name>
-  phycord gate       [--workspace .] --run-id <id> --action <action> [flags...]
-  phycord mark       [--workspace .] --module <name> [--from-target <src>] --target <target> [--channel safety|latency|integrity|throughput] --symbol <+|-|x|~|!> [--until YYYY-MM-DD] [--note "..."] [--actor "..."] [--human-verified] [--evidence-hash <sha256>] [--epistemic-tier <tier>]
+  phycord step       [--workspace .] [--module <name>] --run-id <id> [--done <substep>] [--todo "<policy>"]
+  phycord gate       [--workspace .] [--module <name>] --run-id <id> --action <action> [flags...] [-- <exec_cmd...>]
+  phycord mark       [--workspace .] --module <name> [--run-id <id> --step <substep>] [--from-target <src>] --target <target> [--channel safety|latency|integrity|throughput] --symbol <+|-|x|~|!> [--until YYYY-MM-DD] [--note "..."] [--actor "..."] [--human-verified] [--evidence-hash <sha256>] [--epistemic-tier <tier>]
   phycord navigate   [--workspace .] --op <align|advance|fork_branch|gopher_backtrack|landmark_fix|rotate_epoch|seismic_scan> [--module <name>] [--run-id <id>] [--target <t>] [--targets a,b] [flags...]
-  phycord note       [--workspace .] --module <name> --content "..."
-  phycord verify     [--workspace .] --kind <signal|note> --id <id> [--module <name>] [--approve=true|false] [--actor "..."] [--capability-token <phcap_v1_...>] [--require-signed-vow]
-  phycord resolve    [--workspace .] --id <signal-id> --reason "..." [--actor "..."] [--human-verified] [--capability-token <phcap_v1_...>] [--require-signed-vow]
-  phycord keygen     [--workspace .] --key-id <id> --role <agent|verifier|human> [--actor "..."]
+  phycord note       [--workspace .] --module <name> --content "..." [--stage <stage>] [--run-id <id> --todo]
+  phycord verify     [--workspace .] --kind <signal|note> --id <id> [--module <name>] [--approve=true|false] [--actor "..."] [--capability-token <phcap_v1_...|path>]
+  phycord resolve    [--workspace .] --id <signal-id> --reason "..." [--actor "..."] [--human-verified] [--capability-token <phcap_v1_...|path>]
+  phycord keygen     [--workspace .] --key-id <id> --role <agent|verifier|human> [--actor "..."] [--out-priv <file>]
   phycord sign-vow   [--workspace .] --priv-seed <hex> --key-id <id> [--role <role>] [--tenant <id>] --run-id <id> --module <name> --action <action> [--targets a,b] [--ttl-seconds 300] [--fencing-token 0]
   phycord revoke-vow [--workspace .] [--key-id <id>] [--token-id <num>] --reason "..." [--actor "..."]
   phycord cas-status [--workspace .] [--store-dir .alang-cas]
@@ -116,17 +118,47 @@ func main() {
 		wsDir := fs.String("workspace", ".", "workspace root directory")
 		module := fs.String("module", "", "dimension module name")
 		runID := fs.String("run-id", "", "optional run ID")
+		verbose := fs.Bool("verbose", false, "include full run history array")
 		_ = fs.Parse(args)
 		if *module == "" {
 			die("--module is required", nil)
 		}
 		ws, eng := openEngine(*wsDir)
 		defer ws.Close()
-		res, err := eng.Focus(*module, *runID)
+		res, err := eng.FocusWithOptions(*module, *runID, *verbose)
 		if err != nil {
 			die("focus failed", err)
 		}
 		printJSON(res)
+
+	case "step":
+		fs := flag.NewFlagSet("step", flag.ExitOnError)
+		wsDir := fs.String("workspace", ".", "workspace root directory")
+		_ = fs.String("module", "", "optional dimension module name")
+		runID := fs.String("run-id", "", "run ID")
+		doneStep := fs.String("done", "", "mark sub-step completed in current stage (e.g. drain, backup, pool_drain)")
+		todo := fs.String("todo", "", "record an immediate run-scoped policy or checklist item")
+		_ = fs.Parse(args)
+		if *runID == "" || (strings.TrimSpace(*doneStep) == "" && strings.TrimSpace(*todo) == "") {
+			die("--run-id and (--done or --todo) are required", nil)
+		}
+		ws, eng := openEngine(*wsDir)
+		defer ws.Close()
+		var run store.RunState
+		var err error
+		if strings.TrimSpace(*doneStep) != "" {
+			run, err = eng.RecordStageStep(*runID, *doneStep)
+			if err != nil {
+				die("step --done failed", err)
+			}
+		}
+		if strings.TrimSpace(*todo) != "" {
+			run, err = eng.AddRunTodo(*runID, *todo)
+			if err != nil {
+				die("step --todo failed", err)
+			}
+		}
+		printJSON(run)
 
 	case "sense":
 		fs := flag.NewFlagSet("sense", flag.ExitOnError)
@@ -167,6 +199,7 @@ func main() {
 	case "gate":
 		fs := flag.NewFlagSet("gate", flag.ExitOnError)
 		wsDir := fs.String("workspace", ".", "workspace root directory")
+		modFlag := fs.String("module", "", "optional dimension module name (validated against run.module)")
 		runID := fs.String("run-id", "", "run ID")
 		action := fs.String("action", "", "transition action")
 		testsPassed := fs.Bool("tests-passed", false, "tests passed")
@@ -185,8 +218,9 @@ func main() {
 		maxAttempts := fs.Int64("max-attempts", 3, "max attempts")
 		reqSignoff := fs.Bool("requires-human-signoff", false, "generic requires human signoff")
 		var capTokens stringListFlag
-		fs.Var(&capTokens, "capability-token", "signed phcap_v1_... capability token (repeatable or comma-separated)")
-		requireSignedVow := fs.Bool("require-signed-vow", false, "require signed capability token even without trust store")
+		fs.Var(&capTokens, "capability-token", "signed phcap_v1_... capability token or readable file path (repeatable or comma-separated)")
+		requireSignedVow := fs.Bool("require-signed-vow", true, "require signed capability token for elevated human/verifier actions (default true)")
+		allowUnsignedDev := fs.Bool("allow-unsigned-dev", false, "explicitly allow unsigned human/verifier gates in local dev workspaces without trust store")
 		idemKey := fs.String("idempotency-key", "", "idempotency key to prevent duplicate execution")
 		var targets stringListFlag
 		fs.Var(&targets, "targets", "target names checked for blast-radius red shields (repeatable or comma-separated)")
@@ -196,6 +230,7 @@ func main() {
 		if *runID == "" || *action == "" {
 			die("--run-id and --action are required", nil)
 		}
+		execArgs := fs.Args()
 
 		var paramsMap map[string]any
 		if strings.TrimSpace(*paramsJSONStr) != "" {
@@ -207,6 +242,7 @@ func main() {
 		ws, eng := openEngine(*wsDir)
 		defer ws.Close()
 		res, err := eng.Gate(*runID, *action, engine.GateParams{
+			Module:                *modFlag,
 			TestsPassed:           *testsPassed,
 			FailedTests:           *failedTests,
 			CIGreen:               *ciGreen,
@@ -223,7 +259,7 @@ func main() {
 			MaxAttempts:           *maxAttempts,
 			RequiresHumanSignoff:  *reqSignoff,
 			CapabilityTokens:      capTokens,
-			RequireSignedVow:      *requireSignedVow,
+			RequireSignedVow:      *requireSignedVow && !*allowUnsignedDev,
 			IdempotencyKey:        *idemKey,
 			Targets:               targets,
 			ParamsJSON:            paramsMap,
@@ -241,11 +277,23 @@ func main() {
 		if !res.Ok {
 			os.Exit(2)
 		}
+		// 閘門通過後才執行 `-- <cmd...>` 綁定動作，徹底避免未過閘先部署
+		if len(execArgs) > 0 {
+			cmd := exec.Command(execArgs[0], execArgs[1:]...)
+			cmd.Stdout = os.Stdout
+			cmd.Stderr = os.Stderr
+			cmd.Stdin = os.Stdin
+			if execErr := cmd.Run(); execErr != nil {
+				die("gated exec failed", execErr)
+			}
+		}
 
 	case "mark":
 		fs := flag.NewFlagSet("mark", flag.ExitOnError)
 		wsDir := fs.String("workspace", ".", "workspace root directory")
 		module := fs.String("module", "", "dimension module name")
+		runID := fs.String("run-id", "", "optional run ID when recording a stage sub-step")
+		stepName := fs.String("step", "", "optional completed stage sub-step name (e.g. drain, backup, pool_drain)")
 		fromTarget := fs.String("from-target", "", "optional source target for directed pheromone edge")
 		target := fs.String("target", "", "target identifier")
 		channel := fs.String("channel", "", "optional pheromone channel (safety|latency|integrity|throughput)")
@@ -257,14 +305,26 @@ func main() {
 		evidenceHash := fs.String("evidence-hash", "", "optional lineage SHA-256 for echo-chamber deduplication")
 		epistemicTier := fs.String("epistemic-tier", "", "optional epistemic tier (untrusted|claim|grounded|verified|axiom)")
 		_ = fs.Parse(args)
+		if strings.TrimSpace(*runID) != "" && strings.TrimSpace(*stepName) != "" && *target == "" {
+			ws, eng := openEngine(*wsDir)
+			defer ws.Close()
+			run, err := eng.RecordStageStep(*runID, *stepName)
+			if err != nil {
+				die("mark --step failed", err)
+			}
+			printJSON(run)
+			return
+		}
 		if *module == "" || *target == "" || *sym == "" {
-			die("--module, --target, and --symbol are required", nil)
+			die("--module, --target, and --symbol are required (or --run-id + --step)", nil)
 		}
-		ws, err := sandbox.Open(*wsDir)
-		if err != nil {
-			die("open workspace failed", err)
-		}
+		ws, eng := openEngine(*wsDir)
 		defer ws.Close()
+		if strings.TrimSpace(*runID) != "" && strings.TrimSpace(*stepName) != "" {
+			if _, err := eng.RecordStageStep(*runID, *stepName); err != nil {
+				die("mark --step failed", err)
+			}
+		}
 		entry, err := psignal.MarkWithOptions(ws, psignal.MarkOptions{
 			Module:        *module,
 			FromTarget:    *fromTarget,
@@ -345,14 +405,32 @@ func main() {
 		fs := flag.NewFlagSet("note", flag.ExitOnError)
 		wsDir := fs.String("workspace", ".", "workspace root directory")
 		module := fs.String("module", "", "dimension module name")
-		content := fs.String("content", "", "lesson content")
+		content := fs.String("content", "", "actionable lesson content (write as 'BEFORE <stage>: DO <action>')")
+		stage := fs.String("stage", "", "optional stage name this note applies to")
+		action := fs.String("action", "", "optional gate action this note applies to")
+		runID := fs.String("run-id", "", "run ID when recording an immediate --todo")
+		isTodo := fs.Bool("todo", false, "record immediately into run.run_todos (no human verification wait)")
 		_ = fs.Parse(args)
-		if *module == "" || strings.TrimSpace(*content) == "" {
-			die("--module and --content are required", nil)
+		if strings.TrimSpace(*content) == "" {
+			die("--content is required", nil)
 		}
 		ws, eng := openEngine(*wsDir)
 		defer ws.Close()
-		n, err := eng.ProposeNote(*module, *content)
+		if *isTodo {
+			if strings.TrimSpace(*runID) == "" {
+				die("--run-id is required when --todo is set", nil)
+			}
+			run, err := eng.AddRunTodo(*runID, *content)
+			if err != nil {
+				die("note --todo failed", err)
+			}
+			printJSON(run)
+			return
+		}
+		if *module == "" {
+			die("--module and --content are required", nil)
+		}
+		n, err := eng.ProposeNoteWithMeta(*module, *content, *stage, *action)
 		if err != nil {
 			die("note failed", err)
 		}
@@ -423,6 +501,7 @@ func main() {
 		keyID := fs.String("key-id", "", "unique key ID")
 		role := fs.String("role", "", "principal role: agent, verifier, or human")
 		actor := fs.String("actor", "", "actor/owner name")
+		outPriv := fs.String("out-priv", "", "write private seed hex to file (mode 0600) instead of printing to stdout")
 		_ = fs.Parse(args)
 		if *keyID == "" || *role == "" {
 			die("--key-id and --role are required", nil)
@@ -432,6 +511,16 @@ func main() {
 		privHex, key, err := eng.VowKeygen(*keyID, vow.PrincipalRole(strings.TrimSpace(*role)), *actor)
 		if err != nil {
 			die("keygen failed", err)
+		}
+		if strings.TrimSpace(*outPriv) != "" {
+			if wErr := os.WriteFile(strings.TrimSpace(*outPriv), []byte(privHex+"\n"), 0o600); wErr != nil {
+				die("write --out-priv failed", wErr)
+			}
+			printJSON(map[string]any{
+				"private_seed_file": strings.TrimSpace(*outPriv),
+				"key":               key,
+			})
+			return
 		}
 		printJSON(map[string]any{
 			"private_seed_hex": privHex,

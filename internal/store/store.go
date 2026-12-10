@@ -17,21 +17,24 @@ import (
 var (
 	ErrRunNotFound           = errors.New("store: run not found")
 	ErrRunExists             = errors.New("store: run already exists")
-	ErrInvalidIdentifier     = errors.New("store: identifier must contain only ASCII letters, digits, '_' or '-'")
+	ErrInvalidIdentifier     = errors.New("store: identifier must contain only ASCII letters, digits, '_', '-' or '.' (no leading/trailing '.' or '..')")
 	ErrCASConflict           = errors.New("store: CAS version conflict")
 	ErrInvalidIdempotencyKey = errors.New("store: idempotency key must not be empty")
 )
 
-// ValidateID ensures module and run identifiers are single-segment safe names.
+// ValidateID ensures module and run identifiers are single-segment safe names (supports semver dots like v1.1.0).
 func ValidateID(id string) error {
 	if id == "" {
 		return ErrInvalidIdentifier
+	}
+	if id[0] == '.' || id[len(id)-1] == '.' || strings.Contains(id, "..") {
+		return fmt.Errorf("%w: %q", ErrInvalidIdentifier, id)
 	}
 	for i := 0; i < len(id); i++ {
 		c := id[i]
 		isAlpha := (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
 		isDigit := c >= '0' && c <= '9'
-		if !isAlpha && !isDigit && c != '_' && c != '-' {
+		if !isAlpha && !isDigit && c != '_' && c != '-' && c != '.' {
 			return fmt.Errorf("%w: %q", ErrInvalidIdentifier, id)
 		}
 	}
@@ -54,10 +57,12 @@ type RunState struct {
 	State                string         `json:"state"`
 	Version              uint64         `json:"version,omitempty"`
 	LastCommittedFence   uint64         `json:"last_committed_fence,omitempty"`
-	PassedGates          []string       `json:"passed_gates,omitempty"`
-	PassedRules          []string       `json:"passed_rules,omitempty"`
-	LoopCounts           map[string]int `json:"loop_counts,omitempty"`
-	History              []HistoryItem  `json:"history,omitempty"`
+	PassedGates          []string            `json:"passed_gates,omitempty"`
+	PassedRules          []string            `json:"passed_rules,omitempty"`
+	LoopCounts           map[string]int      `json:"loop_counts,omitempty"`
+	StageSteps           map[string][]string `json:"stage_steps,omitempty"`
+	RunTodos             []string            `json:"run_todos,omitempty"`
+	History              []HistoryItem       `json:"history,omitempty"`
 	MagneticAxis         []int64        `json:"magnetic_axis,omitempty"`
 	MagneticEpoch        int            `json:"magnetic_epoch,omitempty"`
 	TargetInclinationPPM int64          `json:"target_inclination_ppm,omitempty"`
@@ -85,6 +90,8 @@ const (
 type Note struct {
 	ID         string     `json:"id"`
 	Module     string     `json:"module"`
+	Stage      string     `json:"stage,omitempty"`
+	Action     string     `json:"action,omitempty"`
 	Content    string     `json:"content"`
 	Status     NoteStatus `json:"status"`
 	CreatedAt  time.Time  `json:"created_at"`

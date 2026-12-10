@@ -53,6 +53,7 @@ type FocusRequest struct {
 	Workspace string `json:"workspace,omitempty"`
 	Module    string `json:"module"`
 	RunID     string `json:"run_id,omitempty"`
+	Verbose   bool   `json:"verbose,omitempty"`
 }
 
 type SenseRequest struct {
@@ -68,12 +69,13 @@ type PendingRequest struct {
 
 type GateRequest struct {
 	Workspace        string         `json:"workspace,omitempty"`
+	Module           string         `json:"module,omitempty"`
 	RunID            string         `json:"run_id"`
 	Action           string         `json:"action"`
 	IdempotencyKey   string         `json:"idempotency_key,omitempty"`
 	TenantID         string         `json:"tenant_id,omitempty"`
 	CapabilityTokens []string       `json:"capability_tokens,omitempty"`
-	RequireSignedVow bool           `json:"require_signed_vow,omitempty"`
+	RequireSignedVow *bool          `json:"require_signed_vow,omitempty"`
 	Targets          []string       `json:"targets,omitempty"`
 	Params           map[string]any `json:"params,omitempty"`
 }
@@ -90,8 +92,8 @@ func (g *GateRequest) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	known := map[string]bool{
-		"workspace": true,
-		"run_id":    true, "action": true, "idempotency_key": true,
+		"workspace": true, "module": true,
+		"run_id": true, "action": true, "idempotency_key": true,
 		"tenant_id": true, "capability_tokens": true, "require_signed_vow": true,
 		"targets": true, "params": true,
 	}
@@ -114,6 +116,8 @@ func (g *GateRequest) UnmarshalJSON(data []byte) error {
 type MarkRequest struct {
 	Workspace     string `json:"workspace,omitempty"`
 	Module        string `json:"module"`
+	RunID         string `json:"run_id,omitempty"`
+	Step          string `json:"step,omitempty"`
 	FromTarget    string `json:"from_target,omitempty"`
 	Target        string `json:"target"`
 	Channel       string `json:"channel,omitempty"`
@@ -130,6 +134,10 @@ type NoteRequest struct {
 	Workspace string `json:"workspace,omitempty"`
 	Module    string `json:"module"`
 	Content   string `json:"content"`
+	Stage     string `json:"stage,omitempty"`
+	Action    string `json:"action,omitempty"`
+	RunID     string `json:"run_id,omitempty"`
+	RunTodo   bool   `json:"run_todo,omitempty"`
 }
 
 type VerifyRequest struct {
@@ -285,10 +293,11 @@ func Tools() []ToolDefinition {
 		},
 		{
 			Name:        "phycord_focus",
-			Description: "Fetch sparse-activated RUNBOOK stage guidance, verified notes, and target signals.",
+			Description: "Fetch sparse-activated RUNBOOK stage guidance, top-level actionable checklist (run todos + verified/proposed notes), completed sub-steps, and target signals (omits run.history unless verbose=true).",
 			InputSchema: objSchema(map[string]any{
-				"module": strProp("Dimension module name."),
-				"run_id": strProp("Optional run ID; defaults to latest non-terminal run."),
+				"module":  strProp("Dimension module name."),
+				"run_id":  strProp("Optional run ID; defaults to latest non-terminal run."),
+				"verbose": boolProp("Include full run history array (default false to save tokens)."),
 			}, []string{"module"}),
 		},
 		{
@@ -308,44 +317,51 @@ func Tools() []ToolDefinition {
 		},
 		{
 			Name:        "phycord_gate",
-			Description: "Evaluate deterministic A-Lang rules, zero-trust capability tokens, fencing, and red shields before advancing state.",
+			Description: "Evaluate deterministic A-Lang rules, zero-trust capability tokens (required by default for human/verifier actions), fencing, and red shields before advancing state. Exact release param keys: tests_passed, failed_tests, ci_green, head_sha_matched, human_signoff, maintenance_approved, traffic_drained, backup_verified, snapshot_available, deploy_failed_or_aborted.",
 			InputSchema: objSchema(map[string]any{
+				"module":             strProp("Optional dimension module name (verified against run.module if provided)."),
 				"run_id":             strProp("Run ID to advance."),
 				"action":             strProp("Lifecycle transition action."),
 				"idempotency_key":    strProp("Optional idempotency key to prevent duplicate execution or budget consumption."),
 				"tenant_id":          strProp("Optional tenant identifier."),
-				"capability_tokens":  strArrayProp("Optional phcap_v1_... Ed25519 capability tokens."),
-				"require_signed_vow": boolProp("Force cryptographic capability verification even without an active trust store."),
+				"capability_tokens":  strArrayProp("Optional phcap_v1_... Ed25519 capability tokens or readable token file paths."),
+				"require_signed_vow": boolProp("Enforce cryptographic capability verification for human/verifier actions (default true)."),
 				"targets":            strArrayProp("Target identifiers checked against direct and upstream blast-radius red shields."),
 				"params": map[string]any{
 					"type":        "object",
-					"description": "Module-specific rule input parameters.",
+					"description": "Module-specific rule input parameters (unknown keys return an explicit error).",
 				},
 			}, []string{"run_id", "action"}),
 		},
 		{
 			Name:        "phycord_mark",
-			Description: "Record a stigmergy signal (+, -, x, ~, !) with optional directed edge, pheromone channel, evidence hash, and epistemic tier.",
+			Description: "Record a stigmergy signal (+, -, x, ~, !) or record a completed sub-step inside the current run stage (when run_id + step are given).",
 			InputSchema: objSchema(map[string]any{
 				"module":         strProp("Dimension module name."),
+				"run_id":         strProp("Optional run ID when recording a completed stage sub-step."),
+				"step":           strProp("Optional completed sub-step name (e.g. drain, backup, pool_drain) persisted to run.stage_steps."),
 				"from_target":    strProp("Optional source node for directed edge pheromone (from_target -> target)."),
-				"target":         strProp("Target system or node identifier."),
+				"target":         strProp("Target system or node identifier (optional when only recording run_id+step)."),
 				"channel":        strProp("Optional pheromone channel: safety, latency, integrity, or throughput."),
-				"symbol":         strProp("Signal symbol: +, -, x, ~, or !."),
+				"symbol":         strProp("Signal symbol: +, -, x, ~, or ! (optional when only recording run_id+step)."),
 				"until":          strProp("Cooldown end date (YYYY-MM-DD), required for ~."),
 				"note":           strProp("Short explanation for the signal."),
 				"actor":          strProp("Actor recording the signal."),
 				"human_verified": boolProp("Explicit human verification flag."),
 				"evidence_hash":  strProp("Optional lineage/evidence SHA-256 for echo-chamber deduplication."),
 				"epistemic_tier": strProp("Optional epistemic tier: untrusted, claim, grounded, verified, axiom."),
-			}, []string{"module", "target", "symbol"}),
+			}, []string{"module"}),
 		},
 		{
 			Name:        "phycord_note",
-			Description: "Propose a procedural lesson note (enters proposed state until human verification).",
+			Description: "Propose a procedural lesson note (write as 'BEFORE <stage>: DO <action>') or add an immediate run-scoped todo/oral policy (set run_todo=true + run_id).",
 			InputSchema: objSchema(map[string]any{
-				"module":  strProp("Dimension module name."),
-				"content": strProp("Lesson content (5..500 chars)."),
+				"module":   strProp("Dimension module name."),
+				"content":  strProp("Actionable lesson or oral policy (e.g. 'BEFORE deploy_prod: run pool_drain')."),
+				"stage":    strProp("Optional stage name this note applies to (e.g. merged_main)."),
+				"action":   strProp("Optional gate action this note applies to (e.g. deploy_prod)."),
+				"run_id":   strProp("Required when run_todo=true to attach an immediate run-scoped policy."),
+				"run_todo": boolProp("If true, attaches content immediately to run.run_todos without waiting for human review."),
 			}, []string{"module", "content"}),
 		},
 		{
