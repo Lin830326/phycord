@@ -285,6 +285,14 @@ phycord/
 
 ---
 
+## Open-Core & Enterprise Support
+
+The Phycord core engine — single-binary Go runtime, subterranean bio-navigation (`bionav`), CLI, 15-tool MCP server, built-in reference modules, and reproducible A/B benchmarks — is and remains open source under **MIT / Apache-2.0**.
+
+If your team is evaluating Phycord for production and needs **enterprise integrations or custom packaging** — such as a Web approval console (SSO / Teams / Slack), a managed `500 ms` revocation control plane, compliance audit exports (ISO 27001 / internal controls), industry-specific `.alang` policy packs, or private deployment support — feel free to [open an Enterprise Inquiry](https://github.com/Lin830326/phycord/issues/new?title=%5BEnterprise%20Inquiry%5D+) with a brief note on your workflow (if you prefer not to share details publicly, just leave a contact email or handle to move to a private channel).
+
+---
+
 ## License
 
 Dual-licensed under your choice of [MIT License](LICENSE-MIT) or [Apache License, Version 2.0](LICENSE-APACHE). See [NOTICE](NOTICE) for copyright notices.

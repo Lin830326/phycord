@@ -285,6 +285,14 @@ phycord/
 
 ---
 
+## 開源邊界與企業導入
+
+Phycord 核心引擎——單檔零依賴 Go 執行檔、仿生導航核心（`bionav`）、CLI、15 支 MCP 工具、內建範例維度與可重現之 A/B Benchmark——維持 **MIT / Apache-2.0** 開源授權。
+
+若您的團隊評估將 Phycord 導入正式環境，並需要**企業級整合或客製導入**——例如 Web 簽核控制台（串接 SSO / Teams / Slack）、中央 `500 ms` 撤銷心跳控制面、合規稽核報表（ISO 27001／內控軌跡）、產業專用 `.alang` 規則包或私有化部署協助——歡迎[建立企業導入詢問單](https://github.com/Lin830326/phycord/issues/new?title=%5BEnterprise%20Inquiry%5D+)簡述您的流程需求（若不便公開細節，僅留下聯絡方式即可轉私下聯繫）。
+
+---
+
 ## 授權
 
 採用 [MIT License](../../LICENSE-MIT) 與 [Apache License, Version 2.0](../../LICENSE-APACHE) 雙授權（可自由二擇一），版權聲明詳見 [NOTICE](../../NOTICE)。
