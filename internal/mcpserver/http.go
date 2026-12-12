@@ -17,7 +17,7 @@ func NewHTTPHandler(svc Service) http.Handler {
 		if !requireMethod(w, r, http.MethodGet) {
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "service": "phycord", "version": "3.0.0"})
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "service": "phycord", "version": "3.1.0"})
 	})
 
 	mux.HandleFunc("/modules", func(w http.ResponseWriter, r *http.Request) {

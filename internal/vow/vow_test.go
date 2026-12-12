@@ -159,7 +159,7 @@ func TestSignParseVerifyAndTamperDetection(t *testing.T) {
 		TokenID:      9001,
 		KeyID:        "key-human-1",
 		Role:         RoleHuman,
-		TenantID:     "tenant-yfy",
+		TenantID:     "tenant-acme",
 		RunID:        "run_2026_01",
 		Module:       "release",
 		SpecSHA256:   "abc123spec",
@@ -188,7 +188,7 @@ func TestSignParseVerifyAndTamperDetection(t *testing.T) {
 
 	expected := VerifyScope{
 		AllowedRoles: []PrincipalRole{RoleHuman, RoleVerifier},
-		TenantID:     "tenant-yfy",
+		TenantID:     "tenant-acme",
 		RunID:        "run_2026_01",
 		Module:       "release",
 		SpecSHA256:   "abc123spec",

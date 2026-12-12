@@ -1,46 +1,50 @@
 <div align="center">
 
 <p>
-  <img src="docs/assets/phycord-banner.png" alt="Phycord v3.0 Logo Banner" width="860"/>
+  <img src="docs/assets/phycord-banner.png" alt="Phycord Logo Banner" width="860"/>
 </p>
 
-<h1>Phycord v3.0 (<code>phycord</code>)</h1>
+<h1>Phycord (<code>phycord</code>)</h1>
 
-<p><b>Subterranean biomimetic spatial navigation, stigmergy coordinate memory, 128-bit fixed-point subjective logic, and zero-trust Ed25519 + A-Lang Ω Z3 hard gates for multi-window AI agents.</b></p>
+<p><b>Zero-trust guardrails, sparse stage memory, and biomimetic spatial navigation for multi-window AI agents.</b></p>
 
 <p>
-  <a href="docs/benchmarks/AB_BENCHMARK_REPORT.md"><b>A/B Benchmark Report</b></a>
+  <a href="#get-started-in-30-seconds"><b>Quickstart</b></a>
+  ·
+  <a href="docs/benchmarks/AB_BENCHMARK_REPORT.md"><b>A/B Benchmark</b></a>
   ·
   <a href="skills/phycord/SKILL.md"><code>SKILL.md</code></a>
   ·
-  <a href="README.md">English</a>
+  <a href="README.md"><b>English</b></a>
   ·
   <a href="docs/translations/README.zh-TW.md">繁體中文</a>
 </p>
 
 <p>
-  <a href="specs/core/subterranean_bio_omega.alang"><img src="https://img.shields.io/badge/version-3.0-0b7285" alt="Version 3.0"/></a>
-  <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.25%2B%20(0%20external%20deps)-00ADD8?logo=go&logoColor=white" alt="Go 1.25+ Zero Deps"/></a>
-  <a href="internal/mcpserver/mcp.go"><img src="https://img.shields.io/badge/MCP-15%20Built--in%20Tools-1f2937" alt="MCP 15 Built-in Tools"/></a>
-  <a href="specs/"><img src="https://img.shields.io/badge/A--Lang%20%CE%A9-Z3%20%2B%20Farkas%20Certs-118d4f" alt="A-Lang Omega Z3 + Farkas"/></a>
-  <a href="specs/modules/"><img src="https://img.shields.io/badge/Dimensions-4%20Enterprise%20Modules-4338ca" alt="4 Enterprise Modules"/></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-3b4248" alt="License: MIT / Apache-2.0"/></a>
+  <a href="https://github.com/Lin830326/phycord/actions/workflows/ci.yml"><img src="https://github.com/Lin830326/phycord/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
+  <a href="https://github.com/Lin830326/phycord/releases/latest"><img src="https://img.shields.io/github/v/release/Lin830326/phycord?color=0b7285" alt="Latest Release"/></a>
+  <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.25%2B%20(0%20deps)-00ADD8?logo=go&logoColor=white" alt="Go 1.25+ Zero Deps"/></a>
+  <a href="internal/mcpserver/mcp.go"><img src="https://img.shields.io/badge/MCP-15%20Tools-1f2937" alt="MCP 15 Built-in Tools"/></a>
+  <a href="specs/"><img src="https://img.shields.io/badge/A--Lang%20%CE%A9-Z3%20%2B%20Farkas-118d4f" alt="A-Lang Omega Z3 + Farkas"/></a>
+  <a href="#license"><img src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-3b4248" alt="License: MIT / Apache-2.0"/></a>
 </p>
 
 </div>
 
 ---
 
-AI agents explore repositories quickly, yet across fresh windows, `/compact` summaries, and multi-agent handoffs they behave like blind subterranean diggers without spatial orientation — suffering from **context amnesia**, **silent approval skipping**, **limit-cycle oscillation loops**, **echo-chamber error amplification**, and **cross-process split-brain overwrites**.
+> **100% local · Zero telemetry · Zero external runtime dependencies.** Ships as a single static Go binary (`CLI` + `15-tool stdio MCP` + `HTTP Gate Server`) with Z3-proven state machines embedded and workspace I/O confined by Go `os.Root` + OS kernel locks (`LockFileEx` / `flock`).
 
-**Phycord v3.0** unites **subterranean biomimetic spatial orientation** (Magnetoreception, Path Integration, Environmental Gradients, and Multi-Channel Pheromone + Seismic Wavefields) with **A-Lang Ω v2.2.1 + Z3-proven state machines**, **128-bit fixed-point subjective logic**, and **Ed25519 principal-bound Capability Tokens (`phcap_v1_...`)** inside a single zero-dependency Go binary — exposing CLI, **15-tool stdio MCP**, and an HTTP Gate Server confined by OS-level `os.Root` sandboxing and cross-process kernel locks (`LockFileEx` / `flock`).
+AI agents explore repositories fast, yet across fresh sessions, `/compact` summaries, and multi-agent handoffs they still suffer from **context amnesia**, **silent approval skipping**, **ping-pong oscillation loops**, **echo-chamber error amplification**, and **cross-process overwrites**.
 
-### Why teams & agents use Phycord v3.0
+**Phycord** gives coding and ops agents deterministic guardrails for high-stakes multi-step workflows (`release`, `data_etl`, `sec_incident`, `infra_change`) — combining **stage-sliced memory**, **Ed25519 human approval gates**, **Z3-verified A-Lang Ω workflows**, and **subterranean biomimetic spatial navigation**.
 
-- **Zero-amnesia sparse wake-up (`cas-status` + `focus` + `step`).** Instead of flooding the context window with tens of kilobytes of Runbooks and historical logs after `/compact`, Phycord wakes `.alang-cas` RFC-6962 Merkle invariants first (verifying real Merkle tree roots and non-empty `.albc`/`.json` artifacts) and projects only the active `<!-- stage:<state> -->` slice (`12.07×` smaller payload; `0` leaked inactive stages; `1.82 ms` P50) — placing `actionable_checklist` (merging `[RUN_TODO]` oral policies, verified, and unverified notes without masking) and explicit sub-step tracking (`phycord step --done/--todo`) at the very top.
-- **Subterranean biomimetic navigation (`navigate` / `internal/bionav`).** Anchors every run to a 16-D fixed-point geomagnetic axis with **Spalax detour-and-snapback** & **Naked Mole-Rat authorized epoch rotation** (`rotate_epoch`), tracks **European Mole 128-bit vestibular path integration** to halt limit-cycle oscillations (`Straightness < 200,000 PPM`), and enables **Pocket-Gopher Copy-on-Write foraging branches** (`fork_branch` / `gopher_backtrack`) with zero trunk state or budget pollution.
-- **Termite environmental gradients & Golden-Mole seismic wavefields (`sense`).** Computes reverse-dependency structural depth to expand blast-radius hops (`3..8` Hops) and tighten conservative priors automatically, enforces 4-tier $\text{CO}_2$ metabolic backpressure (`≥ 850,000 PPM`), aggregates 4-channel directed pheromones (`safety`, `latency`, `integrity`, `throughput`), and solves multi-path **Golden-Mole Graph-Laplacian seismic interference** (`!` + `-`) to quarantine cascading sub-threshold tremors (`≥ 800,000 PPM`) before any single node triggers a red shield.
-- **Zero-trust Ed25519 vows, cross-process OS locks & atomic CAS (`gate`).** High-privilege transitions (`deploy_prod`, `publish_dw`, `contain_target`, `apply_canary`) enforce signed `phcap_v1_...` capability vows **by default** across CLI and MCP (requiring explicit `--allow-unsigned-dev` for local dev and rejecting `--human-signoff` self-signing), alongside tamper-resistant `≤ 500 ms` Fail-Closed revocation freshness (`strict_mode.json`), target-scoped subgraph red-shield pruning, cross-tenant isolated `IdempotencyKey`, Torn-WAL crash self-healing, and CAS-first atomic commits that never burn a human `FencingToken` on conflict.
+### Why teams & agents use Phycord
+
+- **12× smaller zero-amnesia wake-up (`cas-status` + `focus` + `step`).** After `/compact` or a fresh window, Phycord verifies `.alang-cas` RFC-6962 Merkle invariants and projects only the active `<!-- stage:<state> -->` slice (`12.07×` smaller payload, `0` leaked inactive stages, `1.82 ms` P50) — pinning `actionable_checklist` (oral `[RUN_TODO]` policies + notes) and sub-step tracking (`phycord step --done/--todo`) at the top.
+- **Unbypassable zero-trust approvals (`gate` + `sign-vow`).** High-privilege transitions (`deploy_prod`, `publish_dw`, `contain_target`, `apply_canary`) enforce Ed25519 principal-bound Capability Tokens (`phcap_v1_...`) **by default** across CLI and MCP (rejecting agent self-signing, enforcing `≤ 500 ms` Fail-Closed revocation, tenant-isolated `IdempotencyKey`, Torn-WAL crash healing, and CAS-first commits that never burn a human `FencingToken`).
+- **Biomimetic drift & loop braking (`navigate`).** Anchors runs to a 16-D fixed-point geomagnetic compass with detour-and-snapback and authorized epoch rotation (`rotate_epoch`), halts ping-pong limit-cycle loops via 128-bit path integration (`Straightness < 200,000 PPM`), and provides Copy-on-Write speculative branches (`fork_branch` / `gopher_backtrack`) with zero trunk pollution.
+- **Topology-aware blast radius & tremor shielding (`sense`).** Computes reverse-dependency structural depth to expand blast-radius hops (`3..8` Hops) and tighten priors, enforces 4-tier $\text{CO}_2$ backpressure (`≥ 850,000 PPM`), aggregates 4-channel directed pheromones, and solves Graph-Laplacian seismic interference to quarantine cascading sub-threshold tremors before red shields erupt.
 
 ---
 
@@ -98,6 +102,8 @@ Phycord ships as a **single zero-dependency Go binary** with Z3-proven state mac
 
 ### 1. Install (`macOS` / `Linux` / `Windows`)
 
+Download a prebuilt static binary from [GitHub Releases](https://github.com/Lin830326/phycord/releases/latest) (verified with `SHA256SUMS.txt`), or install with Go:
+
 ```bash
 go install github.com/Lin830326/phycord/cmd/phycord@latest
 ```
@@ -133,24 +139,24 @@ phycord modules
 phycord cas-status
 
 # Initialize a tenant-scoped run (locks policy.alang SHA-256) and wake active stage only
-phycord init-run --module release --run-id rel-001 --tenant yfy-prod
+phycord init-run --module release --run-id rel-001 --tenant acme-prod
 phycord focus --module release --run-id rel-001
 phycord sense --module release
 
 # Register public key in .phycord/trust/keys.json and sign a scoped capability token
 phycord keygen --key-id lead-human --role human --actor alice
-phycord sign-vow --priv-seed <hex> --key-id lead-human --tenant yfy-prod --run-id rel-001 --module release --action deploy_prod --targets aimcp-prod
+phycord sign-vow --priv-seed <hex> --key-id lead-human --tenant acme-prod --run-id rel-001 --module release --action deploy_prod --targets billing-prod
 
 # Pass deterministic gates with capability token, idempotency key, and target blast-radius check
 phycord gate --run-id rel-001 --action pass_tests --tests-passed
-phycord gate --run-id rel-001 --action deploy_prod --maintenance-approved --traffic-drained --backup-verified --targets aimcp-prod --capability-token phcap_v1_... --idempotency-key deploy-rel-001
+phycord gate --run-id rel-001 --action deploy_prod --maintenance-approved --traffic-drained --backup-verified --targets billing-prod --capability-token phcap_v1_... --idempotency-key deploy-rel-001
 
 # Record directed multi-channel stigmergy signal (with EvidenceHash anti-echo dedup) or propose a lesson note
 phycord mark --module release --from-target app-api --target db-core --channel latency --symbol ! --note "P99 tail spike" --evidence-hash abc123 --epistemic-tier grounded
 phycord note --module release --content "Verify connection pool drain before blue-green swap"
 
 # Subterranean biomimetic navigation: geomagnetic align, Pocket-Gopher branch/backtrack & Golden-Mole seismic scan
-phycord navigate --op align --run-id rel-001 --targets aimcp-prod --intent-anchor "prod-rollout"
+phycord navigate --op align --run-id rel-001 --targets billing-prod --intent-anchor "prod-rollout"
 phycord navigate --op fork_branch --run-id rel-001 --branch-id speculative-fix
 phycord navigate --op gopher_backtrack --run-id rel-001
 phycord navigate --op seismic_scan --module release
@@ -169,12 +175,9 @@ go test -bench=BenchmarkAB_ -benchmem ./bench/ab
 
 ### 5. Optional: Re-verify formal specs with Z3 & A-Lang (Contributors)
 
-If you modify `specs/**/*.alang`, re-verify the Z3 proofs and run the full test suite:
+If you modify `specs/**/*.alang`, make sure `z3` (e.g. `brew install z3`, `apt install z3`, or `winget install Microsoft.Z3`) and `alang` are on your `PATH`, then re-verify:
 
-```powershell
-# Example on Windows PowerShell 5.1 (ensure z3 and alang are on PATH)
-$z3Bin = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\Microsoft.Z3_Microsoft.Winget.Source_8wekyb3d8bbwe\z3-5.1.0-x64-win\bin"
-$env:PATH = "$z3Bin;C:\Program Files\Go\bin;$env:USERPROFILE\.local\bin;$env:PATH"
+```bash
 alang check specs/ --z3 --strict
 go vet ./...
 go test -count=1 -v ./...
@@ -274,6 +277,15 @@ phycord/
 - **Only for high-stakes multi-step workflows:** Phycord intentionally targets cross-window, irreversible engineering flows (`release`, `data_etl`, `sec_incident`, `infra_change`). Simple Q&A, formatting, or single-file edits should not load state machines or capability tokens.
 - **External clock / revocation producer:** When `.phycord/trust/keys.json` is enabled, `vow` enforces a `500 ms` Fail-Closed revocation heartbeat (`revocation_stream_stale`) — operators or the local control plane must refresh the heartbeat before issuing high-privilege `gate` calls.
 - **Go `os.Root` workspace scope:** All specs, trust keys, and topology files (`graphify-out/graph.json`) must reside inside the opened workspace root; external paths outside the sandbox are deliberately rejected.
+
+---
+
+## Ecosystem
+
+| Project | Role |
+|---|---|
+| **[A-Lang Ω](https://github.com/Lin830326/alang)** | Formal specification language (`.alang`), Z3 verifier, crystallized Merkle memory (`.alang-cas`), and multi-target compiler (`WASM` / `TS` / `Py` / `Go`) that proves and compiles Phycord's workflow specs. |
+| **Phycord** *(this repo)* | Turnkey single-binary Go runtime & 15-tool MCP server enforcing stage-sliced memory, Ed25519 approval gates, and biomimetic spatial navigation for high-stakes engineering workflows. |
 
 ---
 

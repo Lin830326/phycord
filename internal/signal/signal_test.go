@@ -19,7 +19,7 @@ func TestSignal_RedRequiresVerification(t *testing.T) {
 
 	now := time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)
 
-	entry, err := Mark(ws, "release", "aimcp-prod", "x", "", "deploy script failed", "agent-1", false, now)
+	entry, err := Mark(ws, "release", "billing-prod", "x", "", "deploy script failed", "agent-1", false, now)
 	if err != nil {
 		t.Fatalf("Mark failed: %v", err)
 	}

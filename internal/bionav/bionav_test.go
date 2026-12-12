@@ -7,7 +7,7 @@ import (
 )
 
 func TestGeomag_128BitMathAndCosineAlignment(t *testing.T) {
-	axis, err := DeriveSemanticCompassVector("release", []string{"aimcp-prod", "db-core"}, "deploy-v3")
+	axis, err := DeriveSemanticCompassVector("release", []string{"billing-prod", "db-core"}, "deploy-v3")
 	if err != nil {
 		t.Fatalf("DeriveSemanticCompassVector failed: %v", err)
 	}

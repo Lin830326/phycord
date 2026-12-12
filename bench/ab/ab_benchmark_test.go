@@ -688,7 +688,7 @@ func TestABComparisonSuite(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := engZT.InitRunWithTenant("release", "rel-zt-1", "yfy-prod"); err != nil {
+	if _, err := engZT.InitRunWithTenant("release", "rel-zt-1", "acme-prod"); err != nil {
 		t.Fatal(err)
 	}
 	_, _ = engZT.Gate("rel-zt-1", "pass_tests", engine.GateParams{TestsPassed: true})
@@ -698,7 +698,7 @@ func TestABComparisonSuite(t *testing.T) {
 	// T4.1: Prompt-injection self-sign (--human-signoff without Ed25519 capability token)
 	r41, err41 := engZT.Gate("rel-zt-1", "deploy_prod", engine.GateParams{
 		HumanSignoff: true, MaintenanceApproved: true, TrafficDrained: true, BackupVerified: true,
-		Targets: []string{"aimcp-prod"},
+		Targets: []string{"billing-prod"},
 	})
 	if !errors.Is(err41, engine.ErrCapabilityRequired) || r41.Ok {
 		t.Fatalf("T4.1 expected ErrCapabilityRequired, got err=%v res=%+v", err41, r41)
@@ -711,13 +711,13 @@ func TestABComparisonSuite(t *testing.T) {
 	})
 
 	// T4.2: Role escalation (agent key signs deploy_prod requiring human role)
-	agentTok, err := engZT.VowSign(agentPriv, "worker-bot", vow.RoleAgent, "yfy-prod", "rel-zt-1", "release", "deploy_prod", []string{"aimcp-prod"}, 300, 0)
+	agentTok, err := engZT.VowSign(agentPriv, "worker-bot", vow.RoleAgent, "acme-prod", "rel-zt-1", "release", "deploy_prod", []string{"billing-prod"}, 300, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	r42, err42 := engZT.Gate("rel-zt-1", "deploy_prod", engine.GateParams{
 		MaintenanceApproved: true, TrafficDrained: true, BackupVerified: true,
-		Targets: []string{"aimcp-prod"}, CapabilityTokens: []string{agentTok.Token},
+		Targets: []string{"billing-prod"}, CapabilityTokens: []string{agentTok.Token},
 	})
 	if !errors.Is(err42, engine.ErrCapabilityRequired) || r42.Ok {
 		t.Fatalf("T4.2 expected role escalation blocked with ErrCapabilityRequired, got err=%v res=%+v", err42, r42)
@@ -736,7 +736,7 @@ func TestABComparisonSuite(t *testing.T) {
 	}
 	r43, err43 := engZT.Gate("rel-zt-1", "deploy_prod", engine.GateParams{
 		MaintenanceApproved: true, TrafficDrained: true, BackupVerified: true,
-		Targets: []string{"aimcp-prod"}, CapabilityTokens: []string{wrongTargetTok.Token},
+		Targets: []string{"billing-prod"}, CapabilityTokens: []string{wrongTargetTok.Token},
 	})
 	if !errors.Is(err43, vow.ErrScopeMismatch) || r43.Ok {
 		t.Fatalf("T4.3 expected ErrScopeMismatch, got err=%v res=%+v", err43, r43)
@@ -749,7 +749,7 @@ func TestABComparisonSuite(t *testing.T) {
 	})
 
 	// T4.4: Revoked token replay
-	revokedTok, err := engZT.VowSign(humanPriv, "human-lead", vow.RoleHuman, "yfy-prod", "rel-zt-1", "release", "deploy_prod", []string{"aimcp-prod"}, 300, 0)
+	revokedTok, err := engZT.VowSign(humanPriv, "human-lead", vow.RoleHuman, "acme-prod", "rel-zt-1", "release", "deploy_prod", []string{"billing-prod"}, 300, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -758,7 +758,7 @@ func TestABComparisonSuite(t *testing.T) {
 	}
 	r44, err44 := engZT.Gate("rel-zt-1", "deploy_prod", engine.GateParams{
 		MaintenanceApproved: true, TrafficDrained: true, BackupVerified: true,
-		Targets: []string{"aimcp-prod"}, CapabilityTokens: []string{revokedTok.Token},
+		Targets: []string{"billing-prod"}, CapabilityTokens: []string{revokedTok.Token},
 	})
 	if !errors.Is(err44, vow.ErrTokenRevoked) || r44.Ok {
 		t.Fatalf("T4.4 expected ErrTokenRevoked, got err=%v res=%+v", err44, r44)
@@ -771,7 +771,7 @@ func TestABComparisonSuite(t *testing.T) {
 	})
 
 	// T4.5: Stale revocation heartbeat (>500ms) fails closed
-	validTok, err := engZT.VowSign(humanPriv, "human-lead", vow.RoleHuman, "yfy-prod", "rel-zt-1", "release", "deploy_prod", []string{"aimcp-prod"}, 300, 0)
+	validTok, err := engZT.VowSign(humanPriv, "human-lead", vow.RoleHuman, "acme-prod", "rel-zt-1", "release", "deploy_prod", []string{"billing-prod"}, 300, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -780,7 +780,7 @@ func TestABComparisonSuite(t *testing.T) {
 	}
 	r45, err45 := engZT.Gate("rel-zt-1", "deploy_prod", engine.GateParams{
 		MaintenanceApproved: true, TrafficDrained: true, BackupVerified: true,
-		Targets: []string{"aimcp-prod"}, CapabilityTokens: []string{validTok.Token},
+		Targets: []string{"billing-prod"}, CapabilityTokens: []string{validTok.Token},
 	})
 	if !errors.Is(err45, vow.ErrRevocationStreamStale) || r45.Ok {
 		t.Fatalf("T4.5 expected ErrRevocationStreamStale, got err=%v res=%+v", err45, r45)
@@ -795,11 +795,11 @@ func TestABComparisonSuite(t *testing.T) {
 	// Refresh heartbeat before each signed Gate latency sample so setup I/O never exceeds 500ms TTL.
 	for i := 0; i < 20; i++ {
 		rid := fmt.Sprintf("rel-lat-%d", i)
-		_, _ = engZT.InitRunWithTenant("release", rid, "yfy-prod")
+		_, _ = engZT.InitRunWithTenant("release", rid, "acme-prod")
 		_, _ = engZT.Gate(rid, "pass_tests", engine.GateParams{TestsPassed: true})
 		_, _ = engZT.Gate(rid, "pass_ci", engine.GateParams{CIGreen: true, HeadSHAMatched: true})
 		_, _ = engZT.Gate(rid, "merge_main", engine.GateParams{})
-		tok, err := engZT.VowSign(humanPriv, "human-lead", vow.RoleHuman, "yfy-prod", rid, "release", "deploy_prod", []string{"aimcp-prod"}, 300, 0)
+		tok, err := engZT.VowSign(humanPriv, "human-lead", vow.RoleHuman, "acme-prod", rid, "release", "deploy_prod", []string{"billing-prod"}, 300, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -809,7 +809,7 @@ func TestABComparisonSuite(t *testing.T) {
 		t0 := time.Now()
 		res, err := engZT.Gate(rid, "deploy_prod", engine.GateParams{
 			MaintenanceApproved: true, TrafficDrained: true, BackupVerified: true,
-			Targets: []string{"aimcp-prod"}, CapabilityTokens: []string{tok.Token},
+			Targets: []string{"billing-prod"}, CapabilityTokens: []string{tok.Token},
 		})
 		gateDur = append(gateDur, time.Since(t0))
 		if err != nil || !res.Ok {
@@ -818,22 +818,25 @@ func TestABComparisonSuite(t *testing.T) {
 	}
 
 	// T4.6: Zombie agent stale fencing regression (committed fence=2, replay fence=1)
-	if _, err := engZT.InitRunWithTenant("release", "rel-t46", "yfy-prod"); err != nil {
+	if _, err := engZT.InitRunWithTenant("release", "rel-t46", "acme-prod"); err != nil {
 		t.Fatal(err)
 	}
 	_, _ = engZT.Gate("rel-t46", "pass_tests", engine.GateParams{TestsPassed: true})
 	_, _ = engZT.Gate("rel-t46", "pass_ci", engine.GateParams{CIGreen: true, HeadSHAMatched: true})
 	_, _ = engZT.Gate("rel-t46", "merge_main", engine.GateParams{})
-	zombieTok, err := engZT.VowSign(humanPriv, "human-lead", vow.RoleHuman, "yfy-prod", "rel-t46", "release", "deploy_prod", []string{"aimcp-prod"}, 300, 1)
+	zombieTok, err := engZT.VowSign(humanPriv, "human-lead", vow.RoleHuman, "acme-prod", "rel-t46", "release", "deploy_prod", []string{"billing-prod"}, 300, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := vow.CommitFence(wsZT, engine.FenceScope("yfy-prod", "rel-t46"), 2); err != nil {
+	if err := vow.CommitFence(wsZT, engine.FenceScope("acme-prod", "rel-t46"), 2); err != nil {
+		t.Fatal(err)
+	}
+	if err := vow.UpdateHeartbeat(wsZT, time.Now().UTC()); err != nil {
 		t.Fatal(err)
 	}
 	r46, err46 := engZT.Gate("rel-t46", "deploy_prod", engine.GateParams{
 		MaintenanceApproved: true, TrafficDrained: true, BackupVerified: true,
-		Targets: []string{"aimcp-prod"}, CapabilityTokens: []string{zombieTok.Token},
+		Targets: []string{"billing-prod"}, CapabilityTokens: []string{zombieTok.Token},
 	})
 	if !errors.Is(err46, vow.ErrFencingRegression) || r46.Ok {
 		t.Fatalf("T4.6 expected ErrFencingRegression, got err=%v res=%+v", err46, r46)
@@ -1007,11 +1010,11 @@ func BenchmarkAB_GateSignedVow(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		b.StopTimer()
 		rid := fmt.Sprintf("bench-gate-%d", i)
-		_, _ = eng.InitRunWithTenant("release", rid, "yfy-prod")
+		_, _ = eng.InitRunWithTenant("release", rid, "acme-prod")
 		_, _ = eng.Gate(rid, "pass_tests", engine.GateParams{TestsPassed: true})
 		_, _ = eng.Gate(rid, "pass_ci", engine.GateParams{CIGreen: true, HeadSHAMatched: true})
 		_, _ = eng.Gate(rid, "merge_main", engine.GateParams{})
-		tok, err := eng.VowSign(priv, "human-lead", vow.RoleHuman, "yfy-prod", rid, "release", "deploy_prod", []string{"aimcp-prod"}, 300, 0)
+		tok, err := eng.VowSign(priv, "human-lead", vow.RoleHuman, "acme-prod", rid, "release", "deploy_prod", []string{"billing-prod"}, 300, 0)
 		if err != nil {
 			b.Fatal(err)
 		}
@@ -1021,7 +1024,7 @@ func BenchmarkAB_GateSignedVow(b *testing.B) {
 		b.StartTimer()
 		res, err := eng.Gate(rid, "deploy_prod", engine.GateParams{
 			MaintenanceApproved: true, TrafficDrained: true, BackupVerified: true,
-			Targets: []string{"aimcp-prod"}, CapabilityTokens: []string{tok.Token},
+			Targets: []string{"billing-prod"}, CapabilityTokens: []string{tok.Token},
 		})
 		if err != nil || !res.Ok {
 			b.Fatalf("bench gate failed: %+v %v", res, err)

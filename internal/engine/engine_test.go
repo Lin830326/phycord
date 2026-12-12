@@ -142,7 +142,7 @@ func TestRelease_HardVowBlocksUnsafeDeploy(t *testing.T) {
 	}
 
 	// 3. Verified red signal on release -> blocked even if all booleans true.
-	sig, err := signal.Mark(ws, "release", "aimcp-prod", "x", "", "broken migration", "ops", false, eng.nowFn())
+	sig, err := signal.Mark(ws, "release", "billing-prod", "x", "", "broken migration", "ops", false, eng.nowFn())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -401,11 +401,11 @@ func setupFullWorkspace(t *testing.T) (*sandbox.WorkspaceFS, *Engine) {
 func TestZeroTrust_Ed25519Vow_Fencing_RevocationFreshness_And_Replay(t *testing.T) {
 	ws, eng := setupFullWorkspace(t)
 
-	run, err := eng.InitRunWithTenant("release", "rel-zt", "yfy-prod")
+	run, err := eng.InitRunWithTenant("release", "rel-zt", "acme-prod")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if run.Version != 1 || run.TenantID != "yfy-prod" {
+	if run.Version != 1 || run.TenantID != "acme-prod" {
 		t.Fatalf("unexpected initial run: %+v", run)
 	}
 
@@ -432,19 +432,19 @@ func TestZeroTrust_Ed25519Vow_Fencing_RevocationFreshness_And_Replay(t *testing.
 		MaintenanceApproved: true,
 		TrafficDrained:      true,
 		BackupVerified:      true,
-		Targets:             []string{"aimcp-prod"},
+		Targets:             []string{"billing-prod"},
 	})
 	if !errors.Is(err, ErrCapabilityRequired) || res.Ok {
 		t.Fatalf("expected ErrCapabilityRequired, got err=%v res=%+v", err, res)
 	}
 
 	// 2. Sign valid capability token #1 (fence=1).
-	v1, err := eng.VowSign(privHex, "human-lead", vow.RoleHuman, "yfy-prod", "rel-zt", "release", "deploy_prod", []string{"aimcp-prod"}, 300, 0)
+	v1, err := eng.VowSign(privHex, "human-lead", vow.RoleHuman, "acme-prod", "rel-zt", "release", "deploy_prod", []string{"billing-prod"}, 300, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	// Sign token #2 (fence=2) to test fencing regression later.
-	v2, err := eng.VowSign(privHex, "human-lead", vow.RoleHuman, "yfy-prod", "rel-zt", "release", "deploy_prod", []string{"aimcp-prod"}, 300, 0)
+	v2, err := eng.VowSign(privHex, "human-lead", vow.RoleHuman, "acme-prod", "rel-zt", "release", "deploy_prod", []string{"billing-prod"}, 300, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -460,7 +460,7 @@ func TestZeroTrust_Ed25519Vow_Fencing_RevocationFreshness_And_Replay(t *testing.
 		MaintenanceApproved: true,
 		TrafficDrained:      true,
 		BackupVerified:      true,
-		Targets:             []string{"aimcp-prod"},
+		Targets:             []string{"billing-prod"},
 		CapabilityTokens:    []string{v2.Token},
 	})
 	if !errors.Is(err, vow.ErrRevocationStreamStale) || res.Ok {
@@ -477,7 +477,7 @@ func TestZeroTrust_Ed25519Vow_Fencing_RevocationFreshness_And_Replay(t *testing.
 		MaintenanceApproved: true,
 		TrafficDrained:      true,
 		BackupVerified:      true,
-		Targets:             []string{"aimcp-prod"},
+		Targets:             []string{"billing-prod"},
 		CapabilityTokens:    []string{v2.Token},
 		IdempotencyKey:      "idem-deploy-1",
 	})
@@ -496,17 +496,17 @@ func TestZeroTrust_Ed25519Vow_Fencing_RevocationFreshness_And_Replay(t *testing.
 	// 6. Fencing regression: using v1 (fence=1 <= committed 2) on another run? Same run is in prod_deployed,
 	// so test v1 on a fresh run with committed fence=2 or test rollback/re-verify:
 	// Create run rel-fence, commit fence=2 directly, then present fence=1 token.
-	if _, err := eng.InitRunWithTenant("release", "rel-fence", "yfy-prod"); err != nil {
+	if _, err := eng.InitRunWithTenant("release", "rel-fence", "acme-prod"); err != nil {
 		t.Fatal(err)
 	}
 	_, _ = eng.Gate("rel-fence", "pass_tests", GateParams{TestsPassed: true})
 	_, _ = eng.Gate("rel-fence", "pass_ci", GateParams{CIGreen: true, HeadSHAMatched: true})
 	_, _ = eng.Gate("rel-fence", "merge_main", GateParams{})
-	vf1, err := eng.VowSign(privHex, "human-lead", vow.RoleHuman, "yfy-prod", "rel-fence", "release", "deploy_prod", nil, 300, 1)
+	vf1, err := eng.VowSign(privHex, "human-lead", vow.RoleHuman, "acme-prod", "rel-fence", "release", "deploy_prod", nil, 300, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := vow.CommitFence(ws, FenceScope("yfy-prod", "rel-fence"), 2); err != nil {
+	if err := vow.CommitFence(ws, FenceScope("acme-prod", "rel-fence"), 2); err != nil {
 		t.Fatal(err)
 	}
 	res, err = eng.Gate("rel-fence", "deploy_prod", GateParams{
@@ -520,7 +520,7 @@ func TestZeroTrust_Ed25519Vow_Fencing_RevocationFreshness_And_Replay(t *testing.
 	}
 
 	// 7. Revoked token must be rejected.
-	vf3, err := eng.VowSign(privHex, "human-lead", vow.RoleHuman, "yfy-prod", "rel-fence", "release", "deploy_prod", nil, 300, 3)
+	vf3, err := eng.VowSign(privHex, "human-lead", vow.RoleHuman, "acme-prod", "rel-fence", "release", "deploy_prod", nil, 300, 3)
 	if err != nil {
 		t.Fatal(err)
 	}

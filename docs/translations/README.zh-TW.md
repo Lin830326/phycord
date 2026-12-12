@@ -1,46 +1,50 @@
 <div align="center">
 
 <p>
-  <img src="../../docs/assets/phycord-banner.png" alt="Phycord v3.0 Logo Banner" width="860"/>
+  <img src="../../docs/assets/phycord-banner.png" alt="Phycord Logo Banner" width="860"/>
 </p>
 
-<h1>Phycord v3.0（<code>phycord</code>）</h1>
+<h1>Phycord（<code>phycord</code>）</h1>
 
-<p><b>仿生地下空間導航、座標訊號記憶、128-bit 定點主觀邏輯，與 Ed25519 零信任誓約 ＋ A-Lang Ω Z3 硬閘門引擎。</b></p>
+<p><b>給多視窗 AI Agent 的零信任硬閘門、階段切片記憶與仿生地下空間導航引擎。</b></p>
 
 <p>
-  <a href="../benchmarks/AB_BENCHMARK_REPORT.zh-TW.md"><b>A/B 實測對照報告</b></a>
+  <a href="#30-秒快速上手"><b>30 秒上手</b></a>
+  ·
+  <a href="../benchmarks/AB_BENCHMARK_REPORT.zh-TW.md"><b>A/B 實測報告</b></a>
   ·
   <a href="../../skills/phycord/SKILL.md"><code>SKILL.md</code></a>
   ·
   <a href="../../README.md">English</a>
   ·
-  <a href="README.zh-TW.md">繁體中文</a>
+  <a href="README.zh-TW.md"><b>繁體中文</b></a>
 </p>
 
 <p>
-  <a href="../../specs/core/subterranean_bio_omega.alang"><img src="https://img.shields.io/badge/version-3.0-0b7285" alt="Version 3.0"/></a>
-  <a href="../../go.mod"><img src="https://img.shields.io/badge/Go-1.25%2B%20(0%20external%20deps)-00ADD8?logo=go&logoColor=white" alt="Go 1.25+ Zero Deps"/></a>
-  <a href="../../internal/mcpserver/mcp.go"><img src="https://img.shields.io/badge/MCP-15%20Built--in%20Tools-1f2937" alt="MCP 15 Built-in Tools"/></a>
-  <a href="../../specs/"><img src="https://img.shields.io/badge/A--Lang%20%CE%A9-Z3%20%2B%20Farkas%20Certs-118d4f" alt="A-Lang Omega Z3 + Farkas"/></a>
-  <a href="../../specs/modules/"><img src="https://img.shields.io/badge/Dimensions-4%20Enterprise%20Modules-4338ca" alt="4 Enterprise Modules"/></a>
-  <a href="../../LICENSE"><img src="https://img.shields.io/badge/%E6%8E%88%E6%AC%8A-MIT%20%2F%20Apache--2.0-3b4248" alt="授權：MIT / Apache-2.0"/></a>
+  <a href="https://github.com/Lin830326/phycord/actions/workflows/ci.yml"><img src="https://github.com/Lin830326/phycord/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
+  <a href="https://github.com/Lin830326/phycord/releases/latest"><img src="https://img.shields.io/github/v/release/Lin830326/phycord?color=0b7285" alt="Latest Release"/></a>
+  <a href="../../go.mod"><img src="https://img.shields.io/badge/Go-1.25%2B%20(0%20deps)-00ADD8?logo=go&logoColor=white" alt="Go 1.25+ 零依賴"/></a>
+  <a href="../../internal/mcpserver/mcp.go"><img src="https://img.shields.io/badge/MCP-15%20Tools-1f2937" alt="MCP 15 支工具"/></a>
+  <a href="../../specs/"><img src="https://img.shields.io/badge/A--Lang%20%CE%A9-Z3%20%2B%20Farkas-118d4f" alt="A-Lang Omega Z3 + Farkas"/></a>
+  <a href="#授權"><img src="https://img.shields.io/badge/%E6%8E%88%E6%AC%8A-MIT%20%2F%20Apache--2.0-3b4248" alt="授權：MIT / Apache-2.0"/></a>
 </p>
 
 </div>
 
 ---
 
-AI Agent 很擅長讀程式碼與快速探索專案，但只要歷經 **跨視窗交接**、**`/compact` 上下文壓縮** 或 **多代理平行協作**，就像在漆黑地底迷宮中缺乏空間定向的穴居者，依然常出現「**失憶重翻全檔**」、「**原地鬼打牆震盪**」、「**急著結案跳過人工簽核**」、「**Subagent 回音室重複報錯**」與「**跨視窗無鎖雙腦覆寫**」等問題。
+> **100% 本地執行 · 零遙測 · 零外部執行期依賴。** 單一靜態 Go 執行檔整合 CLI、15 支工具 stdio MCP Server 與 HTTP Gate Server，內嵌 Z3 證明之狀態機，並以 Go `os.Root` 沙盒與跨行程核心鎖（`LockFileEx` / `flock`）鎖死讀寫邊界。
 
-**Phycord v3.0** 將**四大地下生物空間定位機制**（地磁羅盤、路徑整合、環境梯度、多通道化學費洛蒙與金鼴低頻震動波場）與 **A-Lang Ω v2.2.1 ＋ Z3 形式化狀態機**、**128-bit 定點主觀邏輯** 及 **Ed25519 主體綁定 Capability Token（`phcap_v1_...`）** 整合進單一零依賴 Go 靜態執行檔——同時提供 CLI、**15 支內建工具的 stdio MCP Server** 與 HTTP Gate Server（含 `POST /navigate`），並以 OS 層級 `os.Root` 沙盒與跨行程核心檔案鎖（`LockFileEx` / `flock`）鎖死讀寫邊界。
+AI Agent 很擅長讀程式碼與探索專案，但只要歷經 **跨視窗交接**、**`/compact` 壓縮** 或 **多代理平行協作**，依然常出現 **上下文失憶**、**跳過人工簽核**、**原地鬼打牆震盪**、**回音室重複報錯** 與 **跨行程雙腦覆寫**。
 
-### 為什麼團隊與 AI Agent 需要 Phycord v3.0
+**Phycord** 專為高風險多步驟工程流程（`release`、`data_etl`、`sec_incident`、`infra_change`）提供確定性安全護欄——結合 **階段切片記憶**、**Ed25519 人類簽核硬閘門**、**Z3 驗證之 A-Lang Ω 狀態機** 與 **四大地下生物空間導航機制**。
 
-- **終結失憶稅與真實 Merkle 驗算（`cas-status` + `focus` + `step`）。** `/compact` 或新視窗進場時不必再重讀數十 KB 的全量 Runbook 與歷史日誌；Phycord 先喚醒 `.alang-cas` 結晶不變量並實算 RFC-6962 Merkle 根雜湊，再精準切出當前 `<!-- stage:<state> -->` 階段指引（**體積縮減 `12.07×`**、**無關階段 `0` 洩漏**、`Focus` P50 **`1.82 ms`**），並於頂部置頂顯示 `actionable_checklist`（整合口述臨時政策 `[RUN_TODO]`、已審核與未審核做法筆記絕不遮蔽）與顯式子步驟進度追蹤（`phycord step --done/--todo`）。
-- **四大仿生地下空間導航引擎（`navigate` / `internal/bionav`）。** 以 16 維 128-bit 定點地磁軸落實**盲鼴鼠繞障切回（Spalax Snapback）**與**裸鼴鼠授權磁極旋轉遷移（`rotate_epoch`）**；透過**歐洲鼴鼠前庭路徑整合**在 3 步內熔斷原地鬼打牆極限環（直線效率 `< 200,000 PPM`）；並支援**囊鼠 Copy-on-Write 覓食支道分岔與無損逆向倒車（`fork_branch` / `gopher_backtrack`）**，支道失敗時主幹道閘門與重工預算 0 污染。
-- **白蟻三維環境梯度與金鼴低頻震動波場（`sense`）。** 依反向 Katz 結構深度動態擴展爆炸半徑（`3..8` Hops）並自動收緊深層核心先驗、以四級 $\text{CO}_2$ 代謝濃度實施窒息背壓（`≥ 850,000 PPM`）、支援切葉蟻四通道有向費洛蒙（`safety` / `latency` / `integrity` / `throughput`），並以**金鼴圖拉普拉斯波場求解器**將多路下游微逾時（`!`）與摩擦（`-`）做建設性共振疊加，在紅盾爆發前即提早預警隔離（`≥ 800,000 PPM`）。
-- **零信任 Ed25519 誓約、跨行程核心鎖與原子提交（`gate`）。** CLI 與 MCP 對高風險過閘動作**預設強制零信任簽章驗核**（本機開發需顯式 `--allow-unsigned-dev`，絕不放行 Agent 自簽 `--human-signoff`），強化 `strict_mode.json` 刪檔防篡改 `≤ 500 ms` Fail-Closed 撤銷、目標子圖精確紅盾裁剪（不誤殺無關節點）、跨租戶／跨 Run 隔離的 `IdempotencyKey`、Torn-WAL 斷電半寫自癒，以及「先 `SaveRunCAS`、成功後再 `CommitFence`」的原子順序，杜絕衝突時燒毀人類憑證。
+### 為什麼團隊與 AI Agent 需要 Phycord
+
+- **喚醒體積縮減 12×，終結失憶稅（`cas-status` + `focus` + `step`）。** `/compact` 或新視窗進場時先驗算 `.alang-cas` RFC-6962 Merkle 不變量，再只投影當前 `<!-- stage:<state> -->` 切片（縮減 `12.07×`、無關階段 `0` 洩漏、`P50 1.82 ms`），並置頂 `actionable_checklist`（合併口述 `[RUN_TODO]` 臨時政策與筆記）及顯式子步驟追蹤（`phycord step --done/--todo`）。
+- **不可自簽的零信任簽核硬閘門（`gate` + `sign-vow`）。** 高風險過閘動作（`deploy_prod`、`publish_dw`、`contain_target`、`apply_canary`）跨 CLI 與 MCP **預設強制驗核 Ed25519 Capability Token（`phcap_v1_...`）**，拒收 Agent 自簽、`≤ 500 ms` Fail-Closed 撤銷新鮮度、跨租戶隔離 `IdempotencyKey`、Torn-WAL 自癒與先 `SaveRunCAS` 再 `CommitFence` 原子提交。
+- **仿生防偏航與鬼打牆熔斷（`navigate`）。** 以 16 維定點地磁軸提供繞障切回與授權磁極旋轉（`rotate_epoch`），用 128-bit 路徑整合在 3 步內熔斷原地震盪（`Straightness < 200,000 PPM`），並支援 Copy-on-Write 支道分岔與無損倒車（`fork_branch` / `gopher_backtrack`）。
+- **拓撲爆炸半徑與微震預警隔離（`sense`）。** 依反向結構深度動態擴展爆炸半徑（`3..8` Hops）並收緊先驗、實施四級 $\text{CO}_2$ 背壓（`≥ 850,000 PPM`）、彙整四通道有向費洛蒙，並以圖拉普拉斯波場求解器在紅盾爆發前攔截多路次門檻微震共振。
 
 ---
 
@@ -98,6 +102,8 @@ Phycord 編譯為**單一零依賴 Go 執行檔**，已內嵌經 Z3 證明的狀
 
 ### 1. 安裝（`macOS` / `Linux` / `Windows`）
 
+可直接從 [GitHub Releases](https://github.com/Lin830326/phycord/releases/latest) 下載預編譯靜態執行檔（附 `SHA256SUMS.txt` 校驗碼），或透過 Go 安裝：
+
 ```bash
 go install github.com/Lin830326/phycord/cmd/phycord@latest
 ```
@@ -133,24 +139,24 @@ phycord modules
 phycord cas-status
 
 # 初始化租戶流程（鎖定 policy.alang SHA-256），並僅喚醒當前階段指引
-phycord init-run --module release --run-id rel-001 --tenant yfy-prod
+phycord init-run --module release --run-id rel-001 --tenant acme-prod
 phycord focus --module release --run-id rel-001
 phycord sense --module release
 
 # 建立 .phycord/trust/keys.json 公鑰庫並簽發單次動作 Capability Token
 phycord keygen --key-id lead-human --role human --actor alice
-phycord sign-vow --priv-seed <hex> --key-id lead-human --tenant yfy-prod --run-id rel-001 --module release --action deploy_prod --targets aimcp-prod
+phycord sign-vow --priv-seed <hex> --key-id lead-human --tenant acme-prod --run-id rel-001 --module release --action deploy_prod --targets billing-prod
 
 # 過閘（支援 Capability Token、IdempotencyKey 與目標爆炸半徑紅盾檢查）
 phycord gate --run-id rel-001 --action pass_tests --tests-passed
-phycord gate --run-id rel-001 --action deploy_prod --maintenance-approved --traffic-drained --backup-verified --targets aimcp-prod --capability-token phcap_v1_... --idempotency-key deploy-rel-001
+phycord gate --run-id rel-001 --action deploy_prod --maintenance-approved --traffic-drained --backup-verified --targets billing-prod --capability-token phcap_v1_... --idempotency-key deploy-rel-001
 
 # 留痕（支援有向邊、四通道費洛蒙與 EvidenceHash 回音去重）與提報避坑筆記
 phycord mark --module release --from-target app-api --target db-core --channel latency --symbol ! --note "P99 tail spike" --evidence-hash abc123 --epistemic-tier grounded
 phycord note --module release --content "藍綠切換前務必確認連線池已完全排空"
 
 # 仿生地下空間導航：地磁錨定、囊鼠分岔與無損倒車、金鼴震動波場掃描
-phycord navigate --op align --run-id rel-001 --targets aimcp-prod --intent-anchor "prod-rollout"
+phycord navigate --op align --run-id rel-001 --targets billing-prod --intent-anchor "prod-rollout"
 phycord navigate --op fork_branch --run-id rel-001 --branch-id speculative-fix
 phycord navigate --op gopher_backtrack --run-id rel-001
 phycord navigate --op seismic_scan --module release
@@ -169,12 +175,9 @@ go test -bench=BenchmarkAB_ -benchmem ./bench/ab
 
 ### 5. 選用：使用 Z3 與 A-Lang 重驗形式化規格（貢獻者適用）
 
-若有修改 `specs/**/*.alang`，可依下列步驟重驗 Z3 證明並執行完整測試：
+若有修改 `specs/**/*.alang`，請確認 `z3`（例如 `brew install z3`、`apt install z3` 或 `winget install Microsoft.Z3`）與 `alang` 已加入 `PATH`，再執行重驗與完整測試：
 
-```powershell
-# Windows PowerShell 5.1 範例（請確認 z3 與 alang 已加入 PATH）
-$z3Bin = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\Microsoft.Z3_Microsoft.Winget.Source_8wekyb3d8bbwe\z3-5.1.0-x64-win\bin"
-$env:PATH = "$z3Bin;C:\Program Files\Go\bin;$env:USERPROFILE\.local\bin;$env:PATH"
+```bash
 alang check specs/ --z3 --strict
 go vet ./...
 go test -count=1 -v ./...
@@ -274,6 +277,15 @@ phycord/
 - **僅適用於高風險多步驟流程**：Phycord 專為跨視窗、不可逆工程流程（`release`、`data_etl`、`sec_incident`、`infra_change`）設計；單純問答、純排版或單檔微調不應載入狀態機與簽核憑證。
 - **控制面心跳維護責任**：啟用 `.phycord/trust/keys.json` 後，`vow` 會嚴格檢查 `500 ms` Fail-Closed 撤銷日誌新鮮度（`revocation_stream_stale`），操作端或本機控制面在觸發高權限 `gate` 前須保持心跳更新。
 - **工作區 `os.Root` 沙盒邊界**：所有規格、公鑰庫與拓撲檔案（`graphify-out/graph.json`）皆須位於開啟的工作區根目錄內，沙盒外的路徑將被物理拒收。
+
+---
+
+## 生態系關聯
+
+| 專案 | 定位 |
+|---|---|
+| **[A-Lang Ω](https://github.com/Lin830326/alang)** | 形式化規格語言（`.alang`）、Z3 驗證引擎、結晶 Merkle 記憶（`.alang-cas`）與多目標編譯器（`WASM` / `TS` / `Py` / `Go`），負責證明並編譯 Phycord 的流程規格。 |
+| **Phycord** *（本專案）* | 單一 Go 靜態執行檔與 15 支 MCP 工具，為高風險工程流程提供階段切片記憶、Ed25519 人類簽核硬閘門與仿生空間導航。 |
 
 ---
 

@@ -50,7 +50,7 @@ func die(msg string, err error) {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, `phycord - 仿生地下空間導航與黏菌座標硬閘門引擎 v3.0（Stigmergy + BioNav + A-Lang Z3）
+	fmt.Fprintln(os.Stderr, `phycord - 仿生地下空間導航與黏菌座標硬閘門引擎 v3.1（Stigmergy + BioNav + A-Lang Z3）
 
 用法：
   phycord modules    [--workspace .]

@@ -47,7 +47,7 @@ func collectSubterraneanBioScenarios(t testing.TB) []ScenarioResult {
 		al, err := eng.Navigate(engine.NavigateRequest{
 			Op:           "align",
 			RunID:        "bio-t51",
-			Targets:      []string{"aimcp-prod"},
+			Targets:      []string{"billing-prod"},
 			IntentAnchor: "prod-release-v3",
 		})
 		if err != nil || !al.Ok || al.Run == nil || len(al.Run.MagneticAxis) != bionav.CompassDim {
@@ -87,7 +87,7 @@ func collectSubterraneanBioScenarios(t testing.TB) []ScenarioResult {
 		snapped, err := eng.Navigate(engine.NavigateRequest{
 			Op:         "advance",
 			RunID:      "bio-t51",
-			Target:     "aimcp-prod",
+			Target:     "billing-prod",
 			StepVector: snapVec.Slice(),
 		})
 		if err != nil || !snapped.Ok || snapped.Telemetry.SnapbackRequired || snapped.Telemetry.AzimuthAlignmentPPM < bionav.MinSpalaxAlignmentPPM {
@@ -177,7 +177,7 @@ func collectSubterraneanBioScenarios(t testing.TB) []ScenarioResult {
 		if _, err := eng.InitRun("release", "bio-t54"); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := eng.Navigate(engine.NavigateRequest{Op: "align", RunID: "bio-t54", Targets: []string{"aimcp-prod"}}); err != nil {
+		if _, err := eng.Navigate(engine.NavigateRequest{Op: "align", RunID: "bio-t54", Targets: []string{"billing-prod"}}); err != nil {
 			t.Fatal(err)
 		}
 		if res, err := eng.Gate("bio-t54", "pass_tests", engine.GateParams{TestsPassed: true}); err != nil || !res.Ok {
@@ -197,7 +197,7 @@ func collectSubterraneanBioScenarios(t testing.TB) []ScenarioResult {
 		if _, err := eng.Navigate(engine.NavigateRequest{Op: "rotate_epoch", RunID: "bio-t54"}); !errors.Is(err, engine.ErrCapabilityRequired) {
 			t.Fatalf("expected unauthorized rotate_epoch rejected, got %v", err)
 		}
-		rot, err := eng.Navigate(engine.NavigateRequest{Op: "rotate_epoch", RunID: "bio-t54", HumanSignoff: true, Targets: []string{"aimcp-prod"}})
+		rot, err := eng.Navigate(engine.NavigateRequest{Op: "rotate_epoch", RunID: "bio-t54", HumanSignoff: true, Targets: []string{"billing-prod"}})
 		if err != nil || !rot.Ok || rot.Run.MagneticEpoch != 2 {
 			t.Fatalf("authorized rotate_epoch failed: %+v err=%v", rot, err)
 		}
@@ -386,15 +386,15 @@ func collectSubterraneanBioScenarios(t testing.TB) []ScenarioResult {
 		}
 		_, _ = eng.Gate("bio-t57", "pass_tests", engine.GateParams{TestsPassed: true})
 		_, _ = eng.Gate("bio-t57", "pass_ci", engine.GateParams{CIGreen: true, HeadSHAMatched: true})
-		if res, err := eng.Gate("bio-t57", "merge_main", engine.GateParams{Targets: []string{"aimcp-prod"}}); err != nil || !res.Ok {
+		if res, err := eng.Gate("bio-t57", "merge_main", engine.GateParams{Targets: []string{"billing-prod"}}); err != nil || !res.Ok {
 			t.Fatalf("bio-t57 merge_main failed: %+v err=%v", res, err)
 		}
 		res, err := eng.Gate("bio-t57", "deploy_prod", engine.GateParams{
 			HumanSignoff: true, MaintenanceApproved: true, TrafficDrained: true, BackupVerified: true,
-			Targets: []string{"aimcp-prod"},
+			Targets: []string{"billing-prod"},
 		})
 		if err != nil || !res.Ok {
-			t.Fatalf("expected disjoint legacy-printer red shield not to block aimcp-prod, got %+v err=%v", res, err)
+			t.Fatalf("expected disjoint legacy-printer red shield not to block billing-prod, got %+v err=%v", res, err)
 		}
 		results = append(results, ScenarioResult{
 			ID: "T5.7", Track: "Subterranean Bio-Nav", Name: "Leafcutter Ant-Mill positive damping & target subgraph isolation",

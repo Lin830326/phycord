@@ -89,7 +89,7 @@ func TestFileStore_CASAndIdempotency(t *testing.T) {
 	r := RunState{
 		RunID:              "cas-1",
 		Module:             "release",
-		TenantID:           "tenant-yfy",
+		TenantID:           "tenant-acme",
 		SpecSHA256:         "deadbeef",
 		State:              "draft",
 		LastCommittedFence: 42,
@@ -110,7 +110,7 @@ func TestFileStore_CASAndIdempotency(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if loaded.Version != 1 || loaded.TenantID != "tenant-yfy" || loaded.LastCommittedFence != 42 {
+	if loaded.Version != 1 || loaded.TenantID != "tenant-acme" || loaded.LastCommittedFence != 42 {
 		t.Fatalf("unexpected CAS loaded run: %+v", loaded)
 	}
 
