@@ -119,7 +119,7 @@ go build -o bin/phycord ./cmd/phycord   # use bin/phycord.exe on Windows
 
 ### 2. Connect as a 15-tool MCP Server (Claude Desktop / Cursor / Antigravity)
 
-[View Phycord on Glama](https://glama.ai/mcp/servers/Lin830326/phycord)
+Browse the 15 tool schemas, quality score, or test online via [MCP Inspector](https://glama.ai/mcp/inspector) on **[Glama](https://glama.ai/mcp/servers/Lin830326/phycord)**.
 
 Add this to your MCP client config (`mcpServers`). All 15 tools support an optional `workspace` argument for multi-workspace sessions:
 
@@ -133,8 +133,6 @@ Add this to your MCP client config (`mcpServers`). All 15 tools support an optio
   }
 }
 ```
-
-Want to inspect the 15 MCP tools before installing? Visit the **[Phycord listing on Glama](https://glama.ai/mcp/servers/Lin830326/phycord)** to browse tool definitions, check its quality score, or try it online via [MCP Inspector](https://glama.ai/mcp/inspector).
 
 ### 3. Core CLI, Zero-Trust Vow & Bio-Navigation workflow
 
