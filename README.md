@@ -118,6 +118,8 @@ go build -o bin/phycord ./cmd/phycord   # use bin/phycord.exe on Windows
 
 ### 2. Connect as a 15-tool MCP Server (Claude Desktop / Cursor / Antigravity)
 
+[View Phycord on Glama](https://glama.ai/mcp/servers/Lin830326/phycord)
+
 Add this to your MCP client config (`mcpServers`). All 15 tools support an optional `workspace` argument for multi-workspace sessions:
 
 ```json
