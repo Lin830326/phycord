@@ -218,11 +218,22 @@ type NavigateRequest struct {
 	MaxHops             int      `json:"max_hops,omitempty"`
 }
 
+// ToolAnnotations provides MCP behavioral hints for clients and LLM tool selectors.
+type ToolAnnotations struct {
+	Title           string `json:"title,omitempty"`
+	ReadOnlyHint    *bool  `json:"readOnlyHint,omitempty"`
+	DestructiveHint *bool  `json:"destructiveHint,omitempty"`
+	IdempotentHint  *bool  `json:"idempotentHint,omitempty"`
+	OpenWorldHint   *bool  `json:"openWorldHint,omitempty"`
+}
+
 // ToolDefinition describes one MCP tool exposed in tools/list.
 type ToolDefinition struct {
-	Name        string         `json:"name"`
-	Description string         `json:"description"`
-	InputSchema map[string]any `json:"inputSchema"`
+	Name        string           `json:"name"`
+	Title       string           `json:"title,omitempty"`
+	Description string           `json:"description"`
+	InputSchema map[string]any   `json:"inputSchema"`
+	Annotations *ToolAnnotations `json:"annotations,omitempty"`
 }
 
 type rpcRequest struct {
@@ -279,181 +290,229 @@ func Tools() []ToolDefinition {
 	return []ToolDefinition{
 		{
 			Name:        "phycord_modules",
-			Description: "List registered Phycord dimension modules, specs, and Farkas certificate status.",
+			Title:       "List Workflow Modules",
+			Description: "List all registered workflow modules in the local workspace (e.g. release, data_etl, sec_incident, infra_change) with their policy spec paths and formal proof certificate status. Use first to discover valid module names before calling phycord_init_run or phycord_focus; do not use to inspect an active run's stage (use phycord_focus instead). Read-only; returns module metadata without modifying workspace files.",
 			InputSchema: objSchema(nil, nil),
+			Annotations: toolAnnotations("List Workflow Modules", true, false, true, false),
 		},
 		{
 			Name:        "phycord_init_run",
-			Description: "Initialize a new dimension run locked to the current A-Lang policy SHA-256.",
+			Title:       "Start Workflow Run",
+			Description: "Create and persist a new workflow run for a module, locking it to the current policy file SHA-256 so later policy edits trigger spec-drift detection. Use once at the start of a multi-step release, ETL, security incident, or infrastructure change; do not use to resume an existing run (use phycord_focus instead). Writes a new run state record under .phycord/runs/ and returns the created run_id, initial state, and spec_sha256.",
 			InputSchema: objSchema(map[string]any{
-				"module":    strProp("Dimension module name (e.g. release, data_etl, sec_incident, infra_change)."),
-				"run_id":    strProp("Optional unique run identifier."),
-				"tenant_id": strProp("Optional tenant scope identifier."),
+				"module":    strProp("Workflow module name (e.g. release, data_etl, sec_incident, infra_change)."),
+				"run_id":    strProp("Optional unique run identifier (auto-generated if omitted)."),
+				"tenant_id": strProp("Optional tenant scope identifier bound to capability tokens and fencing."),
 			}, []string{"module"}),
+			Annotations: toolAnnotations("Start Workflow Run", false, false, false, false),
 		},
 		{
 			Name:        "phycord_focus",
-			Description: "Fetch sparse-activated RUNBOOK stage guidance, top-level actionable checklist (run todos + verified/proposed notes), completed sub-steps, and target signals (omits run.history unless verbose=true).",
+			Title:       "Get Active Run Stage Checklist",
+			Description: "Load the current stage guidance, top-level actionable checklist (run todos plus notes), completed sub-steps, active target signals, and spec_drifted flag for an active run. Use as the primary entry point when starting or resuming a session for a specific run; do not use to inspect the module-wide human approval queue (use phycord_pending) or to compute dependency blast-radius scores (use phycord_sense). Read-only; omits full run.history unless verbose=true.",
 			InputSchema: objSchema(map[string]any{
-				"module":  strProp("Dimension module name."),
-				"run_id":  strProp("Optional run ID; defaults to latest non-terminal run."),
-				"verbose": boolProp("Include full run history array (default false to save tokens)."),
+				"module":  strProp("Workflow module name (e.g. release, data_etl, sec_incident, infra_change)."),
+				"run_id":  strProp("Optional run ID; defaults to the latest non-terminal run in the module."),
+				"verbose": boolProp("If true, includes the full run.history transition array (default false to keep context small)."),
 			}, []string{"module"}),
+			Annotations: toolAnnotations("Get Active Run Stage Checklist", true, false, true, false),
 		},
 		{
 			Name:        "phycord_sense",
-			Description: "Compute 128-bit fixed-point subjective logic routing scores and blast-radius conductance.",
+			Title:       "Check Target Risk & Blast Radius",
+			Description: "Compute per-target health scores, dependency blast-radius chains, and blocking red shields across a module from workspace topology and recorded signals. Use before modifying or deploying to a service to check whether upstream or downstream nodes are degraded or blocked; do not use for current run checklists (use phycord_focus) or to record a new signal (use phycord_mark). Read-only; returns deterministic fixed-point routing and risk summaries.",
 			InputSchema: objSchema(map[string]any{
-				"module":   strProp("Dimension module name."),
-				"max_hops": intProp("Maximum dependency blast-radius hops (default 3)."),
+				"module":   strProp("Workflow module name to evaluate."),
+				"max_hops": intProp("Maximum dependency graph hops for blast-radius propagation (default 3)."),
 			}, []string{"module"}),
+			Annotations: toolAnnotations("Check Target Risk & Blast Radius", true, false, true, false),
 		},
 		{
 			Name:        "phycord_pending",
-			Description: "List proposed signals, active blocking red shields, and proposed notes awaiting human review.",
+			Title:       "List Items Awaiting Human Review",
+			Description: "List the module-wide review queue: unreviewed proposed signals, unreviewed proposed lesson notes, and active blocking red-shield signals that still require human action. Use when auditing what needs approval via phycord_verify or incident clearance via phycord_resolve; do not use to fetch an active run's stage checklist or runbook slice (use phycord_focus instead). Read-only; returns pending queue arrays with item IDs.",
 			InputSchema: objSchema(map[string]any{
-				"module": strProp("Dimension module name."),
+				"module": strProp("Workflow module name whose review queue to list."),
 			}, []string{"module"}),
+			Annotations: toolAnnotations("List Items Awaiting Human Review", true, false, true, false),
 		},
 		{
 			Name:        "phycord_gate",
-			Description: "Evaluate deterministic A-Lang rules, zero-trust capability tokens (required by default for human/verifier actions), fencing, and red shields before advancing state. Exact release param keys: tests_passed, failed_tests, ci_green, head_sha_matched, human_signoff, maintenance_approved, traffic_drained, backup_verified, snapshot_available, deploy_failed_or_aborted.",
+			Title:       "Validate & Advance Workflow Stage",
+			Description: "Evaluate formal A-Lang policy rules, active blocking red shields, fencing watermarks, and Ed25519 capability tokens before advancing a run to its next stage. Use whenever transitioning a run (e.g. pass_tests, pass_ci, merge_main, deploy_prod); do not use to inspect status without advancing (use phycord_focus) or to record a sub-step inside the current stage (use phycord_mark with run_id+step). Mutates local run state on success and enforces signed capability tokens by default for human/verifier actions; exact release params: tests_passed, failed_tests, ci_green, head_sha_matched, human_signoff, maintenance_approved, traffic_drained, backup_verified, snapshot_available, deploy_failed_or_aborted.",
 			InputSchema: objSchema(map[string]any{
-				"module":             strProp("Optional dimension module name (verified against run.module if provided)."),
-				"run_id":             strProp("Run ID to advance."),
-				"action":             strProp("Lifecycle transition action."),
-				"idempotency_key":    strProp("Optional idempotency key to prevent duplicate execution or budget consumption."),
-				"tenant_id":          strProp("Optional tenant identifier."),
-				"capability_tokens":  strArrayProp("Optional phcap_v1_... Ed25519 capability tokens or readable token file paths."),
+				"module":             strProp("Optional workflow module name (cross-checked against run.module if provided)."),
+				"run_id":             strProp("Active run ID to advance."),
+				"action":             strProp("Lifecycle transition action name defined in the module policy (e.g. pass_tests, deploy_prod)."),
+				"idempotency_key":    strProp("Optional unique key so retried gate calls replay safely without consuming retry budget."),
+				"tenant_id":          strProp("Optional tenant ID verified against the run and capability token."),
+				"capability_tokens":  strArrayProp("Signed Ed25519 capability tokens (phcap_v1_...) or workspace-relative token file paths."),
 				"require_signed_vow": boolProp("Enforce cryptographic capability verification for human/verifier actions (default true)."),
-				"targets":            strArrayProp("Target identifiers checked against direct and upstream blast-radius red shields."),
+				"targets":            strArrayProp("Target service/node IDs checked against direct and upstream blocking red shields."),
 				"params": map[string]any{
 					"type":        "object",
-					"description": "Module-specific rule input parameters (unknown keys return an explicit error).",
+					"description": "Module-specific boolean/numeric/string rule inputs (unknown keys are rejected with an explicit error).",
 				},
 			}, []string{"run_id", "action"}),
+			Annotations: toolAnnotations("Validate & Advance Workflow Stage", false, false, false, false),
 		},
 		{
 			Name:        "phycord_mark",
-			Description: "Record a stigmergy signal (+, -, x, ~, !) or record a completed sub-step inside the current run stage (when run_id + step are given).",
+			Title:       "Record Target Signal or Completed Sub-Step",
+			Description: "Record an operational health signal on a service/node (+ healthy, - friction, x blocking red shield, ~ cooldown, ! warning) OR mark a sub-step completed inside the current stage (when run_id and step are provided). Use for real-time system health incidents, blockers, or checking off stage sub-steps; do not use for reusable team lessons or run-scoped verbal reminders (use phycord_note instead). Appends to .phycord/signals.jsonl or run.stage_steps; non-human blocking signals remain proposed until approved via phycord_verify.",
 			InputSchema: objSchema(map[string]any{
-				"module":         strProp("Dimension module name."),
-				"run_id":         strProp("Optional run ID when recording a completed stage sub-step."),
-				"step":           strProp("Optional completed sub-step name (e.g. drain, backup, pool_drain) persisted to run.stage_steps."),
-				"from_target":    strProp("Optional source node for directed edge pheromone (from_target -> target)."),
-				"target":         strProp("Target system or node identifier (optional when only recording run_id+step)."),
-				"channel":        strProp("Optional pheromone channel: safety, latency, integrity, or throughput."),
-				"symbol":         strProp("Signal symbol: +, -, x, ~, or ! (optional when only recording run_id+step)."),
-				"until":          strProp("Cooldown end date (YYYY-MM-DD), required for ~."),
-				"note":           strProp("Short explanation for the signal."),
-				"actor":          strProp("Actor recording the signal."),
-				"human_verified": boolProp("Explicit human verification flag."),
-				"evidence_hash":  strProp("Optional lineage/evidence SHA-256 for echo-chamber deduplication."),
-				"epistemic_tier": strProp("Optional epistemic tier: untrusted, claim, grounded, verified, axiom."),
+				"module":         strProp("Workflow module name."),
+				"run_id":         strProp("Run ID required when marking a completed sub-step inside the current stage."),
+				"step":           strProp("Completed sub-step name (e.g. drain, backup, pool_drain) persisted to run.stage_steps."),
+				"from_target":    strProp("Optional upstream source node ID for a directed edge signal (from_target -> target)."),
+				"target":         strProp("Target service or node ID (required when recording a signal; optional when only recording run_id+step)."),
+				"channel":        enumProp("Optional signal metric channel.", "safety", "latency", "integrity", "throughput"),
+				"symbol":         enumProp("Operational signal symbol: + (healthy), - (friction), x (blocking red shield), ~ (cooldown), ! (warning). Required unless only recording run_id+step.", "+", "-", "x", "~", "!"),
+				"until":          strProp("Cooldown expiration date in YYYY-MM-DD format (required when symbol is '~')."),
+				"note":           strProp("Short factual explanation for the signal."),
+				"actor":          strProp("Identity of the agent or human recording the signal."),
+				"human_verified": boolProp("Set true only when explicitly confirmed by a human reviewer."),
+				"evidence_hash":  strProp("Optional SHA-256 hash of underlying evidence used to deduplicate repeated reports."),
+				"epistemic_tier": enumProp("Confidence tier of the observation.", "untrusted", "claim", "grounded", "verified", "axiom"),
 			}, []string{"module"}),
+			Annotations: toolAnnotations("Record Target Signal or Completed Sub-Step", false, false, false, false),
 		},
 		{
 			Name:        "phycord_note",
-			Description: "Propose a procedural lesson note (write as 'BEFORE <stage>: DO <action>') or add an immediate run-scoped todo/oral policy (set run_todo=true + run_id).",
+			Title:       "Save Procedural Lesson or Run Reminder",
+			Description: "Propose a reusable procedural lesson for future runs (format: 'BEFORE <stage>: DO <action>') OR attach an immediate run-scoped checklist reminder/oral policy to an active run (set run_todo=true with run_id). Use for human rules, pitfalls, and checklist reminders; do not use for target service health signals, blocking red shields, or marking sub-steps done (use phycord_mark instead). Writes to local workspace storage; proposed lessons require phycord_verify unless run_todo=true.",
 			InputSchema: objSchema(map[string]any{
-				"module":   strProp("Dimension module name."),
-				"content":  strProp("Actionable lesson or oral policy (e.g. 'BEFORE deploy_prod: run pool_drain')."),
-				"stage":    strProp("Optional stage name this note applies to (e.g. merged_main)."),
-				"action":   strProp("Optional gate action this note applies to (e.g. deploy_prod)."),
-				"run_id":   strProp("Required when run_todo=true to attach an immediate run-scoped policy."),
-				"run_todo": boolProp("If true, attaches content immediately to run.run_todos without waiting for human review."),
+				"module":   strProp("Workflow module name."),
+				"content":  strProp("Actionable lesson or temporary policy text (e.g. 'BEFORE deploy_prod: run pool_drain')."),
+				"stage":    strProp("Optional lifecycle stage name this note applies to (e.g. merged_main)."),
+				"action":   strProp("Optional gate action name this note applies to (e.g. deploy_prod)."),
+				"run_id":   strProp("Active run ID (required when run_todo=true to attach an immediate run-scoped reminder)."),
+				"run_todo": boolProp("If true, appends content immediately to run.run_todos in phycord_focus without waiting for review."),
 			}, []string{"module", "content"}),
+			Annotations: toolAnnotations("Save Procedural Lesson or Run Reminder", false, false, false, false),
 		},
 		{
 			Name:        "phycord_verify",
-			Description: "Approve or reject a proposed signal or note.",
+			Title:       "Approve or Reject Proposed Signal/Note",
+			Description: "Approve (promote to active) or reject (archive) an unreviewed proposed signal or lesson note returned by phycord_pending. Use only for items still in proposed review status; do not use to clear an already-active blocking red-shield incident after it is fixed (use phycord_resolve instead). Mutates local workspace signal/note status and enforces Ed25519 capability verification when the workspace trust store is enabled.",
 			InputSchema: objSchema(map[string]any{
-				"kind":               strProp("Entry kind: signal or note."),
-				"id":                 strProp("Signal or note ID."),
-				"module":             strProp("Module name (required when kind=note)."),
-				"approve":            boolProp("True to verify/approve, false to reject/archive (default true)."),
-				"actor":              strProp("Verifier identity."),
-				"capability_tokens":  strArrayProp("Optional capability tokens when trust store is enabled."),
-				"require_signed_vow": boolProp("Force capability token verification."),
+				"kind":               enumProp("Type of proposed entry to review.", "signal", "note"),
+				"id":                 strProp("Unique ID of the proposed signal or note from phycord_pending."),
+				"module":             strProp("Workflow module name (required when kind='note')."),
+				"approve":            boolProp("True to approve/activate, false to reject/archive (default true)."),
+				"actor":              strProp("Identity of the reviewer performing verification."),
+				"capability_tokens":  strArrayProp("Optional signed Ed25519 capability tokens when workspace trust store is enabled."),
+				"require_signed_vow": boolProp("If true, requires a valid signed capability token regardless of workspace default."),
 			}, []string{"kind", "id"}),
+			Annotations: toolAnnotations("Approve or Reject Proposed Signal/Note", false, false, false, false),
 		},
 		{
 			Name:        "phycord_resolve",
-			Description: "Resolve an active red-shield signal with audit reason and human confirmation.",
+			Title:       "Clear Active Blocking Red-Shield Signal",
+			Description: "Clear an already-active blocking red-shield ('x') signal after the underlying outage or blocker is fixed so gated transitions can proceed. Use only for active blocking signals (find IDs via phycord_pending or phycord_sense); do not use to approve or reject unreviewed proposed signals or notes (use phycord_verify instead). Appends a resolution audit record requiring a reason (>= 5 chars), human confirmation, and capability tokens when trust keys are configured.",
 			InputSchema: objSchema(map[string]any{
-				"id":                 strProp("Signal ID to resolve."),
-				"reason":             strProp("Resolution explanation (>= 5 chars)."),
-				"actor":              strProp("Resolver identity."),
-				"human_verified":     boolProp("Explicit human verification confirmation."),
-				"capability_tokens":  strArrayProp("Optional capability tokens when trust store is enabled."),
-				"require_signed_vow": boolProp("Force capability token verification."),
+				"id":                 strProp("Active red-shield signal ID to clear."),
+				"reason":             strProp("Audit explanation of how the blocker was fixed (minimum 5 characters)."),
+				"actor":              strProp("Identity of the person or verifier clearing the red shield."),
+				"human_verified":     boolProp("Explicit human confirmation that the incident is resolved."),
+				"capability_tokens":  strArrayProp("Optional signed Ed25519 capability tokens when workspace trust store is enabled."),
+				"require_signed_vow": boolProp("If true, requires a valid signed capability token."),
 			}, []string{"id", "reason"}),
+			Annotations: toolAnnotations("Clear Active Blocking Red-Shield Signal", false, false, false, false),
 		},
 		{
 			Name:        "phycord_vow_keygen",
-			Description: "Generate an Ed25519 keypair and register the public key in the workspace trust store.",
+			Title:       "Create Ed25519 Approval Keypair",
+			Description: "Generate a new Ed25519 keypair for an agent, verifier, or human principal and register only its public key in .phycord/trust/keys.json. Use during workspace trust setup or key rotation before signing approval tokens with phycord_vow_sign; do not use to sign a single gate action (use phycord_vow_sign) or disable a key (use phycord_vow_revoke). Writes the public key locally and returns the 64-hex private seed once.",
 			InputSchema: objSchema(map[string]any{
-				"key_id": strProp("Unique key identifier."),
-				"role":   strProp("Principal role: agent, verifier, or human."),
-				"actor":  strProp("Owner/actor identity."),
+				"key_id": strProp("Unique key identifier to register in .phycord/trust/keys.json."),
+				"role":   enumProp("Principal authority role bound to this key.", "agent", "verifier", "human"),
+				"actor":  strProp("Human or service owner name associated with the key."),
 			}, []string{"key_id", "role"}),
+			Annotations: toolAnnotations("Create Ed25519 Approval Keypair", false, false, false, false),
 		},
 		{
 			Name:        "phycord_vow_sign",
-			Description: "Sign a scoped, time-bounded Ed25519 capability token (phcap_v1_...).",
+			Title:       "Sign Scoped Capability Token",
+			Description: "Sign a short-lived, action- and target-scoped Ed25519 capability token (phcap_v1_...) for passing zero-trust gates or privileged operations. Use after registering a key via phycord_vow_keygen to authorize one specific run action; do not use to advance the run itself (pass the returned token into phycord_gate). Returns the signed token string bound to run_id, module, action, targets, TTL, and monotonic fencing_token.",
 			InputSchema: objSchema(map[string]any{
-				"private_seed_hex": strProp("64-hex Ed25519 private seed returned by keygen."),
-				"key_id":           strProp("Registered key ID."),
-				"role":             strProp("Principal role: agent, verifier, or human."),
-				"tenant_id":        strProp("Optional tenant identifier."),
-				"run_id":           strProp("Run ID bound to the capability."),
-				"module":           strProp("Dimension module bound to the capability."),
-				"action":           strProp("Action bound to the capability."),
-				"targets":          strArrayProp("Targets bound to the capability digest."),
-				"ttl_seconds":      intProp("Token lifetime in seconds (default 300)."),
-				"fencing_token":    intProp("Optional explicit fencing token; 0 auto-issues next monotonic token."),
+				"private_seed_hex": strProp("64-character hex Ed25519 private seed returned by phycord_vow_keygen."),
+				"key_id":           strProp("Registered key ID in .phycord/trust/keys.json."),
+				"role":             enumProp("Principal role matching the registered key.", "agent", "verifier", "human"),
+				"tenant_id":        strProp("Optional tenant ID bound to the token scope."),
+				"run_id":           strProp("Exact run ID authorized by this token."),
+				"module":           strProp("Workflow module name authorized by this token."),
+				"action":           strProp("Exact gate action authorized by this token (e.g. deploy_prod)."),
+				"targets":          strArrayProp("Target service/node IDs bound into the token digest."),
+				"ttl_seconds":      intProp("Token expiration lifetime in seconds (default 300)."),
+				"fencing_token":    intProp("Optional monotonic fencing number; 0 auto-issues the next fencing token."),
 			}, []string{"private_seed_hex", "key_id", "role", "run_id", "module", "action"}),
+			Annotations: toolAnnotations("Sign Scoped Capability Token", false, false, false, false),
 		},
 		{
 			Name:        "phycord_vow_revoke",
-			Description: "Revoke a trust key or capability token ID and refresh revocation heartbeat.",
+			Title:       "Revoke Trust Key or Token",
+			Description: "Permanently revoke a registered Ed25519 key_id or a specific capability token_id in the workspace revocation ledger and refresh the fail-closed revocation heartbeat. Use immediately when a key is compromised, rotated, or an issued approval must be canceled; do not use to clear an operational service blocker (use phycord_resolve instead). Mutates .phycord/trust/ revocation state permanently and cannot be undone for the revoked ID.",
 			InputSchema: objSchema(map[string]any{
-				"key_id":   strProp("Key ID to revoke (optional if token_id set)."),
-				"token_id": intProp("Token ID to revoke (optional if key_id set)."),
-				"reason":   strProp("Revocation reason."),
-				"actor":    strProp("Actor performing revocation."),
+				"key_id":   strProp("Registered key ID to permanently revoke (optional if token_id is provided)."),
+				"token_id": intProp("Specific capability token ID to permanently revoke (optional if key_id is provided)."),
+				"reason":   strProp("Audit reason for revocation."),
+				"actor":    strProp("Identity of the operator performing revocation."),
 			}, []string{"reason"}),
+			Annotations: toolAnnotations("Revoke Trust Key or Token", false, true, true, false),
 		},
 		{
 			Name:        "phycord_cas_status",
-			Description: "Inspect the .alang-cas Merkle-DAG crystallized memory ledger status.",
+			Title:       "Verify Crystallized Memory Ledger",
+			Description: "Verify the RFC-6962 Merkle tree root and inspect active crystallized policy invariants stored in the workspace .alang-cas ledger. Use at session wake-up or audit time to confirm policy ledger integrity before trusting cached invariants; do not use for active-run stage checklists (use phycord_focus) or module listings (use phycord_modules). Read-only; returns integrity status, leaf count, and active memory refs.",
 			InputSchema: objSchema(map[string]any{
-				"store_dir": strProp("CAS store relative path (default .alang-cas)."),
+				"store_dir": strProp("Workspace-relative path to the CAS ledger directory (default '.alang-cas')."),
 			}, nil),
+			Annotations: toolAnnotations("Verify Crystallized Memory Ledger", true, false, true, false),
 		},
 		{
 			Name:        "phycord_navigate",
-			Description: "Execute subterranean biomimetic navigation: geomagnetic alignment/rotation, 128-bit vestibular path integration, Pocket-Gopher branch fork/backtrack, verifier landmark fix, and Termite/Golden-Mole gradient & seismic scan.",
+			Title:       "Manage Run Drift, Branches & Seismic Risk",
+			Description: "Manage run trajectory guardrails: anchor run intent (align), detect repetitive ping-pong loops (advance), create or roll back isolated speculative branches (fork_branch, gopher_backtrack), promote verified branch progress (landmark_fix), migrate an in-flight run after authorized policy updates (rotate_epoch), or scan multi-path sub-threshold warning resonance (seismic_scan). Use when preventing agent drift/loops or isolating risky experiments; use phycord_sense for standard target routing scores and phycord_gate to transition lifecycle stages. seismic_scan is read-only; all other ops update local run navigation state.",
 			InputSchema: objSchema(map[string]any{
-				"op":                    strProp("Operation: align, advance, fork_branch, gopher_backtrack, landmark_fix, rotate_epoch, or seismic_scan."),
-				"module":                strProp("Dimension module name (required for seismic_scan)."),
-				"run_id":                strProp("Run identifier (required for all ops except seismic_scan)."),
-				"target":                strProp("Primary target node."),
-				"targets":               strArrayProp("Target set for geomagnetic axis derivation."),
-				"intent_anchor":         strProp("Optional intent anchor text for deterministic geomagnetic axis."),
-				"branch_id":             strProp("Optional foraging branch ID for fork_branch."),
-				"orthogonal_detour_ppm": intProp("Optional orthogonal detour fraction in [0, 1000000] PPM."),
-				"reverse_step":          boolProp("Reverse step along geomagnetic axis."),
-				"step_noise_ppm":        intProp("Optional dead-reckoning noise increment in PPM."),
-				"allow_detour":          boolProp("Allow Spalax obstacle detour before snapback."),
-				"promote_branch":        boolProp("Promote active foraging branch back to trunk highway during landmark_fix."),
-				"human_signoff":         boolProp("Human confirmation for rotate_epoch when no trust store is active."),
-				"clear_gates":           strArrayProp("Optional gates to clear when rotating magnetic epoch."),
-				"capability_tokens":     strArrayProp("Optional signed phcap_v1_... capability tokens."),
-				"require_signed_vow":    boolProp("Force cryptographic capability verification."),
-				"max_hops":              intProp("Optional max hops override for gradient/seismic scan."),
+				"op":                    enumProp("Navigation operation to execute.", "align", "advance", "fork_branch", "gopher_backtrack", "landmark_fix", "rotate_epoch", "seismic_scan"),
+				"module":                strProp("Workflow module name (required when op='seismic_scan')."),
+				"run_id":                strProp("Active run ID (required for all ops except 'seismic_scan')."),
+				"target":                strProp("Primary target service/node ID for the step or scan."),
+				"targets":               strArrayProp("Target node list used to anchor the run's intent vector (align/rotate_epoch)."),
+				"intent_anchor":         strProp("Optional short goal description anchored for drift checking (e.g. 'prod-rollout')."),
+				"branch_id":             strProp("Identifier for the speculative copy-on-write branch (for op='fork_branch')."),
+				"orthogonal_detour_ppm": intProp("Optional off-axis detour fraction in parts-per-million [0..1000000]."),
+				"reverse_step":          boolProp("If true during advance, records a backtracking step to detect ping-pong oscillation."),
+				"step_noise_ppm":        intProp("Optional trajectory noise increment in parts-per-million [0..1000000]."),
+				"allow_detour":          boolProp("If true, permits a temporary bounded detour before snapping back to the main goal."),
+				"promote_branch":        boolProp("If true during landmark_fix, promotes the active speculative branch back onto the main run."),
+				"human_signoff":         boolProp("Human confirmation flag for rotate_epoch when no Ed25519 trust store is configured."),
+				"clear_gates":           strArrayProp("Optional gate names to clear when migrating an in-flight run via rotate_epoch."),
+				"capability_tokens":     strArrayProp("Optional signed Ed25519 capability tokens (phcap_v1_...) for privileged ops like rotate_epoch."),
+				"require_signed_vow":    boolProp("If true, enforces cryptographic capability verification."),
+				"max_hops":              intProp("Optional dependency hop limit override for gradient/seismic_scan."),
 			}, []string{"op"}),
+			Annotations: toolAnnotations("Manage Run Drift, Branches & Seismic Risk", false, false, false, false),
 		},
+	}
+}
+
+func toolAnnotations(title string, readOnly, destructive, idempotent, openWorld bool) *ToolAnnotations {
+	return &ToolAnnotations{
+		Title:           title,
+		ReadOnlyHint:    &readOnly,
+		DestructiveHint: &destructive,
+		IdempotentHint:  &idempotent,
+		OpenWorldHint:   &openWorld,
+	}
+}
+
+func enumProp(desc string, values ...string) map[string]any {
+	return map[string]any{
+		"type":        "string",
+		"enum":        values,
+		"description": desc,
 	}
 }
 

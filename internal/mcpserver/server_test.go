@@ -166,6 +166,27 @@ func TestStdioMCP_LineAndLSPFrmesAndAll14Tools(t *testing.T) {
 	if listResp.ID != 3 || len(listResp.Result.Tools) != 15 {
 		t.Fatalf("expected 15 tools on id=3, got id=%d count=%d", listResp.ID, len(listResp.Result.Tools))
 	}
+	readOnlyTools := map[string]bool{
+		"phycord_modules":    true,
+		"phycord_focus":      true,
+		"phycord_sense":      true,
+		"phycord_pending":    true,
+		"phycord_cas_status": true,
+	}
+	for _, tool := range listResp.Result.Tools {
+		if tool.Title == "" || tool.Description == "" {
+			t.Fatalf("tool %s missing title or description", tool.Name)
+		}
+		if tool.Annotations == nil || tool.Annotations.ReadOnlyHint == nil || tool.Annotations.DestructiveHint == nil || tool.Annotations.IdempotentHint == nil || tool.Annotations.OpenWorldHint == nil {
+			t.Fatalf("tool %s missing complete MCP annotations", tool.Name)
+		}
+		if *tool.Annotations.OpenWorldHint {
+			t.Fatalf("tool %s should declare openWorldHint=false (local-only)", tool.Name)
+		}
+		if *tool.Annotations.ReadOnlyHint != readOnlyTools[tool.Name] {
+			t.Fatalf("tool %s readOnlyHint=%v want=%v", tool.Name, *tool.Annotations.ReadOnlyHint, readOnlyTools[tool.Name])
+		}
+	}
 
 	// Verify every tool call returned isError=false.
 	for i := 3; i < len(lines); i++ {

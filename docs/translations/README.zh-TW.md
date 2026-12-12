@@ -25,6 +25,7 @@
   <a href="https://github.com/Lin830326/phycord/releases/latest"><img src="https://img.shields.io/github/v/release/Lin830326/phycord?color=0b7285" alt="Latest Release"/></a>
   <a href="../../go.mod"><img src="https://img.shields.io/badge/Go-1.25%2B%20(0%20deps)-00ADD8?logo=go&logoColor=white" alt="Go 1.25+ 零依賴"/></a>
   <a href="../../internal/mcpserver/mcp.go"><img src="https://img.shields.io/badge/MCP-15%20Tools-1f2937" alt="MCP 15 支工具"/></a>
+  <a href="https://glama.ai/mcp/servers/Lin830326/phycord"><img src="https://glama.ai/mcp/servers/Lin830326/phycord/badges/score.svg" alt="Glama MCP 評分"/></a>
   <a href="../../specs/"><img src="https://img.shields.io/badge/A--Lang%20%CE%A9-Z3%20%2B%20Farkas-118d4f" alt="A-Lang Omega Z3 + Farkas"/></a>
   <a href="#授權"><img src="https://img.shields.io/badge/%E6%8E%88%E6%AC%8A-MIT%20%2F%20Apache--2.0-3b4248" alt="授權：MIT / Apache-2.0"/></a>
 </p>
@@ -130,6 +131,8 @@ go build -o bin/phycord ./cmd/phycord   # Windows 請改為 bin/phycord.exe
   }
 }
 ```
+
+想在安裝前先瀏覽 15 支 MCP 工具定義？可至 **[Glama 上的 Phycord 頁面](https://glama.ai/mcp/servers/Lin830326/phycord)** 查看工具規格與品質評分，或透過 [MCP Inspector](https://glama.ai/mcp/inspector) 線上測試。
 
 ### 3. 核心 CLI、零信任簽核與仿生導航工作流
 
