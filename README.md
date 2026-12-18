@@ -287,6 +287,7 @@ phycord/
 
 | Project | Role |
 |---|---|
+| **[State-Loop](https://github.com/Lin830326/state-loop)** | **Flagship AI execution & governance kernel** — zero-dep Node.js >= 24 `State over Action` + `Dual-Loop` runtime (`0.0% ASR`, `0-token` crystallization, `1s` rollback) powered by optional A-Lang Ω policies. |
 | **[A-Lang Ω](https://github.com/Lin830326/alang)** | Formal specification language (`.alang`), Z3 verifier, crystallized Merkle memory (`.alang-cas`), and multi-target compiler (`WASM` / `TS` / `Py` / `Go`) that proves and compiles Phycord's workflow specs. |
 | **Phycord** *(this repo)* | Turnkey single-binary Go runtime & 15-tool MCP server enforcing stage-sliced memory, Ed25519 approval gates, and biomimetic spatial navigation for high-stakes engineering workflows. |
 
