@@ -118,24 +118,32 @@ var knownMCPGateParams = map[string]bool{
 	"source_schema_version": true, "target_schema_version": true,
 	"row_count_diff": true, "amount_diff_cents": true, "reconcile_verified": true,
 	"backup_snapshot_ready": true,
-	// sec_incident
-	"severity": true, "incident_confirmed": true, "blast_radius_scoped": true,
-	"isolation_safe": true, "worm_locked": true, "evidence_hash_valid": true,
-	"forensic_chain_intact": true, "recovery_verified": true,
-	// infra_change
-	"plan_sha_valid": true, "plan_sha_len": true, "drift_detected": true,
-	"blast_radius_ok": true, "rollback_plan_ready": true,
+	// sec_incident (aligned with internal/engine/adapters.go)
+	"evidence_hash": true, "evidence_hash_len": true, "severity_level": true,
+	"affected_assets": true, "iocs_verified": true, "blast_scope_mapped": true,
+	"false_positive_checked": true, "critical_service_impact_assessed": true,
+	"worm_snapshot_locked": true,
+	// infra_change (aligned with internal/engine/adapters.go)
+	"plan_sha": true, "plan_sha_len": true, "plan_sha_matched": true,
+	"drift_check_passed": true, "impacted_nodes": true, "max_allowed_nodes": true,
+	"maintenance_window_open": true, "backup_snapshot_verified": true,
 }
 
 var mcpGateParamHints = map[string]string{
-	"sha_match":   "head_sha_matched",
-	"sha_matched": "head_sha_matched",
-	"head_sha":    "head_sha_matched",
-	"drained":     "traffic_drained",
-	"backup":      "backup_verified",
-	"maint":       "maintenance_approved",
-	"signoff":     "human_signoff",
-	"tests_ok":    "tests_passed",
+	"sha_match":           "head_sha_matched",
+	"sha_matched":         "head_sha_matched",
+	"head_sha":            "head_sha_matched",
+	"drained":             "traffic_drained",
+	"backup":              "backup_verified",
+	"maint":               "maintenance_approved",
+	"signoff":             "human_signoff",
+	"tests_ok":            "tests_passed",
+	"severity":            "severity_level",
+	"worm_locked":         "worm_snapshot_locked",
+	"blast_radius_scoped": "blast_scope_mapped",
+	"plan_sha_valid":      "plan_sha_matched",
+	"drift_detected":      "drift_check_passed",
+	"rollback_plan_ready": "backup_snapshot_verified",
 }
 
 func (s *MCPService) Gate(ctx context.Context, req mcpserver.GateRequest) (any, error) {
@@ -197,6 +205,26 @@ func (s *MCPService) Mark(ctx context.Context, req mcpserver.MarkRequest) (any, 
 		actor = "agent"
 	}
 	return s.withEngine(req.Workspace, func(eng *Engine) (any, error) {
+		tier := epistemic.EpistemicTier(strings.ToLower(strings.TrimSpace(req.EpistemicTier)))
+		isPrivilegedMark := req.HumanVerified || tier == epistemic.TierVerified || tier == epistemic.TierAxiom
+		if isPrivilegedMark || req.RequireSignedVow {
+			hasTrust, err := vow.HasTrustStore(eng.ws)
+			if err != nil {
+				return nil, err
+			}
+			if hasTrust || req.RequireSignedVow {
+				if err := eng.verifyActionCapability(
+					"mark_verified",
+					req.Module,
+					strings.TrimSpace(req.Target),
+					[]vow.PrincipalRole{vow.RoleHuman, vow.RoleVerifier},
+					req.CapabilityTokens,
+					true,
+				); err != nil {
+					return nil, err
+				}
+			}
+		}
 		if strings.TrimSpace(req.RunID) != "" && strings.TrimSpace(req.Step) != "" {
 			if _, err := eng.RecordStageStep(req.RunID, req.Step); err != nil {
 				return nil, err
@@ -215,7 +243,7 @@ func (s *MCPService) Mark(ctx context.Context, req mcpserver.MarkRequest) (any, 
 				Actor:         actor,
 				HumanVerified: req.HumanVerified,
 				EvidenceHash:  req.EvidenceHash,
-				EpistemicTier: epistemic.EpistemicTier(strings.TrimSpace(req.EpistemicTier)),
+				EpistemicTier: tier,
 			},
 			eng.nowFn(),
 		)

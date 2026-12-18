@@ -22,13 +22,15 @@ const (
 	MinStraightnessIndexPPM int64 = 200_000 // 歐洲鼴鼠最低直線效率（低於此判定為鬼打牆震盪）
 	DefaultMaxNoisePPM      int64 = 450_000 // 本體感覺推算誤差累積上限，超過須由 Verifier 地標歸零
 	MaxBranchDepth          int   = 8       // 囊鼠覓食支道最大巢狀深度
+	MaxTotalBacktracks      int   = 16      // 單一 Run 允許之囊鼠逆向回退次數硬上限（防止無限重置支道預算）
 )
 
 var (
-	ErrZeroMagneticAxis     = errors.New("bionav: geomagnetic reference axis cannot be zero vector")
-	ErrDimensionMismatch    = errors.New("bionav: vector dimension mismatch")
-	ErrBranchDepthExceeded  = errors.New("bionav: foraging branch stack depth exceeded")
-	ErrNoActiveBranch       = errors.New("bionav: cannot gopher-backtrack from trunk highway")
+	ErrZeroMagneticAxis       = errors.New("bionav: geomagnetic reference axis cannot be zero vector")
+	ErrDimensionMismatch      = errors.New("bionav: vector dimension mismatch")
+	ErrBranchDepthExceeded    = errors.New("bionav: foraging branch stack depth exceeded")
+	ErrBacktrackLimitExceeded = errors.New("bionav: total gopher-backtrack budget exhausted for this run")
+	ErrNoActiveBranch         = errors.New("bionav: cannot gopher-backtrack from trunk highway")
 	ErrProprioceptiveDrift  = errors.New("bionav: accumulated dead-reckoning uncertainty exceeds landmark threshold")
 	ErrOscillationDetected  = errors.New("bionav: vestibular limit-cycle oscillation detected")
 	ErrGeomagneticDeviation = errors.New("bionav: spalax geomagnetic axis deviation requires snapback")
@@ -36,6 +38,7 @@ var (
 	ErrCO2Suffocation       = errors.New("bionav: termite chamber CO2 congestion requires backpressure")
 	ErrBlockingRedPresent   = errors.New("bionav: blocking red shields present")
 	ErrInvalidChannel       = errors.New("bionav: invalid pheromone channel")
+	ErrInvalidNoiseParam    = errors.New("bionav: step_noise_ppm out of valid range [0, 1000000]")
 )
 
 // CompassVector 為 16 維正規化定點地磁／位移向量，每維度單位為 PPM。

@@ -5,13 +5,14 @@ import (
 	"bytes"
 	"crypto/rand"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
@@ -557,8 +558,17 @@ func (e *Engine) resolveCapabilityTokenString(raw string) (string, error) {
 	if b, err := e.ws.ReadFile(candPath); err == nil {
 		return strings.TrimSpace(string(b)), nil
 	}
-	if b, err := os.ReadFile(candPath); err == nil {
-		return strings.TrimSpace(string(b)), nil
+	// 僅允許讀取工作區根目錄（e.ws.RootDir()）之內的實體路徑，阻斷 HTTP / MCP 越權探測外部檔案
+	if filepath.IsAbs(candPath) {
+		rootAbs, errR := filepath.Abs(e.ws.RootDir())
+		candAbs, errC := filepath.Abs(candPath)
+		if errR == nil && errC == nil {
+			if rel, errRel := filepath.Rel(rootAbs, candAbs); errRel == nil && rel != "." && !strings.HasPrefix(rel, "..") && !filepath.IsAbs(rel) {
+				if b, err := e.ws.ReadFile(filepath.ToSlash(rel)); err == nil {
+					return strings.TrimSpace(string(b)), nil
+				}
+			}
+		}
 	}
 	return trimmed, nil
 }
@@ -602,33 +612,44 @@ func scopedGateIdempotencyKey(tenantID, moduleName, runID, action, rawKey string
 
 func mergeGateParams(p GateParams) map[string]any {
 	m := make(map[string]any, len(p.ParamsJSON)+16)
+	for k, v := range p.ParamsJSON {
+		m[k] = v
+	}
 	setIfAbsent := func(k string, v any) {
 		if _, exists := m[k]; !exists {
 			m[k] = v
 		}
 	}
-	for k, v := range p.ParamsJSON {
-		m[k] = v
+	setExplicitBool := func(k string, v bool) {
+		if v {
+			m[k] = true
+		} else {
+			setIfAbsent(k, false)
+		}
 	}
-	setIfAbsent("tests_passed", p.TestsPassed)
-	setIfAbsent("failed_tests", p.FailedTests)
-	setIfAbsent("ci_green", p.CIGreen)
-	setIfAbsent("head_sha_matched", p.HeadSHAMatched)
-	setIfAbsent("human_signoff", p.HumanSignoff)
-	setIfAbsent("maintenance_approved", p.MaintenanceApproved)
-	setIfAbsent("traffic_drained", p.TrafficDrained)
-	setIfAbsent("backup_verified", p.BackupVerified)
-	setIfAbsent("snapshot_available", p.SnapshotAvailable)
-	setIfAbsent("deploy_failed_or_aborted", p.DeployFailedOrAborted)
-	setIfAbsent("artifacts_valid", p.ArtifactsValid)
+	setExplicitBool("tests_passed", p.TestsPassed)
+	if p.FailedTests != 0 {
+		m["failed_tests"] = p.FailedTests
+	} else {
+		setIfAbsent("failed_tests", int64(0))
+	}
+	setExplicitBool("ci_green", p.CIGreen)
+	setExplicitBool("head_sha_matched", p.HeadSHAMatched)
+	setExplicitBool("human_signoff", p.HumanSignoff)
+	setExplicitBool("maintenance_approved", p.MaintenanceApproved)
+	setExplicitBool("traffic_drained", p.TrafficDrained)
+	setExplicitBool("backup_verified", p.BackupVerified)
+	setExplicitBool("snapshot_available", p.SnapshotAvailable)
+	setExplicitBool("deploy_failed_or_aborted", p.DeployFailedOrAborted)
+	setExplicitBool("artifacts_valid", p.ArtifactsValid)
 	if p.Attempt != 0 {
-		setIfAbsent("attempt", p.Attempt)
+		m["attempt"] = p.Attempt
 	}
 	if p.MaxAttempts != 0 {
-		setIfAbsent("max_attempts", p.MaxAttempts)
+		m["max_attempts"] = p.MaxAttempts
 	}
-	setIfAbsent("requires_human_signoff", p.RequiresHumanSignoff)
-	setIfAbsent("verifier_attested", p.VerifierAttested)
+	setExplicitBool("requires_human_signoff", p.RequiresHumanSignoff)
+	setExplicitBool("verifier_attested", p.VerifierAttested)
 	return m
 }
 
@@ -1373,19 +1394,20 @@ func (e *Engine) verifyActionCapability(action, mod, refID string, allowedRoles 
 		if err != nil {
 			return fmt.Errorf("%w (hint: pass phcap_v1_... string or readable token file path)", err)
 		}
-		expectedRun := ""
-		if tok.RunID != "" {
-			expectedRun = refID
+		if tok.TenantID != "" {
+			return fmt.Errorf("%w: token tenant_id %q unexpected for non-tenant action", vow.ErrScopeMismatch, tok.TenantID)
 		}
-		expectedSpec := ""
-		if tok.SpecSHA256 != "" && specHash != "" {
-			expectedSpec = specHash
+		if refID != "" && tok.RunID == "" {
+			return fmt.Errorf("%w: capability token missing run_id binding (want %q)", vow.ErrScopeMismatch, refID)
+		}
+		if specHash != "" && tok.SpecSHA256 == "" {
+			return fmt.Errorf("%w: capability token missing spec_sha256 binding", vow.ErrScopeMismatch)
 		}
 		scope := vow.VerifyScope{
 			AllowedRoles: allowedRoles,
-			RunID:        expectedRun,
+			RunID:        refID,
 			Module:       mod,
-			SpecSHA256:   expectedSpec,
+			SpecSHA256:   specHash,
 			Action:       action,
 			MinFencing:   lastFence + 1,
 		}
@@ -1536,8 +1558,28 @@ func computeRFC6962Root(leaves [][]byte) string {
 	return hex.EncodeToString(root[:])
 }
 
+func verifyALBCBlob(raw []byte, expectedObjectHashHex string) bool {
+	const albcHeaderSize = 44
+	if len(raw) < albcHeaderSize || string(raw[0:4]) != "ALBC" {
+		return false
+	}
+	ver := binary.LittleEndian.Uint16(raw[4:6])
+	if ver != 2 {
+		return false
+	}
+	payloadLen := binary.LittleEndian.Uint32(raw[8:12])
+	if uint64(albcHeaderSize)+uint64(payloadLen) != uint64(len(raw)) {
+		return false
+	}
+	bodySum := sha256.Sum256(raw[albcHeaderSize:])
+	if !bytes.Equal(bodySum[:], raw[12:44]) {
+		return false
+	}
+	return strings.EqualFold(hex.EncodeToString(bodySum[:]), expectedObjectHashHex)
+}
+
 // CASStatus reads and cryptographically verifies the .alang-cas Merkle-DAG store
-// inside WorkspaceFS (index monotonicity, non-empty objects, parseable certs, and RFC-6962 root).
+// inside WorkspaceFS (index monotonicity, ALBC v2 SHA-256 object integrity, parseable certs, memory ref linkage, and RFC-6962 root).
 func (e *Engine) CASStatus(storeDir string) (CASStatusResult, error) {
 	dir := strings.TrimSpace(storeDir)
 	if dir == "" {
@@ -1556,6 +1598,7 @@ func (e *Engine) CASStatus(storeDir string) (CASStatusResult, error) {
 		Exists:      true,
 		IntegrityOK: true,
 	}
+	seenObjectHashes := make(map[string]bool)
 
 	logPath := path.Join(dir, "audit", "log.jsonl")
 	if ok, err := e.ws.Exists(logPath); err == nil && ok {
@@ -1581,13 +1624,14 @@ func (e *Engine) CASStatus(storeDir string) (CASStatusResult, error) {
 				res.IntegrityOK = false
 			}
 			expectedIdx++
+			seenObjectHashes[strings.ToLower(ent.ObjectHash)] = true
 			rawLeaves = append(rawLeaves, append([]byte(nil), line...))
 			res.Entries = append(res.Entries, ent)
 			res.HeadHash = ent.ObjectHash
 
 			albcBytes, albcErr := e.ws.ReadFile(path.Join(dir, "objects", ent.ObjectHash+".albc"))
 			certBytes, certErr := e.ws.ReadFile(path.Join(dir, "certs", ent.ObjectHash+".json"))
-			if albcErr != nil || len(albcBytes) == 0 || certErr != nil || len(certBytes) == 0 || !json.Valid(certBytes) {
+			if albcErr != nil || !verifyALBCBlob(albcBytes, ent.ObjectHash) || certErr != nil || len(certBytes) == 0 || !json.Valid(certBytes) {
 				res.IntegrityOK = false
 			}
 		}
@@ -1619,7 +1663,9 @@ func (e *Engine) CASStatus(storeDir string) (CASStatusResult, error) {
 				res.IntegrityOK = false
 				continue
 			}
-			if !isValidSHA256Hex(ref.HeadHash) {
+			if !isValidSHA256Hex(ref.HeadHash) || (len(seenObjectHashes) > 0 && !seenObjectHashes[strings.ToLower(ref.HeadHash)]) {
+				res.IntegrityOK = false
+			} else if albcBytes, albcErr := e.ws.ReadFile(path.Join(dir, "objects", ref.HeadHash+".albc")); albcErr != nil || !verifyALBCBlob(albcBytes, ref.HeadHash) {
 				res.IntegrityOK = false
 			}
 			res.Memories = append(res.Memories, ref)

@@ -114,20 +114,22 @@ func (g *GateRequest) UnmarshalJSON(data []byte) error {
 }
 
 type MarkRequest struct {
-	Workspace     string `json:"workspace,omitempty"`
-	Module        string `json:"module"`
-	RunID         string `json:"run_id,omitempty"`
-	Step          string `json:"step,omitempty"`
-	FromTarget    string `json:"from_target,omitempty"`
-	Target        string `json:"target"`
-	Channel       string `json:"channel,omitempty"`
-	Symbol        string `json:"symbol"`
-	Until         string `json:"until,omitempty"`
-	Note          string `json:"note,omitempty"`
-	Actor         string `json:"actor,omitempty"`
-	HumanVerified bool   `json:"human_verified,omitempty"`
-	EvidenceHash  string `json:"evidence_hash,omitempty"`
-	EpistemicTier string `json:"epistemic_tier,omitempty"`
+	Workspace        string   `json:"workspace,omitempty"`
+	Module           string   `json:"module"`
+	RunID            string   `json:"run_id,omitempty"`
+	Step             string   `json:"step,omitempty"`
+	FromTarget       string   `json:"from_target,omitempty"`
+	Target           string   `json:"target"`
+	Channel          string   `json:"channel,omitempty"`
+	Symbol           string   `json:"symbol"`
+	Until            string   `json:"until,omitempty"`
+	Note             string   `json:"note,omitempty"`
+	Actor            string   `json:"actor,omitempty"`
+	HumanVerified    bool     `json:"human_verified,omitempty"`
+	EvidenceHash     string   `json:"evidence_hash,omitempty"`
+	EpistemicTier    string   `json:"epistemic_tier,omitempty"`
+	CapabilityTokens []string `json:"capability_tokens,omitempty"`
+	RequireSignedVow bool     `json:"require_signed_vow,omitempty"`
 }
 
 type NoteRequest struct {
@@ -371,9 +373,11 @@ func Tools() []ToolDefinition {
 				"until":          strProp("Cooldown expiration date in YYYY-MM-DD format (required when symbol is '~')."),
 				"note":           strProp("Short factual explanation for the signal."),
 				"actor":          strProp("Identity of the agent or human recording the signal."),
-				"human_verified": boolProp("Set true only when explicitly confirmed by a human reviewer."),
-				"evidence_hash":  strProp("Optional SHA-256 hash of underlying evidence used to deduplicate repeated reports."),
-				"epistemic_tier": enumProp("Confidence tier of the observation.", "untrusted", "claim", "grounded", "verified", "axiom"),
+				"human_verified":     boolProp("Set true only when explicitly confirmed by a human reviewer (requires signed capability token when trust store is active)."),
+				"evidence_hash":      strProp("Optional SHA-256 hash of underlying evidence used to deduplicate repeated reports."),
+				"epistemic_tier":     enumProp("Confidence tier of the observation.", "untrusted", "claim", "grounded", "verified", "axiom"),
+				"capability_tokens":  strArrayProp("Optional signed Ed25519 capability tokens required for human_verified=true or verified/axiom tier when trust store is enabled."),
+				"require_signed_vow": boolProp("Force Ed25519 capability verification for privileged marks."),
 			}, []string{"module"}),
 			Annotations: toolAnnotations("Record Target Signal or Completed Sub-Step", false, false, false, false),
 		},

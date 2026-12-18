@@ -51,12 +51,12 @@ func (a *releaseAdapter) Step(ctx module.StepInput) (module.StepOutput, error) {
 		LoopCounts:  module.CloneLoopCounts(ctx.LoopCounts),
 	}
 	clampedReds := module.ClampInt64(ctx.BlockingRedSignals+ctx.UpstreamRedSignals, 0, 100)
-	clampedFailedTests := module.ClampInt64(module.Int64Param(params, "failed_tests", 0), 0, 10000)
+	failedTests := module.Int64Param(params, "failed_tests", 0)
 
 	ruleInputs := map[string]any{
 		"test_pass_rule": releasepolicy.TestPassRuleInput{
 			TestsPassed: module.BoolParam(params, "tests_passed"),
-			FailedTests: clampedFailedTests,
+			FailedTests: failedTests,
 		},
 		"pr_ci_rule": releasepolicy.PrCiRuleInput{
 			CiGreen:        module.BoolParam(params, "ci_green"),
@@ -120,8 +120,8 @@ func (a *dataETLAdapter) Step(ctx module.StepInput) (module.StepOutput, error) {
 		PassedRules: append([]string(nil), ctx.PassedRules...),
 		LoopCounts:  module.CloneLoopCounts(ctx.LoopCounts),
 	}
-	srcVer := module.ClampInt64(module.Int64Param(params, "source_schema_version", 1), 1, 10000)
-	tgtVer := module.ClampInt64(module.Int64Param(params, "target_schema_version", srcVer), 1, 10000)
+	srcVer := module.Int64Param(params, "source_schema_version", 1)
+	tgtVer := module.Int64Param(params, "target_schema_version", srcVer)
 	clampedReds := module.ClampInt64(ctx.BlockingRedSignals+ctx.UpstreamRedSignals, 0, 100)
 
 	ruleInputs := map[string]any{
@@ -132,8 +132,8 @@ func (a *dataETLAdapter) Step(ctx module.StepInput) (module.StepOutput, error) {
 			TargetSchemaVersion:   tgtVer,
 		},
 		"balance_reconcile_rule": dataetlpolicy.BalanceReconcileRuleInput{
-			RowCountDiff:       module.ClampInt64(module.Int64Param(params, "row_count_diff", 0), 0, 100000000),
-			AmountDiffCents:    module.ClampInt64(module.Int64Param(params, "amount_diff_cents", 0), 0, 100000000),
+			RowCountDiff:       module.Int64Param(params, "row_count_diff", 0),
+			AmountDiffCents:    module.Int64Param(params, "amount_diff_cents", 0),
 			ReconcileVerified:  module.BoolParam(params, "reconcile_verified"),
 			BlockingRedSignals: clampedReds,
 		},
@@ -199,8 +199,8 @@ func (a *secIncidentAdapter) Step(ctx module.StepInput) (module.StepOutput, erro
 
 	ruleInputs := map[string]any{
 		"triage_severity_rule": secincidentpolicy.TriageSeverityRuleInput{
-			SeverityLevel:    module.ClampInt64(module.Int64Param(params, "severity_level", 0), 0, 5),
-			AffectedAssets:   module.ClampInt64(module.Int64Param(params, "affected_assets", 0), 0, 100000),
+			SeverityLevel:    module.Int64Param(params, "severity_level", 0),
+			AffectedAssets:   module.Int64Param(params, "affected_assets", 0),
 			IocsVerified:     module.BoolParam(params, "iocs_verified"),
 			BlastScopeMapped: module.BoolParam(params, "blast_scope_mapped"),
 		},
@@ -213,7 +213,7 @@ func (a *secIncidentAdapter) Step(ctx module.StepInput) (module.StepOutput, erro
 		},
 		"forensic_lock_rule": secincidentpolicy.ForensicLockRuleInput{
 			WormSnapshotLocked: module.BoolParam(params, "worm_snapshot_locked"),
-			EvidenceHashLen:    module.ClampInt64(evHashLen, 0, 256),
+			EvidenceHashLen:    evHashLen,
 			VerifierAttested:   ctx.VerifierAttested,
 			HumanSignoff:       ctx.HumanSignoffVerified,
 		},
@@ -277,12 +277,12 @@ func (a *infraChangeAdapter) Step(ctx module.StepInput) (module.StepOutput, erro
 	ruleInputs := map[string]any{
 		"plan_pin_rule": infrachangepolicy.PlanPinRuleInput{
 			PlanShaMatched:   module.BoolParam(params, "plan_sha_matched"),
-			PlanShaLen:       module.ClampInt64(planShaLen, 0, 256),
+			PlanShaLen:       planShaLen,
 			DriftCheckPassed: module.BoolParam(params, "drift_check_passed"),
 		},
 		"blast_radius_rule": infrachangepolicy.BlastRadiusRuleInput{
-			ImpactedNodes:      module.ClampInt64(module.Int64Param(params, "impacted_nodes", 0), 0, 10000),
-			MaxAllowedNodes:    module.ClampInt64(module.Int64Param(params, "max_allowed_nodes", 0), 0, 10000),
+			ImpactedNodes:      module.Int64Param(params, "impacted_nodes", 0),
+			MaxAllowedNodes:    module.Int64Param(params, "max_allowed_nodes", 0),
 			BlockingRedSignals: directReds,
 			UpstreamRedSignals: upstreamReds,
 		},
@@ -337,8 +337,8 @@ func (a *genericAdapter) Step(ctx module.StepInput) (module.StepOutput, error) {
 		PassedRules: append([]string(nil), ctx.PassedRules...),
 		LoopCounts:  module.CloneLoopCounts(ctx.LoopCounts),
 	}
-	attempt := module.ClampInt64(module.Int64Param(params, "attempt", 1), 1, 10)
-	maxAttempts := module.ClampInt64(module.Int64Param(params, "max_attempts", 3), 1, 10)
+	attempt := module.Int64Param(params, "attempt", 1)
+	maxAttempts := module.Int64Param(params, "max_attempts", 3)
 	clampedReds := module.ClampInt64(ctx.BlockingRedSignals+ctx.UpstreamRedSignals, 0, 100)
 
 	ruleInputs := map[string]any{

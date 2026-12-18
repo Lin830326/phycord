@@ -86,6 +86,7 @@ type NavSession struct {
 	MaxAllowedNoisePPM  int64              `json:"max_allowed_noise_ppm"`
 	Trunk               KinematicFrame     `json:"trunk"`
 	ForagingBranchStack []BranchCheckpoint `json:"foraging_branch_stack,omitempty"`
+	TotalBacktracks     int                `json:"total_backtracks,omitempty"`
 	UpdatedAt           time.Time          `json:"updated_at"`
 }
 
@@ -165,12 +166,15 @@ func (n *NavSession) Advance(
 		return n.telemetryLocked(env.DepthInclinationPPM), ErrZeroMagneticAxis
 	}
 
+	if stepNoisePPM < 0 || stepNoisePPM > PPM {
+		return n.telemetryLocked(env.DepthInclinationPPM), fmt.Errorf("%w: got=%d", ErrInvalidNoiseParam, stepNoisePPM)
+	}
 	var nextDisp CompassVector
 	for i := 0; i < CompassDim; i++ {
 		nextDisp[i] = cur.NetDisplacement[i] + stepDelta[i]
 	}
 	nextTotalLen := cur.TotalPathLengthPPM + stepLen
-	nextNoise := clampPPM(cur.DeadReckoningNoisePPM + clampPPM(stepNoisePPM))
+	nextNoise := cur.DeadReckoningNoisePPM + stepNoisePPM
 	nextSteps := cur.StepCount + 1
 
 	if nextNoise > n.MaxAllowedNoisePPM {
@@ -296,11 +300,15 @@ func (n *NavSession) GopherReverseBacktrack(now time.Time) (BranchCheckpoint, er
 	if depth == 0 {
 		return BranchCheckpoint{}, ErrNoActiveBranch
 	}
+	if n.TotalBacktracks >= MaxTotalBacktracks {
+		return BranchCheckpoint{}, fmt.Errorf("%w (max=%d)", ErrBacktrackLimitExceeded, MaxTotalBacktracks)
+	}
 	if now.IsZero() {
 		now = time.Now().UTC()
 	}
 	popped := n.ForagingBranchStack[depth-1]
 	n.ForagingBranchStack = n.ForagingBranchStack[:depth-1]
+	n.TotalBacktracks++
 	n.UpdatedAt = now.UTC()
 	return popped, nil
 }

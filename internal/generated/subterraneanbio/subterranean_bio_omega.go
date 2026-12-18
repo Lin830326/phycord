@@ -153,7 +153,7 @@ var alangSubterraneanNavigationFlowEdges = []SubterraneanNavigationFlowEdge{
 
 var alangSubterraneanNavigationFlowBudgets = map[string]int{"detour_budget": 4, "branch_forage_budget": 6, "seismic_shelter_budget": 5}
 var alangSubterraneanNavigationFlowEffectGates = map[string][]string{"commit_irreversible_excavation": []string{"geomagnetic_lock", "proprioceptive_fix", "human_threshold_vow"}, "promote_branch_to_highway": []string{"geomagnetic_lock", "proprioceptive_fix"}}
-var alangSubterraneanNavigationFlowEffectRules = map[string][]string{"commit_irreversible_excavation": []string{"subterranean_safety_invariants"}, "promote_branch_to_highway": []string{"subterranean_safety_invariants"}}
+var alangSubterraneanNavigationFlowEffectRules = map[string][]string{"promote_branch_to_highway": []string{"subterranean_safety_invariants"}, "commit_irreversible_excavation": []string{"subterranean_safety_invariants"}}
 var alangSubterraneanNavigationFlowRuleCheckers = map[string]func(any) (bool, []string){
 	"subterranean_safety_invariants": func(v any) (bool, []string) {
 		in, ok := v.(SubterraneanSafetyInvariantsInput)

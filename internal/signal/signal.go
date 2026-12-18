@@ -24,8 +24,9 @@ var (
 	ErrInvalidIdentifier     = errors.New("signal: invalid identifier")
 	ErrInvalidUntil          = errors.New("signal: cooldown requires until date in YYYY-MM-DD format")
 	ErrSignalNotFound        = errors.New("signal: id not found")
-	ErrCannotResolveRejected = errors.New("signal: cannot resolve a rejected signal")
-	ErrSignalAlreadyResolved = errors.New("signal: cannot verify an already resolved signal")
+	ErrCannotResolveRejected   = errors.New("signal: cannot resolve a rejected signal")
+	ErrSignalAlreadyResolved   = errors.New("signal: cannot verify an already resolved signal")
+	ErrTierPrivilegeEscalation = errors.New("signal: verified/axiom epistemic_tier requires human_verified=true")
 )
 
 type Status string
@@ -223,6 +224,9 @@ func MarkWithOptions(ws *sandbox.WorkspaceFS, opts MarkOptions, now time.Time) (
 		parsedTier, err := epistemic.ParseEpistemicTier(string(opts.EpistemicTier))
 		if err != nil {
 			return Entry{}, err
+		}
+		if alangSym == "red" && !opts.HumanVerified && (parsedTier == epistemic.TierVerified || parsedTier == epistemic.TierAxiom) {
+			return Entry{}, fmt.Errorf("%w (got tier=%s)", ErrTierPrivilegeEscalation, parsedTier)
 		}
 		tier = parsedTier
 	} else if opts.HumanVerified {

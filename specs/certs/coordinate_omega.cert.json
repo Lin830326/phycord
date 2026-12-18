@@ -487,5 +487,18 @@
       }
     },
     "digest": "3ed4ba826bd560de86065685349cf06e177e25f9d295acbfff362eb1e3c3b176"
+  },
+  {
+    "version": "1.0",
+    "module_hash": "79516e7d8df3fa6a083164c0551087b1e34f33ebf241464049f055da2b50498c",
+    "unit": "coordinate_swarm_handover",
+    "kind": "protocol",
+    "rlimit": 0,
+    "proven_properties": [
+      "protocol_roles:coordinator_agent,audit_verifier,human_approver",
+      "protocol_nodes:2",
+      "protocol_struct_sha256:1466666aae0d522543d954b8352e42f08dfccecc558e8aacf4c8bfad5bbd1935"
+    ],
+    "digest": "0c1c203f52ea253bb491efccc87a6880a100fd914fdb433d6a1d2a976abc6469"
   }
 ]

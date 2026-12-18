@@ -126,8 +126,8 @@ var alangInfraLifecycleEdges = []InfraLifecycleEdge{
 }
 
 var alangInfraLifecycleBudgets = map[string]int{"rework_budget": 5}
-var alangInfraLifecycleEffectGates = map[string][]string{"rollback_infra": []string{"apply_gate"}, "apply_canary": []string{"plan_gate", "blast_gate", "apply_gate"}, "promote_infra": []string{"plan_gate", "blast_gate", "apply_gate", "verify_gate"}}
-var alangInfraLifecycleEffectRules = map[string][]string{"apply_canary": []string{"plan_pin_rule", "blast_radius_rule", "apply_vow_rule"}, "promote_infra": []string{"plan_pin_rule", "blast_radius_rule", "apply_vow_rule"}}
+var alangInfraLifecycleEffectGates = map[string][]string{"apply_canary": []string{"plan_gate", "blast_gate", "apply_gate"}, "promote_infra": []string{"plan_gate", "blast_gate", "apply_gate", "verify_gate"}, "rollback_infra": []string{"apply_gate"}}
+var alangInfraLifecycleEffectRules = map[string][]string{"promote_infra": []string{"plan_pin_rule", "blast_radius_rule", "apply_vow_rule"}, "apply_canary": []string{"plan_pin_rule", "blast_radius_rule", "apply_vow_rule"}}
 var alangInfraLifecycleRuleCheckers = map[string]func(any) (bool, []string){
 	"plan_pin_rule": func(v any) (bool, []string) {
 		in, ok := v.(PlanPinRuleInput)

@@ -25,6 +25,7 @@ const (
 var (
 	ErrInvalidOpinion       = errors.New("epistemic: invalid opinion mass or base rate")
 	ErrInvalidEpistemicTier = errors.New("epistemic: invalid epistemic tier")
+	ErrEchoChamber          = errors.New("epistemic: E_EPISTEMIC_ECHO_CHAMBER overlapping ancestry bitmask")
 )
 
 // EpistemicTier ranks evidence provenance from untrusted to axiom.
@@ -93,10 +94,11 @@ func ParseEpistemicTier(s string) (EpistemicTier, error) {
 // Invariant: Belief >= 0, Disbelief >= 0, Uncertainty >= 0,
 // Belief + Disbelief + Uncertainty == PPM, and 0 <= BaseRate <= PPM.
 type OpinionPPM struct {
-	Belief      int64 `json:"belief"`
-	Disbelief   int64 `json:"disbelief"`
-	Uncertainty int64 `json:"uncertainty"`
-	BaseRate    int64 `json:"base_rate"`
+	Belief      int64  `json:"belief"`
+	Disbelief   int64  `json:"disbelief"`
+	Uncertainty int64  `json:"uncertainty"`
+	BaseRate    int64  `json:"base_rate"`
+	Ancestry    uint64 `json:"ancestry,omitempty"`
 }
 
 // VacuousOpinion returns the completely uncertain opinion (u = PPM).
@@ -231,6 +233,7 @@ func DecayOpinion(op OpinionPPM, elapsedSec, halfLifeSec int64) OpinionPPM {
 		Disbelief:   newD,
 		Uncertainty: PPM - newB - newD,
 		BaseRate:    op.BaseRate,
+		Ancestry:    op.Ancestry,
 	}
 }
 
@@ -369,12 +372,20 @@ func CumulativeFuse(a, b OpinionPPM) (OpinionPPM, error) {
 	if err := b.Validate(); err != nil {
 		return OpinionPPM{}, err
 	}
+	// Anti-Sybil echo-chamber guard aligned with A-Lang P3-2 AncestryMask:
+	// two non-zero overlapping ancestry bitmasks share a common upstream evidence source.
+	if (a.Ancestry & b.Ancestry) != 0 {
+		return OpinionPPM{}, fmt.Errorf("%w: mask_a=0x%x mask_b=0x%x", ErrEchoChamber, a.Ancestry, b.Ancestry)
+	}
+	unionAncestry := a.Ancestry | b.Ancestry
 
 	// Fast paths for vacuous opinions (identity element).
 	if a.Uncertainty == PPM {
+		b.Ancestry = unionAncestry
 		return b, nil
 	}
 	if b.Uncertainty == PPM {
+		a.Ancestry = unionAncestry
 		return a, nil
 	}
 
@@ -391,6 +402,7 @@ func CumulativeFuse(a, b OpinionPPM) (OpinionPPM, error) {
 			Disbelief:   newD,
 			Uncertainty: PPM - newB - newD,
 			BaseRate:    newA,
+			Ancestry:    unionAncestry,
 		}, nil
 	}
 
@@ -467,6 +479,7 @@ func CumulativeFuse(a, b OpinionPPM) (OpinionPPM, error) {
 		Disbelief:   newD,
 		Uncertainty: newU,
 		BaseRate:    newA,
+		Ancestry:    unionAncestry,
 	}, nil
 }
 
@@ -478,6 +491,7 @@ type EvidenceEvent struct {
 	HalfLifeSec  int64         `json:"half_life_sec,omitempty"`
 	Tier         EpistemicTier `json:"tier,omitempty"`
 	EvidenceHash string        `json:"evidence_hash,omitempty"`
+	Ancestry     uint64        `json:"ancestry,omitempty"`
 	Actor        string        `json:"actor,omitempty"`
 	Timestamp    time.Time     `json:"timestamp"`
 	IsRed        bool          `json:"is_red,omitempty"`
@@ -662,6 +676,7 @@ func FuseEventsWithBaseRate(events []EvidenceEvent, now time.Time, baseRatePPM i
 				Disbelief:   0,
 				Uncertainty: PPM - dampedMass,
 				BaseRate:    baseRatePPM,
+				Ancestry:    ev.Ancestry,
 			}
 		} else {
 			dampedMass := mass
@@ -673,6 +688,7 @@ func FuseEventsWithBaseRate(events []EvidenceEvent, now time.Time, baseRatePPM i
 				Disbelief:   dampedMass,
 				Uncertainty: PPM - dampedMass,
 				BaseRate:    baseRatePPM,
+				Ancestry:    ev.Ancestry,
 			}
 		}
 
@@ -684,6 +700,8 @@ func FuseEventsWithBaseRate(events []EvidenceEvent, now time.Time, baseRatePPM i
 		next, err := CumulativeFuse(fused, decayed)
 		if err == nil {
 			fused = next
+		} else if errors.Is(err, ErrEchoChamber) {
+			suppressed++
 		}
 	}
 

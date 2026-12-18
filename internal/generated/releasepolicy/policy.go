@@ -133,7 +133,7 @@ var alangReleaseLifecycleEdges = []ReleaseLifecycleEdge{
 }
 
 var alangReleaseLifecycleBudgets = map[string]int{"fix_cycle": 5}
-var alangReleaseLifecycleEffectGates = map[string][]string{"merge_to_main": []string{"tests_gate", "ci_gate"}, "deploy_prod": []string{"tests_gate", "ci_gate", "signoff_gate", "drain_gate"}, "rollback_prod": []string{"drain_gate"}}
+var alangReleaseLifecycleEffectGates = map[string][]string{"deploy_prod": []string{"tests_gate", "ci_gate", "signoff_gate", "drain_gate"}, "rollback_prod": []string{"drain_gate"}, "merge_to_main": []string{"tests_gate", "ci_gate"}}
 var alangReleaseLifecycleEffectRules = map[string][]string{"merge_to_main": []string{"test_pass_rule", "pr_ci_rule"}, "deploy_prod": []string{"test_pass_rule", "pr_ci_rule", "deploy_vow_rule"}, "rollback_prod": []string{"rollback_rule"}}
 var alangReleaseLifecycleRuleCheckers = map[string]func(any) (bool, []string){
 	"test_pass_rule": func(v any) (bool, []string) {

@@ -437,7 +437,7 @@ func (e *Engine) Navigate(req NavigateRequest) (NavigateResult, error) {
 			if err != nil {
 				return err
 			}
-			// 囊鼠逆向還原主幹道 RunState（狀態、已通過閘門與重工預算 100% 歸位零污染）。
+			// 囊鼠逆向還原主幹道 RunState（受 NavSession.TotalBacktracks <= MaxTotalBacktracks 有界保護）。
 			run.State = cp.JunctionRunState.State
 			run.PassedGates = append([]string(nil), cp.JunctionRunState.PassedGates...)
 			run.PassedRules = append([]string(nil), cp.JunctionRunState.PassedRules...)
