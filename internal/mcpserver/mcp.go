@@ -283,7 +283,7 @@ type Server struct {
 func NewServer(svc Service) *Server {
 	return &Server{
 		svc:     svc,
-		version: "3.1.0",
+		version: "3.2.0",
 	}
 }
 
