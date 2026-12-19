@@ -1,9 +1,9 @@
 ---
 name: phycord
-description: Phycord v3.1 仿生空間導航、子步驟追蹤、Run 內臨時政策與零信任硬閘門實戰技能。僅在執行跨視窗／多步驟之 release、data_etl、sec_incident 或 infra_change 時觸發；一般閒聊或單檔小改動不載入。
+description: Phycord v3.2 仿生空間導航、子步驟追蹤、Run 內臨時政策與零信任硬閘門實戰技能。僅在執行跨視窗／多步驟之 release、data_etl、sec_incident 或 infra_change 時觸發；一般閒聊或單檔小改動不載入。
 ---
 
-# Phycord v3.1 實戰手冊（精簡版）
+# Phycord v3.2 實戰手冊（精簡版）
 
 ## 1. 觸發邊界與跨專案鐵則
 - **僅在多步驟高風險流程觸發**：`release`、`data_etl`、`sec_incident`、`infra_change`。日常問答與小修改勿載入。
