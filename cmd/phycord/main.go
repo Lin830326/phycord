@@ -21,6 +21,9 @@ import (
 	"github.com/Lin830326/phycord/internal/vow"
 )
 
+// Version can be set at build time with -ldflags "-X main.Version=...".
+var Version = "3.2.0"
+
 type stringListFlag []string
 
 func (s *stringListFlag) String() string { return strings.Join(*s, ",") }
@@ -50,9 +53,11 @@ func die(msg string, err error) {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, `phycord - 仿生地下空間導航與黏菌座標硬閘門引擎 v3.2（Stigmergy + BioNav + A-Lang Z3）
+	fmt.Fprintln(os.Stderr, `phycord - workspace navigation and action gates
 
-用法：
+Usage:
+  phycord help | -h | --help
+  phycord version | -v | --version
   phycord modules    [--workspace .]
   phycord init-run   [--workspace .] --module <name> [--run-id <id>] [--tenant <id>]
   phycord focus      [--workspace .] --module <name> [--run-id <id>] [--verbose]
@@ -83,6 +88,10 @@ func main() {
 	args := os.Args[2:]
 
 	switch subcmd {
+	case "version", "--version", "-v":
+		fmt.Println("phycord", Version)
+	case "help", "--help", "-h":
+		usage()
 	case "modules":
 		fs := flag.NewFlagSet("modules", flag.ExitOnError)
 		wsDir := fs.String("workspace", ".", "workspace root directory")
@@ -607,7 +616,7 @@ func main() {
 		_ = fs.Parse(args)
 		ws, eng := openEngine(*wsDir)
 		defer ws.Close()
-		handler := mcpserver.NewHTTPHandler(engine.NewMCPService(eng))
+		handler := mcpserver.NewHTTPHandler(engine.NewMCPService(eng), Version)
 		fmt.Fprintf(os.Stderr, "phycord HTTP gate server listening on %s\n", *addr)
 		if err := http.ListenAndServe(*addr, handler); err != nil {
 			die("http server error", err)

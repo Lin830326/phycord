@@ -10,14 +10,14 @@ import (
 
 // NewHTTPHandler builds the HTTP Gate Server ServeMux exposing Phycord endpoints:
 // GET /healthz, GET /modules, POST /focus, POST /sense, POST /gate, POST /mark, GET /pending.
-func NewHTTPHandler(svc Service) http.Handler {
+func NewHTTPHandler(svc Service, version string) http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		if !requireMethod(w, r, http.MethodGet) {
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "service": "phycord", "version": "3.2.0"})
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "service": "phycord", "version": version})
 	})
 
 	mux.HandleFunc("/modules", func(w http.ResponseWriter, r *http.Request) {

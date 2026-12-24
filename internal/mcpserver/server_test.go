@@ -205,9 +205,22 @@ func TestStdioMCP_LineAndLSPFrmesAndAll14Tools(t *testing.T) {
 	}
 }
 
+func TestHealthBuildVersion(t *testing.T) {
+	response := httptest.NewRecorder()
+	handler := NewHTTPHandler(&mockService{}, "test-build")
+	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	var health struct{ Version string }
+	if err := json.Unmarshal(response.Body.Bytes(), &health); err != nil {
+		t.Fatal(err)
+	}
+	if health.Version != "test-build" {
+		t.Fatalf("health version = %q", health.Version)
+	}
+}
+
 func TestHTTPGateServer_Routes(t *testing.T) {
 	svc := &mockService{}
-	h := NewHTTPHandler(svc)
+	h := NewHTTPHandler(svc, "test-build")
 
 	tests := []struct {
 		method string
