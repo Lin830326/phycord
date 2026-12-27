@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/Lin830326/phycord/internal/engine"
@@ -618,13 +619,41 @@ func main() {
 		defer ws.Close()
 		handler := mcpserver.NewHTTPHandler(engine.NewMCPService(eng), Version)
 		fmt.Fprintf(os.Stderr, "phycord HTTP gate server listening on %s\n", *addr)
-		if err := http.ListenAndServe(*addr, handler); err != nil {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		srv := &http.Server{
+			Addr:              *addr,
+			Handler:           handler,
+			ReadHeaderTimeout: 5 * time.Second,
+			IdleTimeout:       60 * time.Second,
+		}
+		if err := serveHTTP(ctx, srv); err != nil {
 			die("http server error", err)
 		}
 
 	default:
 		usage()
 		os.Exit(1)
+	}
+}
+
+func serveHTTP(ctx context.Context, srv *http.Server) error {
+	done := make(chan error, 1)
+	go func() { done <- srv.ListenAndServe() }()
+	select {
+	case err := <-done:
+		return err
+	case <-ctx.Done():
+		// Keep the workspace open until active requests finish or the grace period ends.
+		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := srv.Shutdown(shutdown); err != nil {
+			return err
+		}
+		if err := <-done; err != http.ErrServerClosed {
+			return err
+		}
+		return nil
 	}
 }
 
