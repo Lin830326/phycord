@@ -15,6 +15,8 @@
   ·
   <a href="skills/phycord/SKILL.md"><code>SKILL.md</code></a>
   ·
+  <a href="llms.txt"><code>llms.txt</code></a>
+  ·
   <a href="README.md"><b>English</b></a>
   ·
   <a href="docs/translations/README.zh-TW.md">繁體中文</a>
@@ -288,13 +290,15 @@ phycord/
 | Project | Role |
 |---|---|
 | **[State-Loop](https://github.com/Lin830326/state-loop)** | **Flagship AI execution & governance kernel** — zero-dep Node.js >= 24 `State over Action` + `Dual-Loop` runtime (`0.0% ASR`, `0-token` crystallization, `1s` rollback) powered by optional A-Lang Ω policies. |
-| **[A-Lang Ω](https://github.com/Lin830326/alang)** | Formal specification language (`.alang`), Z3 verifier, crystallized Merkle memory (`.alang-cas`), and multi-target compiler (`WASM` / `TS` / `Py` / `Go`) that proves and compiles Phycord's workflow specs. |
+| **[A-Lang Ω](https://github.com/Lin830326/alang)** | Formal specification language (`.alang`), Z3 verifier, crystallized Merkle memory (`.alang-cas`), and multi-target compiler (`WASM` / `TS` / `Py` / `Go` / `Rust`) that proves and compiles Phycord's workflow specs. |
 | **Phycord** *(this repo)* | Turnkey single-binary Go runtime & 15-tool MCP server enforcing stage-sliced memory, Ed25519 approval gates, and biomimetic spatial navigation for high-stakes engineering workflows. |
+| **[UI Geometry Audit](https://github.com/Lin830326/ui-geometry-audit)** · **[Gemcast](https://github.com/Lin830326/gemcast)** · **[Agy Doctor](https://github.com/Lin830326/agy-doctor)** | Companion A-Lang Ω tools for screenshot-free Chrome CDP UI verification, zero-browser-token Gemini Web delegation, and Antigravity customization diagnostics. |
 
 ---
 
 ## Learn more
 
+- **Agent Quick Index**: [`llms.txt`](llms.txt)
 - **A/B Benchmark**: [`docs/benchmarks/AB_BENCHMARK_REPORT.md`](docs/benchmarks/AB_BENCHMARK_REPORT.md) · [`ab_telemetry.json`](docs/benchmarks/ab_telemetry.json) · [`bench/ab/ab_benchmark_test.go`](bench/ab/ab_benchmark_test.go) · [`bench/ab/bionav_ab_test.go`](bench/ab/bionav_ab_test.go)
 - **Specs & Skill**: [`skills/phycord/SKILL.md`](skills/phycord/SKILL.md) · [`specs/core/coordinate_omega.alang`](specs/core/coordinate_omega.alang) · [`specs/core/subterranean_bio_omega.alang`](specs/core/subterranean_bio_omega.alang)
 - **Languages**: [English](README.md) · [繁體中文](docs/translations/README.zh-TW.md)

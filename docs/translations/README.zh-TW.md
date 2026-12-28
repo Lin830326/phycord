@@ -15,6 +15,8 @@
   ·
   <a href="../../skills/phycord/SKILL.md"><code>SKILL.md</code></a>
   ·
+  <a href="../../llms.txt"><code>llms.txt</code></a>
+  ·
   <a href="../../README.md">English</a>
   ·
   <a href="README.zh-TW.md"><b>繁體中文</b></a>
@@ -287,13 +289,16 @@ phycord/
 
 | 專案 | 定位 |
 |---|---|
-| **[A-Lang Ω](https://github.com/Lin830326/alang)** | 形式化規格語言（`.alang`）、Z3 驗證引擎、結晶 Merkle 記憶（`.alang-cas`）與多目標編譯器（`WASM` / `TS` / `Py` / `Go`），負責證明並編譯 Phycord 的流程規格。 |
+| **[State-Loop](https://github.com/Lin830326/state-loop)** | **旗艦 AI 執行與治理核心** — 零依賴 Node.js >= 24 `State over Action`＋`Dual-Loop` 執行引擎（`0.0% ASR`、`0-token` 動作結晶、`1 秒`回滾），可選配 A-Lang Ω 規則閘門。 |
+| **[A-Lang Ω](https://github.com/Lin830326/alang)** | 形式化規格語言（`.alang`）、Z3 驗證引擎、結晶 Merkle 記憶（`.alang-cas`）與多目標編譯器（`WASM` / `TS` / `Py` / `Go` / `Rust`），負責證明並編譯 Phycord 的流程規格。 |
 | **Phycord** *（本專案）* | 單一 Go 靜態執行檔與 15 支 MCP 工具，為高風險工程流程提供階段切片記憶、Ed25519 人類簽核硬閘門與仿生空間導航。 |
+| **[UI Geometry Audit](https://github.com/Lin830326/ui-geometry-audit)** · **[Gemcast](https://github.com/Lin830326/gemcast)** · **[Agy Doctor](https://github.com/Lin830326/agy-doctor)** | A-Lang Ω 伴隨工具矩陣，涵蓋無截圖 Chrome CDP UI 幾何與功能驗收、零瀏覽器 Token Gemini Web 委派、以及 Antigravity 外掛健康診斷。 |
 
 ---
 
 ## 延伸閱讀
 
+- **Agent 快速索引**：[`llms.txt`](../../llms.txt)
 - **A/B 實測報告**：[`docs/benchmarks/AB_BENCHMARK_REPORT.zh-TW.md`](../benchmarks/AB_BENCHMARK_REPORT.zh-TW.md) · [`ab_telemetry.json`](../benchmarks/ab_telemetry.json) · [`bench/ab/ab_benchmark_test.go`](../../bench/ab/ab_benchmark_test.go) · [`bench/ab/bionav_ab_test.go`](../../bench/ab/bionav_ab_test.go)
 - **規格與技能**：[`skills/phycord/SKILL.md`](../../skills/phycord/SKILL.md) · [`specs/core/coordinate_omega.alang`](../../specs/core/coordinate_omega.alang) · [`specs/core/subterranean_bio_omega.alang`](../../specs/core/subterranean_bio_omega.alang)
 - **語言切換**：[English](../../README.md) · [繁體中文](README.zh-TW.md)

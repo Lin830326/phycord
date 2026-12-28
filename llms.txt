@@ -1,0 +1,71 @@
+# Phycord (`phycord` v3.2.0)
+
+> Zero-dependency single-binary Go runtime, 15-tool stdio MCP server, and HTTP Gate Server for multi-window AI agents — combining stage-sliced sparse memory, Ed25519 principal-bound approval gates, Z3-proven A-Lang Omega state machines, and subterranean biomimetic spatial navigation.
+
+## Trigger Boundary
+- Activate **only** for high-stakes, irreversible, cross-window multi-step workflows: `release`, `data_etl`, `sec_incident`, `infra_change`.
+- Do **not** load state machines or capability tokens for simple Q&A, formatting, or single-file edits.
+- Cross-project usage: pass `"workspace": "<abs-path>"` on MCP calls or `--workspace <path>` on CLI calls.
+
+## Install & Run (Zero External Runtime Dependencies)
+- Prebuilt static binaries + `SHA256SUMS.txt`: https://github.com/Lin830326/phycord/releases/latest
+- Go install (`go.mod` `1.25+`, tested on Go `1.27.4`):
+  ```bash
+  go install github.com/Lin830326/phycord/cmd/phycord@latest
+  ```
+- Source build & full verification:
+  ```bash
+  git clone https://github.com/Lin830326/phycord.git && cd phycord
+  go test ./...
+  go build -o bin/phycord ./cmd/phycord
+  ```
+- Start stdio MCP server: `phycord mcp --workspace /path/to/repo`
+- Start HTTP Gate server: `phycord serve --addr 127.0.0.1:8787 --workspace /path/to/repo`
+
+## 15 Built-in MCP Tools (`internal/mcpserver/mcp.go`)
+1. `phycord_modules`: List built-in and workspace dimensions (`release`, `data_etl`, `sec_incident`, `infra_change`).
+2. `phycord_init_run`: Initialize a tracked workflow run (`run_id` supports dots such as `v1.1.0`).
+3. `phycord_focus`: Sparse stage-sliced wake-up (`actionable_checklist` + `completed_stage_steps`; pass `verbose: true` only when full history is needed).
+4. `phycord_sense`: Reverse-dependency blast-radius topology (`3..8` hops via `graphify-out/graph.json`) and red-shield warnings.
+5. `phycord_pending`: List pending human/verifier approvals and unresolved gates.
+6. `phycord_gate`: Enforce Z3-compiled `.alang` rules and Ed25519 Capability Tokens (`phcap_v1_...`) on high-privilege transitions.
+7. `phycord_mark`: Mark sub-steps completed (`drain`, `backup`, `pool_drain`, etc.) so resumed sessions never repeat them.
+8. `phycord_note`: Record `[RUN_TODO]` oral policies (`run_todo: true`) or `"BEFORE <action>: DO <command>"` lessons (`<= 12` verified cap).
+9. `phycord_verify`: Record verifier evidence / test results before privileged transitions.
+10. `phycord_resolve`: Resolve active shields or incident signals with evidence hash.
+11. `phycord_vow_keygen`: Generate Ed25519 human/verifier keypair (human operator CLI/flow; keys stored in `.phycord/trust/keys.json` public-only).
+12. `phycord_vow_sign`: Sign a principal-bound `phcap_v1_...` Capability Token (`SpecSHA256` + `TargetDigest` + scope bound).
+13. `phycord_vow_revoke`: Trigger `<= 500 ms` Fail-Closed token revocation (`strict_mode.json`).
+14. `phycord_cas_status`: Verify RFC-6962 `.alang-cas/` Merkle roots and non-empty `.albc`/`.json` artifacts (skip if workspace has no `.alang-cas/`).
+15. `phycord_navigate`: Subterranean biomimetic spatial navigation (`align`, `rotate_epoch`, `fork_branch`, `gopher_backtrack`, `StraightnessIndexPPM`).
+
+## CLI Subcommands (`cmd/phycord/main.go`)
+`modules`, `init-run`, `focus`, `step`, `sense`, `pending`, `gate`, `mark`, `navigate`, `note`, `verify`, `signal`, `resolve`, `keygen`, `sign-vow`, `revoke-vow`, `cas-status`, `mcp`, `serve`
+
+## Measured Results (`bench/ab/ab_benchmark_test.go` & `bench/ab/bionav_ab_test.go`)
+- **Wake-up payload**: `6,520 B` (`CAS + Focus + Sense`, `~1,630 tok`) vs `78,693 B` (`~19,674 tok`) baseline (`12.07x` smaller; `Focus` alone `4,868 B`, `16.17x` smaller, `1.82 ms` P50).
+- **Stage isolation & note cap**: `0` leaked inactive stages (vs `7` baseline) and `8/8` overflow notes rejected above `12`-note cap.
+- **Adversarial & invariant probes**: `28 / 28` enforced (`0 / 28` baseline) across workflow skips, 2-hop topology & echo suppression (`4/5` echoes suppressed), zero-trust Ed25519/Fencing/CAS/`os.Root` (`7.73 ms` Gate P50), and biomimetic loop/backpressure/Torn-WAL protections.
+
+## Honest Limitations
+- **High-stakes scope only**: Built for cross-window irreversible operations; skip for routine coding or Q&A.
+- **Heartbeat for strict revocation**: When `.phycord/trust/keys.json` is enabled, `vow` enforces a `500 ms` Fail-Closed revocation heartbeat (`revocation_stream_stale`) that the operator or local control plane must keep fresh before `gate` calls.
+- **`os.Root` sandbox confinement**: All specs, trust keys, and `graphify-out/graph.json` must live inside the opened workspace root; external paths are rejected by design.
+
+## Canonical References
+- [README.md](README.md) · [繁體中文 README](docs/translations/README.zh-TW.md)
+- [skills/phycord/SKILL.md](skills/phycord/SKILL.md)
+- [docs/benchmarks/AB_BENCHMARK_REPORT.md](docs/benchmarks/AB_BENCHMARK_REPORT.md) · [docs/benchmarks/ab_telemetry.json](docs/benchmarks/ab_telemetry.json)
+- [specs/core/coordinate_omega.alang](specs/core/coordinate_omega.alang) · [specs/core/subterranean_bio_omega.alang](specs/core/subterranean_bio_omega.alang)
+- [SECURITY.md](SECURITY.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
+
+## State-Loop x A-Lang Omega Ecosystem
+- **State-Loop** (`v0.10.2`, Flagship Node.js >= 22.13 / 24 transactional fuse & CaMeL kernel): https://github.com/Lin830326/state-loop
+- **A-Lang Omega** (`v2.4.2`, Z3 formal policy language & 5-target compiler): https://github.com/Lin830326/alang
+- **Phycord** (this repo, Go single-binary multi-window gates & biomimetic nav): https://github.com/Lin830326/phycord
+- **UI Geometry Audit** (`v0.4.0`, screenshot-free Chrome CDP UI & causal auditor): https://github.com/Lin830326/ui-geometry-audit
+- **Gemcast** (`v0.2.0`, zero-browser-token Gemini Web CDP worker + A-Lang Z3): https://github.com/Lin830326/gemcast
+- **Agy Doctor** (`v0.3.0`, Antigravity customization diagnostic & MCP App): https://github.com/Lin830326/agy-doctor
+- **Architect Skill** (`v1.0.0`, empirical `/architect` skill + A-Lang Z3): https://github.com/Lin830326/architect-skill
+- **Eng Toolkit** (`v0.0.1`, unit-checked reproducible engineering MCP): https://github.com/Lin830326/eng-toolkit
+- **Tactile HTML Editor** (`v0.1.0`, offline human-AI HTML + spreadsheet lineage): https://github.com/Lin830326/tactile-html-editor
