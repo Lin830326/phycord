@@ -250,3 +250,47 @@ func TestHTTPGateServer_Routes(t *testing.T) {
 		}
 	}
 }
+
+func TestHTTPFocusBodyLimit(t *testing.T) {
+	// Truncating the extra byte would leave valid JSON and incorrectly dispatch the request.
+	atLimit := "{}" + strings.Repeat(" ", maxFrameBytes-2)
+	for _, tc := range []struct {
+		name, method, body string
+		want               int
+	}{
+		{"exact limit", http.MethodPost, atLimit, http.StatusOK},
+		{"one byte over", http.MethodPost, atLimit + " ", http.StatusRequestEntityTooLarge},
+		{"invalid JSON", http.MethodPost, "{", http.StatusBadRequest},
+		{"wrong method", http.MethodGet, "{", http.StatusMethodNotAllowed},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := &mockService{}
+			req := httptest.NewRequest(tc.method, "/focus", strings.NewReader(tc.body))
+			req.ContentLength = -1 // Enforce the limit even without a declared size.
+			rec := httptest.NewRecorder()
+			NewHTTPHandler(svc, "test-build").ServeHTTP(rec, req)
+			if rec.Code != tc.want {
+				t.Fatalf("status=%d want=%d body=%s", rec.Code, tc.want, rec.Body.String())
+			}
+			if tc.want == http.StatusOK {
+				if svc.lastTool != "phycord_focus" {
+					t.Fatal("valid request did not reach Focus")
+				}
+				return
+			}
+			if svc.lastTool != "" {
+				t.Fatalf("unexpected dispatch to %s", svc.lastTool)
+			}
+			var result map[string]any
+			if err := json.Unmarshal(rec.Body.Bytes(), &result); err != nil || result["ok"] != false {
+				t.Fatalf("expected JSON error, got %s", rec.Body.String())
+			}
+			if msg, _ := result["error"].(string); msg == "" {
+				t.Fatal("missing error message")
+			}
+			if tc.want == http.StatusMethodNotAllowed && rec.Header().Get("Allow") != http.MethodPost {
+				t.Fatal("expected Allow: POST")
+			}
+		})
+	}
+}

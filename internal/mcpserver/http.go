@@ -2,9 +2,9 @@ package mcpserver
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
-	"strconv"
 	"strings"
 )
 
@@ -37,8 +37,7 @@ func NewHTTPHandler(svc Service, version string) http.Handler {
 			return
 		}
 		var req FocusRequest
-		if err := decodeHTTPBody(r, &req); err != nil {
-			writeErr(w, http.StatusBadRequest, err)
+		if !decodeHTTPBody(w, r, &req) {
 			return
 		}
 		res, err := svc.Focus(r.Context(), req)
@@ -54,8 +53,7 @@ func NewHTTPHandler(svc Service, version string) http.Handler {
 			return
 		}
 		var req SenseRequest
-		if err := decodeHTTPBody(r, &req); err != nil {
-			writeErr(w, http.StatusBadRequest, err)
+		if !decodeHTTPBody(w, r, &req) {
 			return
 		}
 		res, err := svc.Sense(r.Context(), req)
@@ -71,8 +69,7 @@ func NewHTTPHandler(svc Service, version string) http.Handler {
 			return
 		}
 		var req GateRequest
-		if err := decodeHTTPBody(r, &req); err != nil {
-			writeErr(w, http.StatusBadRequest, err)
+		if !decodeHTTPBody(w, r, &req) {
 			return
 		}
 		res, err := svc.Gate(r.Context(), req)
@@ -88,8 +85,7 @@ func NewHTTPHandler(svc Service, version string) http.Handler {
 			return
 		}
 		var req MarkRequest
-		if err := decodeHTTPBody(r, &req); err != nil {
-			writeErr(w, http.StatusBadRequest, err)
+		if !decodeHTTPBody(w, r, &req) {
 			return
 		}
 		res, err := svc.Mark(r.Context(), req)
@@ -122,8 +118,7 @@ func NewHTTPHandler(svc Service, version string) http.Handler {
 			return
 		}
 		var req NavigateRequest
-		if err := decodeHTTPBody(r, &req); err != nil {
-			writeErr(w, http.StatusBadRequest, err)
+		if !decodeHTTPBody(w, r, &req) {
 			return
 		}
 		res, err := svc.Navigate(r.Context(), req)
@@ -134,8 +129,6 @@ func NewHTTPHandler(svc Service, version string) http.Handler {
 		writeJSON(w, http.StatusOK, res)
 	})
 
-	// Also allow optional max_hops via query if posted without body on /sense, or keep strict POST JSON.
-	_ = strconv.Itoa(0)
 	return mux
 }
 
@@ -148,13 +141,23 @@ func requireMethod(w http.ResponseWriter, r *http.Request, method string) bool {
 	return true
 }
 
-func decodeHTTPBody(r *http.Request, dst any) error {
-	defer r.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(r.Body, maxFrameBytes))
-	if err != nil {
-		return err
+func decodeHTTPBody(w http.ResponseWriter, r *http.Request, dst any) bool {
+	body := http.MaxBytesReader(w, r.Body, maxFrameBytes)
+	defer body.Close()
+	data, err := io.ReadAll(body)
+	if err == nil {
+		err = json.Unmarshal(data, dst)
 	}
-	return json.Unmarshal(body, dst)
+	if err == nil {
+		return true
+	}
+	status := http.StatusBadRequest
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		status = http.StatusRequestEntityTooLarge
+	}
+	writeErr(w, status, err)
+	return false
 }
 
 func writeErr(w http.ResponseWriter, status int, err error) {
