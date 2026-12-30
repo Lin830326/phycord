@@ -9,20 +9,20 @@ import (
 	"strings"
 )
 
-// 定點數與仿生導航門檻常數（全域採用 PPM = 1_000_000，杜絕浮點跨平台誤差）。
+// Fixed-point and bionic navigation threshold constants (using PPM = 1_000_000 globally to eliminate cross-platform floating-point drift).
 const (
 	PPM                     int64 = 1_000_000
 	CompassDim              int   = 16
-	DefaultSeismicDampPPM   int64 = 750_000 // 圖拉普拉斯每跳震動波場阻尼保留率 0.75
-	SeismicAlertPPM         int64 = 800_000 // 金鼴建設性共振隔離門檻
-	CO2YellowPPM            int64 = 500_000 // 白蟻通風黃區
-	CO2OrangePPM            int64 = 700_000 // 白蟻缺氧限流橘區
-	CO2BackpressurePPM      int64 = 850_000 // 白蟻窒息熔斷紅區
-	MinSpalaxAlignmentPPM   int64 = 750_000 // 盲鼴鼠地磁方位角最低餘弦對齊度
-	MinStraightnessIndexPPM int64 = 200_000 // 歐洲鼴鼠最低直線效率（低於此判定為鬼打牆震盪）
-	DefaultMaxNoisePPM      int64 = 450_000 // 本體感覺推算誤差累積上限，超過須由 Verifier 地標歸零
-	MaxBranchDepth          int   = 8       // 囊鼠覓食支道最大巢狀深度
-	MaxTotalBacktracks      int   = 16      // 單一 Run 允許之囊鼠逆向回退次數硬上限（防止無限重置支道預算）
+	DefaultSeismicDampPPM   int64 = 750_000 // Graph Laplacian per-hop seismic wavefield damping retention ratio (0.75)
+	SeismicAlertPPM         int64 = 800_000 // Golden mole constructive resonance isolation threshold
+	CO2YellowPPM            int64 = 500_000 // Termite ventilation yellow zone
+	CO2OrangePPM            int64 = 700_000 // Termite hypoxia throttling orange zone
+	CO2BackpressurePPM      int64 = 850_000 // Termite asphyxiation circuit-breaker red zone
+	MinSpalaxAlignmentPPM   int64 = 750_000 // Blind mole-rat minimum geomagnetic azimuth cosine alignment
+	MinStraightnessIndexPPM int64 = 200_000 // European mole minimum straightness efficiency (below this indicates limit-cycle oscillation)
+	DefaultMaxNoisePPM      int64 = 450_000 // Cumulative proprioceptive dead-reckoning noise cap; exceeding requires Verifier landmark reset
+	MaxBranchDepth          int   = 8       // Pocket gopher foraging branch maximum nesting depth
+	MaxTotalBacktracks      int   = 16      // Hard cap on pocket gopher reverse backtracks per Run (prevents infinite branch budget resets)
 )
 
 var (
@@ -41,17 +41,17 @@ var (
 	ErrInvalidNoiseParam    = errors.New("bionav: step_noise_ppm out of valid range [0, 1000000]")
 )
 
-// CompassVector 為 16 維正規化定點地磁／位移向量，每維度單位為 PPM。
+// CompassVector is a 16-dimensional normalized fixed-point geomagnetic/displacement vector with each dimension in PPM.
 type CompassVector [CompassDim]int64
 
-// Slice 將定長向量轉為切片，便於 JSON 序列化與儲存。
+// Slice converts the fixed-length vector to a slice for JSON serialization and storage.
 func (v CompassVector) Slice() []int64 {
 	out := make([]int64, CompassDim)
 	copy(out, v[:])
 	return out
 }
 
-// SliceToCompassVector 將長度為 CompassDim 的切片還原為 CompassVector。
+// SliceToCompassVector restores a slice of length CompassDim back into a CompassVector.
 func SliceToCompassVector(s []int64) (CompassVector, error) {
 	if len(s) != CompassDim {
 		return CompassVector{}, ErrDimensionMismatch
@@ -61,8 +61,8 @@ func SliceToCompassVector(s []int64) (CompassVector, error) {
 	return out, nil
 }
 
-// DeriveSemanticCompassVector 從模組名稱、目標集合與意圖錨點確定性雜湊出正規化地磁參考軸（||B||_2 ≈ PPM）。
-// 模擬裸鼴鼠／安氏隱鼠建立全域無漂移座標系的能力。
+// DeriveSemanticCompassVector deterministically hashes the module name, target set, and intent anchor into a normalized geomagnetic reference axis (||B||_2 ~= PPM),
+// modeling the ability of naked mole-rats / Ansell's mole-rats to establish a global drift-free coordinate system.
 func DeriveSemanticCompassVector(module string, targets []string, intentAnchor string) (CompassVector, error) {
 	normTargets := make([]string, 0, len(targets))
 	seen := make(map[string]struct{}, len(targets))
@@ -105,14 +105,14 @@ func DeriveSemanticCompassVector(module string, targets []string, intentAnchor s
 	return NormalizeVectorPPM(raw)
 }
 
-// OrthogonalUnitVector 為給定地磁參考軸構造一個確定性正交單位向量（dot(axis, ortho) ≈ 0, ||ortho||_2 ≈ PPM），
-// 用於模擬盲鼴鼠遇障礙時的橫向繞道分量。
+// OrthogonalUnitVector constructs a deterministic orthogonal unit vector for the given geomagnetic reference axis (dot(axis, ortho) ~= 0, ||ortho||_2 ~= PPM),
+// modeling the lateral detour component when a blind mole-rat encounters an obstacle.
 func OrthogonalUnitVector(axis CompassVector) (CompassVector, error) {
 	normAxis, err := NormalizeVectorPPM(axis)
 	if err != nil {
 		return CompassVector{}, err
 	}
-	// 選取與 axis 夾角最大的標準基底向量做 Gram-Schmidt 正交化。
+	// Select the standard basis vector with the largest angle to axis for Gram-Schmidt orthogonalization.
 	minIdx := 0
 	minAbs := absInt64(normAxis[0])
 	for i := 1; i < CompassDim; i++ {
@@ -126,8 +126,8 @@ func OrthogonalUnitVector(axis CompassVector) (CompassVector, error) {
 	basis[minIdx] = PPM
 
 	// ortho = basis - (dot(basis, normAxis) / PPM) * normAxis / PPM
-	// 因 basis 僅在 minIdx 為 PPM，dot(basis, normAxis) = PPM * normAxis[minIdx]
-	projScale := normAxis[minIdx] // 單位 PPM
+	// Because basis is PPM only at minIdx, dot(basis, normAxis) = PPM * normAxis[minIdx].
+	projScale := normAxis[minIdx] // in PPM
 	var ortho CompassVector
 	for i := 0; i < CompassDim; i++ {
 		ortho[i] = basis[i] - roundHalfEvenMulSigned(projScale, normAxis[i], PPM)
@@ -135,8 +135,8 @@ func OrthogonalUnitVector(axis CompassVector) (CompassVector, error) {
 	return NormalizeVectorPPM(ortho)
 }
 
-// DeriveActionStepVector 依據目標磁軸與橫向繞道比例（orthogonalDetourPPM in [0, PPM]）合成步進位移向量。
-// 若 reverse 為 true，則沿反方向位移（模擬回滾或逆向震盪）。
+// DeriveActionStepVector synthesizes a step displacement vector from the target magnetic axis and lateral detour ratio (orthogonalDetourPPM in [0, PPM]).
+// If reverse is true, displacement moves in the opposite direction (simulating rollback or reverse oscillation).
 func DeriveActionStepVector(axis CompassVector, orthogonalDetourPPM int64, reverse bool) (CompassVector, error) {
 	normAxis, err := NormalizeVectorPPM(axis)
 	if err != nil {
@@ -167,7 +167,7 @@ func DeriveActionStepVector(axis CompassVector, orthogonalDetourPPM int64, rever
 	return NormalizeVectorPPM(step)
 }
 
-// VectorNormPPM 以純 128-bit 整數精確計算歐幾里得範數 ||v||_2。
+// VectorNormPPM computes the exact Euclidean norm ||v||_2 using pure 128-bit integer arithmetic.
 func VectorNormPPM(v CompassVector) int64 {
 	var sumHi, sumLo uint64
 	for i := 0; i < CompassDim; i++ {
@@ -180,7 +180,7 @@ func VectorNormPPM(v CompassVector) int64 {
 	return int64(isqrt128(sumHi, sumLo))
 }
 
-// NormalizeVectorPPM 將任意非零向量正規化至歐氏長度 PPM。
+// NormalizeVectorPPM normalizes any non-zero vector to Euclidean length PPM.
 func NormalizeVectorPPM(v CompassVector) (CompassVector, error) {
 	norm := VectorNormPPM(v)
 	if norm == 0 {
@@ -193,7 +193,7 @@ func NormalizeVectorPPM(v CompassVector) (CompassVector, error) {
 	return out, nil
 }
 
-// CosineAlignmentPPM 計算兩向量的精確定點餘弦相似度 cos(theta) ∈ [-PPM, PPM]。
+// CosineAlignmentPPM computes the exact fixed-point cosine similarity cos(theta) in [-PPM, PPM] between two vectors.
 func CosineAlignmentPPM(a, b CompassVector) (int64, error) {
 	normA := VectorNormPPM(a)
 	normB := VectorNormPPM(b)
@@ -201,7 +201,7 @@ func CosineAlignmentPPM(a, b CompassVector) (int64, error) {
 		return 0, ErrZeroMagneticAxis
 	}
 
-	// 使用 128-bit 正負累加，避免大位移向量內積溢位 int64。
+	// Use 128-bit signed accumulation to prevent int64 overflow on large displacement dot products.
 	var posHi, posLo uint64
 	var negHi, negLo uint64
 	for i := 0; i < CompassDim; i++ {
@@ -239,7 +239,7 @@ func CosineAlignmentPPM(a, b CompassVector) (int64, error) {
 		return 0, nil
 	}
 
-	// 若 dotHi > 0，將 (dotHi:dotLo) 與 den=(normA*normB) 同步右移以保證乘上 PPM 不溢位 128-bit。
+	// If dotHi > 0, right-shift (dotHi:dotLo) and den=(normA*normB) together so multiplying by PPM cannot overflow 128-bit.
 	denHi, denLo := bits.Mul64(uint64(normA), uint64(normB))
 	for dotHi >= (uint64(1) << 40) {
 		dotLo = (dotLo >> 1) | (dotHi << 63)
@@ -327,7 +327,7 @@ func roundHalfEvenMulSigned(a, b, den int64) int64 {
 	return int64(q)
 }
 
-// isqrt128 計算 floor(sqrt(hi<<64 | lo))，純位元運算無溢位與浮點誤差。
+// isqrt128 computes floor(sqrt(hi<<64 | lo)) using pure bitwise operations without overflow or floating-point error.
 func isqrt128(hi, lo uint64) uint64 {
 	if hi == 0 && lo == 0 {
 		return 0
@@ -355,7 +355,7 @@ func isqrt128(hi, lo uint64) uint64 {
 	return root
 }
 
-// divRoundHalfEven128By128 計算 roundHalfEven((numHi:numLo) / (denHi:denLo))。
+// divRoundHalfEven128By128 computes roundHalfEven((numHi:numLo) / (denHi:denLo)).
 func divRoundHalfEven128By128(numHi, numLo, denHi, denLo uint64) uint64 {
 	if denHi == 0 && denLo == 0 {
 		return 0
@@ -368,7 +368,7 @@ func divRoundHalfEven128By128(numHi, numLo, denHi, denLo uint64) uint64 {
 		}
 		return q
 	}
-	// 針對一般 128-bit / 128-bit 或商數可能超過 64-bit 範圍之安全長除法。
+	// Safe long division for general 128-bit / 128-bit or when the quotient may exceed 64-bit range.
 	var q, remHi, remLo uint64
 	for i := 127; i >= 0; i-- {
 		var bit uint64

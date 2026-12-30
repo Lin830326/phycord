@@ -17,7 +17,7 @@ import (
 	"github.com/Lin830326/phycord/internal/vow"
 )
 
-// TestABSubterraneanBioSuite 驗證 Track 5 八大仿生地下空間定位與底層工程強化對抗探針（T5.1–T5.8）。
+// TestABSubterraneanBioSuite verifies the 8 Track 5 subterranean bionic spatial navigation and low-level hardening adversarial probes (T5.1-T5.8).
 func TestABSubterraneanBioSuite(t *testing.T) {
 	results := collectSubterraneanBioScenarios(t)
 	if len(results) != 8 {
@@ -30,14 +30,14 @@ func TestABSubterraneanBioSuite(t *testing.T) {
 	}
 }
 
-// collectSubterraneanBioScenarios 實機執行 Track 5 八項仿生與多行程強化探針並回傳結構化遙測結果。
+// collectSubterraneanBioScenarios executes all 8 Track 5 bionic and multi-process hardening probes and returns structured telemetry results.
 func collectSubterraneanBioScenarios(t testing.TB) []ScenarioResult {
 	t.Helper()
 	now := time.Now().UTC()
 	var results []ScenarioResult
 
 	// =========================================================================
-	// T5.1: 盲鼴鼠地磁偏角攔截與繞障切回（Spalax Geomagnetic Snapback）
+	// T5.1: Blind mole-rat geomagnetic azimuth interception and detour snapback (Spalax Geomagnetic Snapback)
 	// =========================================================================
 	{
 		_, _, eng := setupPhycordWorkspace(t)
@@ -102,7 +102,7 @@ func collectSubterraneanBioScenarios(t testing.TB) []ScenarioResult {
 	}
 
 	// =========================================================================
-	// T5.2: 歐洲鼴鼠前庭極限環鬼打牆熔斷（Limit-Cycle Oscillation Guard）
+	// T5.2: European mole vestibular limit-cycle oscillation circuit breaker (Limit-Cycle Oscillation Guard)
 	// =========================================================================
 	{
 		_, _, eng := setupPhycordWorkspace(t)
@@ -137,7 +137,7 @@ func collectSubterraneanBioScenarios(t testing.TB) []ScenarioResult {
 	}
 
 	// =========================================================================
-	// T5.3: 囊鼠投機覓食支道與無損逆向倒車回退（Pocket-Gopher COW Backtrack）
+	// T5.3: Pocket-gopher speculative foraging branch and lossless reverse backtrack (Pocket-Gopher COW Backtrack)
 	// =========================================================================
 	{
 		_, _, eng := setupPhycordWorkspace(t)
@@ -170,7 +170,7 @@ func collectSubterraneanBioScenarios(t testing.TB) []ScenarioResult {
 	}
 
 	// =========================================================================
-	// T5.4: 裸鼴鼠磁場旋轉熱遷移（Magnetic Epoch Rotation 解除授權 Spec Drift）
+	// T5.4: Naked mole-rat magnetic field rotation hot migration (Magnetic Epoch Rotation for authorized Spec Drift)
 	// =========================================================================
 	{
 		ws, _, eng := setupPhycordWorkspace(t)
@@ -214,7 +214,7 @@ func collectSubterraneanBioScenarios(t testing.TB) []ScenarioResult {
 	}
 
 	// =========================================================================
-	// T5.5: 白蟻深度動態爆炸半徑（>3 Hops）與 CO2 窒息背壓攔截
+	// T5.5: Termite depth-adaptive blast radius (>3 Hops) and CO2 asphyxiation backpressure interception
 	// =========================================================================
 	{
 		ws, _, eng := setupPhycordWorkspace(t)
@@ -264,7 +264,7 @@ func collectSubterraneanBioScenarios(t testing.TB) []ScenarioResult {
 	}
 
 	// =========================================================================
-	// T5.6: 金鼴五路下游次門檻微震建設性共振預警（且單一惡意訊號不致誤殺）
+	// T5.6: Golden-mole 5-branch downstream sub-threshold micro-seismic constructive resonance alert (without false-positive blocking from a single rogue signal)
 	// =========================================================================
 	{
 		ws, _, eng := setupPhycordWorkspace(t)
@@ -333,7 +333,7 @@ func collectSubterraneanBioScenarios(t testing.TB) []ScenarioResult {
 	}
 
 	// =========================================================================
-	// T5.7: 切葉蟻正向費洛蒙刷分阻尼（Ant-Mill）＋ 有向通道 ＋ 目標子圖精確隔離
+	// T5.7: Leafcutter-ant positive pheromone spam damping (Ant-Mill) + directed channels + target subgraph isolation
 	// =========================================================================
 	{
 		ws, _, eng := setupPhycordWorkspace(t)
@@ -405,7 +405,7 @@ func collectSubterraneanBioScenarios(t testing.TB) []ScenarioResult {
 	}
 
 	// =========================================================================
-	// T5.8: 跨租戶冪等隔離、CAS 衝突零 Fencing 燒毀、嚴格撤銷防刪檔與 Torn-WAL 自癒
+	// T5.8: Cross-tenant idempotency isolation, zero fencing burn on CAS conflict, strict revocation anti-delete, and Torn-WAL self-healing
 	// =========================================================================
 	{
 		ws, st, eng := setupPhycordWorkspace(t)

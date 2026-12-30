@@ -9,7 +9,7 @@ import (
 	subterraneanbio "github.com/Lin830326/phycord/internal/generated/subterraneanbio"
 )
 
-// BranchRunSnapshot 保存囊鼠分岔當下的 RunState 關鍵快照，以便逆向倒車回退時零污染還原主幹道。
+// BranchRunSnapshot preserves a key RunState snapshot at a pocket-gopher fork point for zero-pollution restoration on reverse backtrack.
 type BranchRunSnapshot struct {
 	State       string         `json:"state"`
 	PassedGates []string       `json:"passed_gates,omitempty"`
@@ -17,7 +17,7 @@ type BranchRunSnapshot struct {
 	LoopCounts  map[string]int `json:"loop_counts,omitempty"`
 }
 
-// Clone 深拷貝 BranchRunSnapshot 防止切片與 Map 共享底層記憶體。
+// Clone deep-copies BranchRunSnapshot to prevent slices and maps from sharing underlying memory.
 func (b BranchRunSnapshot) Clone() BranchRunSnapshot {
 	cp := BranchRunSnapshot{
 		State:       b.State,
@@ -31,7 +31,7 @@ func (b BranchRunSnapshot) Clone() BranchRunSnapshot {
 	return cp
 }
 
-// KinematicFrame 保存單一掘進位置的前庭路徑整合狀態（位移向量、總路程、推算噪聲與繞障標記）。
+// KinematicFrame stores the vestibular path-integration state at a single tunneling position (displacement vector, path length, dead-reckoning noise, and detour flags).
 type KinematicFrame struct {
 	BranchID              string        `json:"branch_id"`
 	Node                  string        `json:"node"`
@@ -44,7 +44,7 @@ type KinematicFrame struct {
 	EnteredAt             time.Time     `json:"entered_at"`
 }
 
-// BranchCheckpoint 封裝一個囊鼠投機覓食支道的完整 COW 檢查點（含分岔前的 RunState 與支道前庭狀態）。
+// BranchCheckpoint encapsulates a complete COW checkpoint for a pocket-gopher speculative foraging branch (pre-fork RunState and branch vestibular state).
 type BranchCheckpoint struct {
 	BranchID         string            `json:"branch_id"`
 	JunctionRunState BranchRunSnapshot `json:"junction_run_state"`
@@ -52,7 +52,7 @@ type BranchCheckpoint struct {
 	CreatedAt        time.Time         `json:"created_at"`
 }
 
-// NavigationTelemetry 回傳當前導航切面的完整生物物理定位與安全不變量指標。
+// NavigationTelemetry returns the full biophysical positioning and safety invariant metrics for the current navigation slice.
 type NavigationTelemetry struct {
 	RunID                 string   `json:"run_id"`
 	Module                string   `json:"module"`
@@ -74,7 +74,7 @@ type NavigationTelemetry struct {
 	InvariantErrors       []string `json:"invariant_errors,omitempty"`
 }
 
-// NavSession 封裝單一 Run 的可序列化地下仿生導航器狀態（地磁軸＋前庭積分＋囊鼠分支堆疊）。
+// NavSession encapsulates the serializable subterranean bionic navigator state for a single Run (geomagnetic axis + vestibular integration + pocket-gopher branch stack).
 type NavSession struct {
 	mu                  sync.RWMutex
 	RunID               string             `json:"run_id"`
@@ -90,7 +90,7 @@ type NavSession struct {
 	UpdatedAt           time.Time          `json:"updated_at"`
 }
 
-// NewNavSession 初始化錨定於全域地磁軸與目標磁傾角的地下導航會話。
+// NewNavSession initializes a subterranean navigation session anchored to a global geomagnetic axis and target magnetic inclination.
 func NewNavSession(
 	runID, module string,
 	axis CompassVector,
@@ -122,8 +122,8 @@ func NewNavSession(
 	}, nil
 }
 
-// Advance 執行一步 128-bit 前庭向量積分，並透過 A-Lang Z3 生成的 CheckSubterraneanSafetyInvariants
-// 同步檢核白蟻 CO2 窒息、金鼴震動共振、本體感覺漂移、歐洲鼴鼠鬼打牆震盪與盲鼴鼠地磁偏離。
+// Advance performs one step of 128-bit vestibular vector integration and invokes the A-Lang Z3 generated CheckSubterraneanSafetyInvariants
+// to simultaneously check termite CO2 asphyxiation, golden-mole seismic resonance, proprioceptive drift, European-mole oscillation, and blind-mole-rat geomagnetic deviation.
 func (n *NavSession) Advance(
 	nextNode string,
 	stepDelta CompassVector,
@@ -195,8 +195,8 @@ func (n *NavSession) Advance(
 		}
 	}
 
-	// 若處於主幹道且非容許繞障狀態，直接交由 Z3 結晶不變量檢核全五項安全條件；
-	// 若處於繞障（allowDetour）或覓食支道，仍強制執行震盪、CO2、震動與紅盾檢查，僅暫時放寬方位角並標記須切回（Snapback）。
+	// On the main trunk without detour allowance, delegate all five safety conditions directly to the Z3 crystallized invariants;
+	// during a detour (allowDetour) or foraging branch, still enforce oscillation, CO2, seismic, and red-shield checks, relaxing azimuth temporarily and flagging snapback required.
 	isBranch := len(n.ForagingBranchStack) > 0
 	evalAlign := alignment
 	if isBranch || allowDetour {
@@ -261,7 +261,7 @@ func (n *NavSession) Advance(
 	return n.telemetryLocked(env.DepthInclinationPPM), nil
 }
 
-// ForkForagingBranch 模擬歐洲鼴鼠由主幹高速公路分岔投機覓食支道，保存 COW 檢查點以便囊鼠無損回退。
+// ForkForagingBranch models a European mole forking a speculative foraging branch off the main highway, saving a COW checkpoint for lossless pocket-gopher backtracking.
 func (n *NavSession) ForkForagingBranch(branchID string, runSnap BranchRunSnapshot, now time.Time) error {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -290,8 +290,8 @@ func (n *NavSession) ForkForagingBranch(branchID string, runSnap BranchRunSnapsh
 	return nil
 }
 
-// GopherReverseBacktrack 模擬囊鼠（Pocket Gopher）逆向運動學倒車退回分岔口，
-// 彈出支道檢查點並回傳分岔前的 RunState 快照，達成主幹道零狀態與零預算污染。
+// GopherReverseBacktrack models pocket-gopher inverse-kinematics reverse retreat to the fork point,
+// popping the branch checkpoint and returning the pre-fork RunState snapshot for zero state and budget pollution on the main trunk.
 func (n *NavSession) GopherReverseBacktrack(now time.Time) (BranchCheckpoint, error) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -313,8 +313,8 @@ func (n *NavSession) GopherReverseBacktrack(now time.Time) (BranchCheckpoint, er
 	return popped, nil
 }
 
-// VerifierLandmarkFix 由獨立驗證者地標簽章歸零累積的本體感覺誤差，
-// 並可選將對齊度達標（>= 750_000 PPM）的成功覓食支道晉升合併回上層主幹道。
+// VerifierLandmarkFix resets accumulated proprioceptive error via an independent verifier landmark signature,
+// and optionally promotes and merges a well-aligned (>= 750_000 PPM) foraging branch back into the parent trunk.
 func (n *NavSession) VerifierLandmarkFix(promoteActiveBranch bool, now time.Time) error {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -346,8 +346,8 @@ func (n *NavSession) VerifierLandmarkFix(promoteActiveBranch bool, now time.Time
 	return nil
 }
 
-// RotateMagneticEpoch 模擬裸鼴鼠磁場旋轉實驗：當規格經授權演進時，平滑更新地磁軸、磁傾角與 SpecSHA256，
-// 讓在途 Run 延續既有無損進度而不被靜態雜湊報廢。
+// RotateMagneticEpoch models naked mole-rat magnetic field rotation: when a spec evolves with authorization, smoothly updates the geomagnetic axis, inclination, and SpecSHA256
+// so in-flight Runs keep their lossless progress instead of being invalidated by a static hash mismatch.
 func (n *NavSession) RotateMagneticEpoch(newAxis CompassVector, newInclinationPPM int64, newSpecSHA256 string, now time.Time) error {
 	normAxis, err := NormalizeVectorPPM(newAxis)
 	if err != nil {
@@ -364,14 +364,14 @@ func (n *NavSession) RotateMagneticEpoch(newAxis CompassVector, newInclinationPP
 		n.SpecSHA256 = strings.TrimSpace(newSpecSHA256)
 	}
 	n.MagneticEpoch++
-	// 磁軸旋轉後將主幹道位移重新投影錨定於新磁軸起點，保留步數歷史但解除舊軸偏角鎖死。
+	// After magnetic axis rotation, re-project the trunk displacement onto the new axis origin, preserving step history while clearing old-axis azimuth lock.
 	n.Trunk.SnapbackRequired = false
 	n.Trunk.DeadReckoningNoisePPM = 0
 	n.UpdatedAt = now.UTC()
 	return nil
 }
 
-// Telemetry 讀取當前執行緒安全的導航遙測指標。
+// Telemetry returns a thread-safe snapshot of the current navigation telemetry metrics.
 func (n *NavSession) Telemetry(actualInclinationPPM int64) NavigationTelemetry {
 	n.mu.RLock()
 	defer n.mu.RUnlock()

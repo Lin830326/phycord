@@ -238,7 +238,7 @@ func isStrictModePersistedLocked(ws *sandbox.WorkspaceFS) bool {
 	}
 	var cfg strictModeConfig
 	if err := json.Unmarshal(raw, &cfg); err != nil {
-		// 嚴格設定檔若遭竄改損毀，直接 Fail-Closed 視為嚴格模式。
+		// If the strict config file is tampered with or corrupted, fail closed and treat it as strict mode.
 		return true
 	}
 	return cfg.StrictMode

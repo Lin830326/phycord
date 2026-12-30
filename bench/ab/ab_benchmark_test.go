@@ -309,8 +309,11 @@ func TestABComparisonSuite(t *testing.T) {
 	inactiveStages := []string{"draft", "tested", "pr_ci_passed", "prod_deployed", "verified", "rolled_back", "aborted"}
 	phycordLeaked := 0
 	for _, stName := range inactiveStages {
-		if strings.Contains(focusRes.StageGuidance, "階段："+stName) {
-			phycordLeaked++
+		for _, line := range strings.Split(focusRes.StageGuidance, "\n") {
+			if strings.HasPrefix(strings.TrimSpace(line), "## ") && strings.Contains(line, stName) {
+				phycordLeaked++
+				break
+			}
 		}
 	}
 	if phycordLeaked != 0 {

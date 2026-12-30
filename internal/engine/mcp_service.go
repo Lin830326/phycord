@@ -15,7 +15,7 @@ import (
 	"github.com/Lin830326/phycord/internal/vow"
 )
 
-// ErrWorkspaceOverrideDisabled 表示此端點（如 HTTP Gate Server）已鎖定啟動時的工作區，禁止動態切換 workspace。
+// ErrWorkspaceOverrideDisabled indicates this endpoint (e.g. HTTP Gate Server) is locked to its startup workspace and forbids dynamic workspace switching.
 var ErrWorkspaceOverrideDisabled = errors.New("engine: dynamic workspace override is disabled on this endpoint")
 
 // MCPService adapts *Engine to mcpserver.Service for stdio MCP and HTTP Gate servers.

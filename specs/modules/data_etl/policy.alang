@@ -1,4 +1,4 @@
-; Phycord 企業資料 ETL 維度（data_etl）不戰契約規格
+; Phycord enterprise data ETL dimension (data_etl) zero-trust contract specification
 (module "phycord_module_data_etl")
 
 (type RowCount (int 0 100000000))
@@ -6,7 +6,7 @@
 (type RedSignalCount (int 0 100))
 (type SchemaVersion (int 1 10000))
 
-; Schema 漂移檢核規則：Schema SHA 一致、無破壞性漂移、目標版本不落後來源
+; Schema drift check rule: Schema SHA matches, no breaking drift, target version not behind source
 (rule schema_drift_rule
   (inputs
     (schema_hash_matched bool)
@@ -17,7 +17,7 @@
   (require (= breaking_drift_detected false) "breaking_schema_drift_detected")
   (require (>= target_schema_version source_schema_version) "target_schema_version_behind"))
 
-; 筆數／金額對帳與紅盾檢查規則：來源筆數與金額差異均為零誤差、對帳已驗證且無阻斷紅盾
+; Row count / amount reconciliation and red-shield check rule: zero count and amount delta, reconciliation verified, and zero blocking red shields
 (rule balance_reconcile_rule
   (inputs
     (row_count_diff RowCount)
@@ -29,7 +29,7 @@
   (require (= reconcile_verified true) "reconcile_not_verified")
   (require (= blocking_red_signals 0) "blocking_red_signals_present"))
 
-; ODS/DW 正式落盤不戰契約：須人工簽核、驗證者背書、備份就緒、且無阻斷紅盾
+; ODS/DW production write zero-trust contract: requires human signoff, verifier endorsement, backup ready, and zero blocking red shields
 (rule ods_dw_commit_rule
   (inputs
     (human_signoff bool)

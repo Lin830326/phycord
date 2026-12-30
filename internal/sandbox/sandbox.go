@@ -259,9 +259,9 @@ func (w *WorkspaceFS) scopeMutex(scope string) *sync.Mutex {
 	return m
 }
 
-// WithLock 針對指定 scope 同時取得行程內互斥鎖與作業系統核心級跨行程檔案鎖
-// （透過 .phycord/locks/<scope>.lock 伴隨鎖檔，避免 Windows 下重命名衝突），
-// 確保多個 IDE 視窗或並發行程執行 CAS/WAL/Fencing 寫入時零 TOCTOU 競態。
+// WithLock acquires both an in-process mutex and an OS kernel-level cross-process file lock for the given scope
+// (using a companion .phycord/locks/<scope>.lock file to avoid rename conflicts on Windows),
+// ensuring zero TOCTOU races when multiple IDE windows or concurrent processes perform CAS/WAL/Fencing writes.
 func (w *WorkspaceFS) WithLock(scope string, fn func() error) error {
 	if w.root == nil {
 		return ErrWorkspaceClosed

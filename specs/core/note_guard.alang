@@ -1,10 +1,10 @@
-; Phycord 避坑筆記治理規格
+; Phycord pitfall note governance specification
 (module "phycord_note_guard")
 
 (type NoteCount (int 0 100))
 (type ContentLength (int 0 2000))
 
-; 避坑筆記核准規則：需人工確認、未達條數上限、且內容長度介於 5..500 字元
+; Pitfall note approval rule: requires human confirmation, below max count cap, and content length between 5 and 500 chars
 (rule verify_note_rule
   (inputs
     (current_verified_count NoteCount)

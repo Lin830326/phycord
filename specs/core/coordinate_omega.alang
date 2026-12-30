@@ -1,8 +1,8 @@
-; Phycord v2.0 Omega 核心：結晶記憶帳本、主觀邏輯電導晉升、主體綁定乘積自動機與 MPST 蜂群協作契約
+; Phycord v2.0 Omega core: crystallized memory ledger, Subjective Logic conductance promotion, principal-bound product automaton, and MPST swarm coordination contract
 (module "phycord_coordinate_omega")
 
 (skill "phycord-coordinate-omega"
-  (when "當執行跨視窗多步驟發版、資料 ETL、資安隔離或基礎設施變更，需校驗結晶記憶上限、Fencing 單調水位、主觀邏輯電導晉升與三主體簽核閘門時觸發"))
+  (when "Triggered during cross-window multi-step release, data ETL, security incident containment, or infrastructure changes requiring crystallized memory cap verification, monotonic fencing watermark, Subjective Logic conductance promotion, and three-principal signoff gates"))
 
 (type NoteCount (int 0 100))
 (type FenceCounter (int 0 1000000000))
@@ -27,7 +27,7 @@
     (fencing_token FenceCounter)
     (spec_sha256 (str 64 64))))
 
-; 結晶安全帳本：限制已驗證避坑筆記數 <= 12、強制 Fencing Token 嚴格單調遞增、阻斷紅盾必須為 0
+; Crystallized safety ledger: cap verified pitfall notes at <= 12, enforce strictly monotonic Fencing Token, require zero blocking red shields
 (memory coordinate_safety_ledger
   (epoch 1)
   (parent_hash "genesis")
@@ -38,16 +38,16 @@
     (last_committed_fencing FenceCounter)
     (blocking_red_signals RedSignalCount))
   (invariant (<= active_verified_notes 12) "verified_notes_cap_12"
-    (note "已驗證避坑筆記上限鎖定 12 條，防止長對話記憶膨脹與注意力稀釋")
+    (note "Verified pitfall notes capped at 12 to prevent long-conversation memory bloat and attention dilution")
     (author "principal:human:phycord_architect"))
   (invariant (> fencing_token last_committed_fencing) "fencing_token_must_increase"
-    (note "Fencing Token 必須嚴格大於已提交水位，徹底防堵過期視窗重放與雙腦寫入")
+    (note "Fencing Token must be strictly greater than committed watermark to prevent stale-window replay and split-brain writes")
     (author "principal:human:phycord_architect"))
   (invariant (= blocking_red_signals 0) "blocking_red_signals_present"
-    (note "座標推進前不得存在未解除之阻斷性紅盾（含上游爆炸半徑傳播）")
+    (note "No unresolved blocking red shields may exist before coordinate advancement, including upstream blast-radius propagation")
     (author "principal:human:phycord_architect")))
 
-; 目標電導率主觀邏輯融合與認知晉升：融合獨立本地證據與拓撲證據，檢核共識信心並晉升 AI 估測電導值
+; Target conductance Subjective Logic fusion and epistemic promotion: fuse independent local and topological evidence, verify consensus confidence, and promote AI-estimated conductance
 (transform evaluate_target_conductance
   (inputs
     (local_opinion opinion)
@@ -72,7 +72,7 @@
   (ensures (>= expected_prob_ppm (belief quorum_op)) "expected_prob_ge_belief")
   (ensures (<= adjusted_conductance_ppm grounded_conductance_ppm) "adjusted_le_grounded"))
 
-; 主體綁定執行乘積自動機：綁定 agent / verifier / human 三方不可自簽閘門與重試預算
+; Principal-bound execution product automaton: binds agent / verifier / human non-self-signable gates and retry budget
 (flow coordinate_execution_flow
   (states idle sense_checked verifier_audited human_authorized committed aborted)
   (start idle)
@@ -97,7 +97,7 @@
   (edge verifier_audited aborted (action "abort"))
   (edge human_authorized aborted (action "abort")))
 
-; 多方會話協定（MPST）：蜂群零信任交接與簽核迴圈
+; Multiparty Session Types (MPST): zero-trust swarm handoff and signoff loop
 (protocol coordinate_swarm_handover
   (roles coordinator_agent audit_verifier human_approver)
   (budget max_turns 6)

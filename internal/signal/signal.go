@@ -107,7 +107,7 @@ type TargetSummary struct {
 	DirectedPheromones       []bionav.EdgePheromoneTensor `json:"directed_pheromones,omitempty"`
 }
 
-// MarkOptions 封裝擴充版多通道有向費洛蒙留痕參數。
+// MarkOptions encapsulates extended multi-channel directed pheromone marking parameters.
 type MarkOptions struct {
 	Module        string
 	FromTarget    string
@@ -191,8 +191,8 @@ func MarkWithEvidence(
 	}, now)
 }
 
-// MarkWithOptions 寫入支援切葉蟻有向邊（FromTarget -> Target）與四通道化合物費洛蒙的留痕事件，
-// 並透過 OS 核心級檔案鎖保護 WAL 寫入與斷行尾部自動修復。
+// MarkWithOptions writes a marking event supporting leafcutter-ant directed edges (FromTarget -> Target) and four-channel chemical pheromones,
+// protecting WAL writes and trailing torn-line auto-healing with an OS kernel-level file lock.
 func MarkWithOptions(ws *sandbox.WorkspaceFS, opts MarkOptions, now time.Time) (Entry, error) {
 	if err := validateModuleID(opts.Module); err != nil {
 		return Entry{}, err
@@ -290,8 +290,8 @@ func MarkWithOptions(ws *sandbox.WorkspaceFS, opts MarkOptions, now time.Time) (
 	return entry, nil
 }
 
-// healTrailingTornLineUnlocked 在追加寫入前檢查是否存在未封口的斷尾殘片（Torn Write），
-// 若偵測到未換行且無法解析 JSON 的尾部殘片，將檔案原子截斷修復至最後一筆合法紀錄。
+// healTrailingTornLineUnlocked checks for an unterminated trailing fragment (Torn Write) before appending;
+// if an unterminated, unparseable JSON tail is detected, it atomically truncates the file back to the last valid record.
 func healTrailingTornLineUnlocked(ws *sandbox.WorkspaceFS) error {
 	exists, err := ws.Exists(signalsFile)
 	if err != nil || !exists {
@@ -308,10 +308,10 @@ func healTrailingTornLineUnlocked(ws *sandbox.WorkspaceFS) error {
 	}
 	var probe Entry
 	if json.Unmarshal(tail, &probe) == nil {
-		// 最後一行是合法 JSON 但缺少結尾換行：補齊換行避免下一筆黏在一起。
+		// Last line is valid JSON but missing a trailing newline: append newline so the next record does not concatenate.
 		return ws.WriteFileAtomic(signalsFile, append(data, '\n'))
 	}
-	// 最後一行是斷電半寫殘片：安全截斷回最後一筆完整換行紀錄。
+	// Last line is a half-written crash fragment: safely truncate back to the last complete newline-terminated record.
 	if lastNL < 0 {
 		return ws.WriteFileAtomic(signalsFile, []byte{})
 	}
@@ -365,7 +365,7 @@ func loadAllUnlocked(ws *sandbox.WorkspaceFS) ([]Entry, error) {
 		}
 		var e Entry
 		if err := json.Unmarshal([]byte(trimmed), &e); err != nil {
-			// 若為檔案最末行且未以 '\n' 封口，視為斷電／SIGKILL 殘留半行（Torn Tail）自動自癒忽略。
+			// If this is the final line and lacks a trailing '\n', treat it as a crash/SIGKILL torn tail and auto-heal by ignoring it.
 			if idx == len(rawLines)-1 && !endsWithNewline {
 				continue
 			}
@@ -663,7 +663,7 @@ func CountBlockingAll(ws *sandbox.WorkspaceFS, module string, now time.Time, max
 	return directReds, upstreamReds, chains, nil
 }
 
-// TargetBlockingReport 彙整目標子圖（或全模組）的紅盾、金鼴震動共振與白蟻 CO2 阻斷分析。
+// TargetBlockingReport aggregates red-shield, golden-mole seismic resonance, and termite CO2 blocking analysis for the target subgraph (or full module).
 type TargetBlockingReport struct {
 	DirectReds          int64      `json:"direct_reds"`
 	UpstreamReds        int64      `json:"upstream_reds"`
@@ -676,9 +676,9 @@ type TargetBlockingReport struct {
 	EffectiveMaxHops    int        `json:"effective_max_hops"`
 }
 
-// CountBlockingForTargets 針對指定目標清單（若為空則退回全模組相容語意）執行白蟻深度自適應半徑裁剪，
-// 僅統計與目標拓撲可達相關的直接紅盾、上游紅盾、金鼴震動波場共振與白蟻 CO2 窒息狀態，
-// 徹底避免不相干邊緣節點紅盾連坐誤殺。
+// CountBlockingForTargets performs termite depth-adaptive radius pruning for the specified target list (falling back to full-module compatibility if empty),
+// counting only direct red shields, upstream red shields, golden-mole seismic wavefield resonance, and termite CO2 asphyxiation reachable from the targets,
+// preventing unrelated peripheral node red shields from causing false-positive blocks.
 func CountBlockingForTargets(
 	ws *sandbox.WorkspaceFS,
 	module string,
@@ -693,7 +693,7 @@ func CountBlockingForTargets(
 		now = time.Now().UTC()
 	}
 
-	// 若未指定固定 maxHops（<= 0），依據拓撲白蟻深度自動將爆炸半徑擴展至深層核心的 DynamicMaxHops (3..8)。
+	// When no fixed maxHops (<= 0) is specified, automatically expand blast radius to the deep core's DynamicMaxHops (3..8) based on termite topological depth.
 	effHops := maxHops
 	if effHops <= 0 {
 		effHops = epistemic.DefaultMaxHops
@@ -874,7 +874,7 @@ func SenseWithTopology(ws *sandbox.WorkspaceFS, module string, now time.Time, ma
 			}
 		}
 
-		// 切葉蟻有向多通道費洛蒙樣本收集（若指定了 FromTarget）。
+		// Collect leafcutter-ant directed multi-channel pheromone samples (when FromTarget is specified).
 		if strings.TrimSpace(e.FromTarget) != "" {
 			ch := bionav.PheromoneChannel(strings.TrimSpace(e.Channel))
 			if ch == "" {
@@ -961,13 +961,13 @@ func SenseWithTopology(ws *sandbox.WorkspaceFS, module string, now time.Time, ma
 				}
 			}
 		case "timeout":
-			// 金鼴低頻震動脈衝：不污染主觀邏輯 RouteStatus，但作為 6 小時半衰期的低頻微震源注入震動波場！
+			// Golden-mole low-frequency seismic pulse: does not pollute Subjective Logic RouteStatus, but injects a 6-hour half-life low-frequency micro-seismic source into the wavefield.
 			if elapsed <= 24*time.Hour {
 				a.recentNegCount++
 				a.timeoutEvents = append(a.timeoutEvents, epistemic.EvidenceEvent{
 					ID:           e.ID,
 					Polarity:     -1,
-					WeightPPM:    (tier.WeightPPM() * 4) / 10, // 單筆微震基礎振幅
+					WeightPPM:    (tier.WeightPPM() * 4) / 10, // Single micro-seismic base amplitude
 					HalfLifeSec:  6 * 3600,
 					Tier:         tier,
 					EvidenceHash: e.EvidenceHash,
@@ -995,7 +995,7 @@ func SenseWithTopology(ws *sandbox.WorkspaceFS, module string, now time.Time, ma
 		grad := bionav.ComputeNodeGradient(target, depths[target], 0, a.recentNegCount, a.recentAllCount)
 		gradients[target] = grad
 
-		// 套用白蟻深度保守先驗 BaseRate（若節點無拓撲深度，ConservativePriorPPM == 500_000 與預設值完全一致）。
+		// Apply termite depth conservative prior BaseRate (if node has no topological depth, ConservativePriorPPM == 500_000, matching default).
 		fusion := epistemic.FuseEventsWithBaseRate(a.events, now, grad.ConservativePriorPPM)
 		fusions[target] = fusion
 		localStates[target] = epistemic.LocalTargetState{
@@ -1007,7 +1007,7 @@ func SenseWithTopology(ws *sandbox.WorkspaceFS, module string, now time.Time, ma
 			Opinion:       fusion.Opinion,
 		}
 
-		// 計算金鼴本地低頻微震源振幅（抗 Sybil 單點封頂：單一未驗證節點絕不可能獨自達 800_000 PPM）。
+		// Compute golden-mole local low-frequency seismic source amplitude (anti-Sybil per-node cap: a single unverified node can never reach 800_000 PPM alone).
 		var tremor int64
 		if len(a.timeoutEvents) > 0 {
 			tFusion := epistemic.FuseEvents(a.timeoutEvents, now)
@@ -1025,7 +1025,7 @@ func SenseWithTopology(ws *sandbox.WorkspaceFS, module string, now time.Time, ma
 			tremor += fAmp
 		}
 		if len(a.proposedHashes) > 0 {
-			// 未驗證 proposed 紅盾單點微震上限鎖定 150_000 PPM（防單一惡意 Subagent 觸發 DoS）。
+			// Cap unverified proposed red-shield single-node micro-seismic amplitude at 150_000 PPM (prevents a single rogue subagent from triggering DoS).
 			pAmp := int64(len(a.proposedHashes)) * 75_000
 			if pAmp > 150_000 {
 				pAmp = 150_000
@@ -1046,7 +1046,7 @@ func SenseWithTopology(ws *sandbox.WorkspaceFS, module string, now time.Time, ma
 	propagated := epistemic.PropagateBlastRadius(localStates, edges, maxHops)
 	seismicReports := bionav.SolveSeismicWavefield(localTremors, bEdges, maxHops, bionav.DefaultSeismicDampPPM)
 
-	// 確保金鼴震動波場影響到的拓撲上游節點亦出現在輸出摘要中。
+	// Ensure upstream topological nodes affected by the golden-mole seismic wavefield also appear in the output summary.
 	allOutTargets := make(map[string]struct{}, len(propagated)+len(seismicReports))
 	for t := range propagated {
 		allOutTargets[t] = struct{}{}

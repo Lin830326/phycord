@@ -17,7 +17,7 @@ var (
 
 const lockfileExclusiveLock = 0x00000002
 
-// lockFile 在 Windows 透過 kernel32.dll LockFileEx 取得跨行程排他檔案鎖（鎖定第 0..1 byte）。
+// lockFile acquires a cross-process exclusive file lock on Windows via kernel32.dll LockFileEx (locking bytes 0..1).
 func lockFile(f *os.File) error {
 	var overlapped syscall.Overlapped
 	r1, _, err := procLockFileEx.Call(
@@ -34,7 +34,7 @@ func lockFile(f *os.File) error {
 	return nil
 }
 
-// unlockFile 釋放 Windows 跨行程排他檔案鎖。
+// unlockFile releases the Windows cross-process exclusive file lock.
 func unlockFile(f *os.File) error {
 	var overlapped syscall.Overlapped
 	r1, _, err := procUnlockFileEx.Call(

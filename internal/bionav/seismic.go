@@ -6,17 +6,17 @@ import (
 	"time"
 )
 
-// PheromoneChannel 定義切葉蟻／白蟻四類化學功能費洛蒙通道。
+// PheromoneChannel defines the four chemical pheromone functional channels inspired by leafcutter ants and termites.
 type PheromoneChannel string
 
 const (
-	ChannelSafety     PheromoneChannel = "safety"     // 安全紅盾與警戒費洛蒙
-	ChannelLatency    PheromoneChannel = "latency"    // 延遲、逾時與微震摩擦費洛蒙
-	ChannelIntegrity  PheromoneChannel = "integrity"  // Schema 與帳務一致性費洛蒙
-	ChannelThroughput PheromoneChannel = "throughput" // 主幹高速公路高電導招募費洛蒙
+	ChannelSafety     PheromoneChannel = "safety"     // Safety red-shield and alarm pheromone
+	ChannelLatency    PheromoneChannel = "latency"    // Latency, timeout, and micro-seismic friction pheromone
+	ChannelIntegrity  PheromoneChannel = "integrity"  // Schema and accounting integrity pheromone
+	ChannelThroughput PheromoneChannel = "throughput" // Main highway high-conductance recruitment pheromone
 )
 
-// ValidPheromoneChannel 檢核費洛蒙通道名稱（空字串代表未指定之通用相容訊號）。
+// ValidPheromoneChannel validates a pheromone channel name (empty string denotes an unspecified legacy-compatible signal).
 func ValidPheromoneChannel(ch string) bool {
 	switch PheromoneChannel(strings.ToLower(strings.TrimSpace(ch))) {
 	case "", ChannelSafety, ChannelLatency, ChannelIntegrity, ChannelThroughput:
@@ -26,7 +26,7 @@ func ValidPheromoneChannel(ch string) bool {
 	}
 }
 
-// NormalizePheromoneChannel 正規化通道名稱，不合法時回傳 ErrInvalidChannel。
+// NormalizePheromoneChannel normalizes a channel name, returning ErrInvalidChannel if invalid.
 func NormalizePheromoneChannel(ch string) (PheromoneChannel, error) {
 	norm := strings.ToLower(strings.TrimSpace(ch))
 	if !ValidPheromoneChannel(norm) {
@@ -35,16 +35,16 @@ func NormalizePheromoneChannel(ch string) (PheromoneChannel, error) {
 	return PheromoneChannel(norm), nil
 }
 
-// DirectedSignalSample 代表單筆具方向性的邊費洛蒙樣本（From -> To）。
+// DirectedSignalSample represents a single directed edge pheromone sample (From -> To).
 type DirectedSignalSample struct {
 	From      string           `json:"from"`
 	To        string           `json:"to"`
 	Channel   PheromoneChannel `json:"channel"`
-	DeltaPPM  int64            `json:"delta_ppm"` // 正值為正向吸引，負值為負向警戒
+	DeltaPPM  int64            `json:"delta_ppm"` // Positive for attraction, negative for alarm/repulsion
 	Timestamp time.Time        `json:"timestamp"`
 }
 
-// EdgePheromoneTensor 彙整單一有向邊 (From -> To) 上的四通道化學費洛蒙濃度。
+// EdgePheromoneTensor aggregates four-channel chemical pheromone concentrations on a single directed edge (From -> To).
 type EdgePheromoneTensor struct {
 	From          string    `json:"from"`
 	To            string    `json:"to"`
@@ -56,7 +56,7 @@ type EdgePheromoneTensor struct {
 	UpdatedAt     time.Time `json:"updated_at"`
 }
 
-// AggregateEdgePheromones 將切葉蟻／白蟻多通道有向費洛蒙樣本收斂為每條有向邊的張量摘要。
+// AggregateEdgePheromones converges multi-channel directed pheromone samples into a per-edge tensor summary.
 func AggregateEdgePheromones(samples []DirectedSignalSample) []EdgePheromoneTensor {
 	if len(samples) == 0 {
 		return nil
@@ -104,7 +104,7 @@ func AggregateEdgePheromones(samples []DirectedSignalSample) []EdgePheromoneTens
 	return out
 }
 
-// SeismicNodeReport 輸出金鼴低頻震動波場在各節點之合成共振振幅與震源追蹤清單。
+// SeismicNodeReport outputs the golden-mole low-frequency seismic wavefield constructive resonance amplitude and source list per node.
 type SeismicNodeReport struct {
 	Node              string   `json:"node"`
 	LocalTremorPPM    int64    `json:"local_tremor_ppm"`
@@ -113,9 +113,9 @@ type SeismicNodeReport struct {
 	ContributingPeers []string `json:"contributing_peers,omitempty"`
 }
 
-// SolveSeismicWavefield 實作金鼴低頻震動圖拉普拉斯多路徑干涉求解器：
-// 將微逾時 (!)、負向摩擦 (-) 與未決提案訊號作為低頻震動源，沿反向依賴圖執行有界 Neumann 級數阻尼疊加。
-// 不同於單邊取 max，本演算法對多條平行下游支路進行建設性波場能量疊加，於任一節點出現紅盾前預警系統級共振雪崩。
+// SolveSeismicWavefield implements the golden-mole low-frequency seismic Graph Laplacian multipath interference solver:
+// it treats micro-timeouts (!), negative friction (-), and pending proposal signals as low-frequency seismic sources, performing bounded damped Neumann-series superposition along the reverse dependency graph.
+// Unlike single-edge max, this algorithm constructively superposes parallel downstream branches to warn of system-wide resonant cascades before any node hits a red shield.
 func SolveSeismicWavefield(
 	localTremorsPPM map[string]int64,
 	edges []WeightedEdge,
@@ -171,7 +171,7 @@ func SolveSeismicWavefield(
 		field[n] = b
 	}
 
-	// 有界 maxHops 階 Neumann 級數波場疊加（環圖安全收斂且具單調上界 PPM）。
+	// Bounded maxHops-order Neumann-series wavefield superposition (converges safely on cyclic graphs with monotonic upper bound PPM).
 	for hop := 0; hop < maxHops; hop++ {
 		incoming := make(map[string]int64, len(sortedNodes))
 		for _, v := range sortedNodes {

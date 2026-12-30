@@ -1,15 +1,15 @@
-; Phycord v3.0 仿生地下空間導航核心：地磁羅盤、前庭路徑整合、白蟻環境梯度與金鼴低頻震動波場
+; Phycord v3.0 subterranean bionic spatial navigation core: geomagnetic compass, vestibular path integration, termite environmental gradient, and golden-mole low-frequency seismic wavefield
 (module "phycord_subterranean_bio_omega")
 
 (skill "phycord-subterranean-bio"
-  (when "當執行跨視窗多代理地下隧道導航、盲鼴鼠繞障切回、歐洲鼴鼠防震盪路徑整合、囊鼠分支倒車回退、白蟻深度與 CO2 梯度調節或金鼴低頻震動共振防禦時觸發"))
+  (when "Triggered during cross-window multi-agent subterranean tunnel navigation, blind mole-rat detour snapback, European mole anti-oscillation path integration, pocket-gopher branch reverse backtrack, termite depth and CO2 gradient modulation, or golden-mole low-frequency seismic resonance defense"))
 
 (type Ppm (int 0 1000000))
 (type SignedPpm (int -1000000 1000000))
 (type StepCount (int 0 10000))
 (type RedCount (int 0 1000))
 
-; 仿生空間結晶安全不變量帳本（Epoch 1 創世結晶）
+; Subterranean bionic crystallized safety invariants ledger (Epoch 1 genesis crystal)
 (memory subterranean_safety_invariants
   (epoch 1)
   (parent_hash "genesis")
@@ -22,22 +22,22 @@
     (seismic_amplitude_ppm Ppm)
     (blocking_red_signals RedCount))
   (invariant (= blocking_red_signals 0) "zero_blocking_red_shields"
-    (note "直接或上游拓撲爆炸半徑內不得存在任何未解除之已驗證紅盾")
+    (note "No unresolved verified red shields may exist within direct or upstream topological blast radius")
     (author "principal:human:phycord_architect"))
   (invariant (< seismic_amplitude_ppm 800000) "golden_mole_seismic_resonance_guard"
-    (note "金鼴低頻震動波場振幅達 800,000 PPM 代表多路下游微震建設性共振，強制先期避險隔離")
+    (note "Golden-mole low-frequency seismic wavefield amplitude >= 800,000 PPM indicates multipath downstream micro-seismic constructive resonance, mandating proactive isolation")
     (author "principal:human:phycord_architect"))
   (invariant (< co2_concentration_ppm 850000) "termite_co2_suffocation_guard"
-    (note "白蟻巢室 CO2 併發爭用濃度達 850,000 PPM 時啟動通風背壓，阻斷新不可逆寫入")
+    (note "Termite chamber CO2 contention concentration >= 850,000 PPM triggers ventilation backpressure, blocking new irreversible writes")
     (author "principal:human:phycord_architect"))
   (invariant (implies (>= step_count 3) (>= tortuosity_straightness_ppm 200000)) "vestibular_anti_oscillation_guard"
-    (note "歐洲鼴鼠路徑整合防鬼打牆：達 3 步以上且直線效率低於 0.20 判定為極限環震盪")
+    (note "European-mole path-integration anti-oscillation: >= 3 steps with straightness efficiency below 0.20 is classified as limit-cycle oscillation")
     (author "principal:human:phycord_architect"))
   (invariant (>= azimuth_alignment_ppm 750000) "spalax_geomagnetic_axis_guard"
-    (note "盲鼴鼠地磁方位角對齊度低於 0.75 時禁止主幹道不可逆提交，須先執行切回校準")
+    (note "Blind mole-rat geomagnetic azimuth alignment below 0.75 forbids irreversible main-trunk commits until snapback calibration is performed")
     (author "principal:human:phycord_architect")))
 
-; 白蟻三維環境梯度政策轉換：依深度磁傾角動態收緊先驗 BaseRate 並抬高最低電導門檻
+; Termite 3D environmental gradient policy transform: tightens prior BaseRate and raises minimum conductance threshold dynamically by depth inclination
 (transform compute_gradient_policy
   (inputs
     (depth_ppm Ppm)
@@ -53,7 +53,7 @@
   (ensures (and (>= effective_prior_ppm 200000) (<= effective_prior_ppm 500000)) "prior_bounded")
   (ensures (and (>= min_required_conductance_ppm 600000) (<= min_required_conductance_ppm 900000)) "conductance_floor_bounded"))
 
-; 主體綁定地下掘進乘積自動機：涵蓋主幹高速公路、覓食支道與囊鼠倒車、盲鼴鼠繞障切回、金鼴震動隔離
+; Principal-bound subterranean tunneling product automaton: covers main highway, foraging branch and gopher backtrack, blind mole-rat detour snapback, and golden-mole seismic isolation
 (flow subterranean_navigation_flow
   (states
     nest_origin

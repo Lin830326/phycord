@@ -99,7 +99,7 @@ func (e *Engine) computeSpecHash(mod string) (string, error) {
 			return "", err
 		}
 	} else {
-		// 工作區未自訂 specs/ 時，自動回退至內嵌官方規格
+		// Fall back to embedded official specs when the workspace has no custom specs/.
 		raw, err = fs.ReadFile(physpecs.BuiltinFS, fmt.Sprintf("modules/%s/policy.alang", mod))
 		if err != nil {
 			return "", fmt.Errorf("%w: %s", ErrModuleNotFound, mod)
@@ -214,7 +214,7 @@ func (e *Engine) ListModules() ([]ModuleInfo, error) {
 		}
 	}
 
-	// 合併工作區未覆寫之內嵌官方維度模組，確保新專案免複製 specs/ 即可直接使用。
+	// Merge embedded official dimension modules not overridden by the workspace so new projects work without copying specs/.
 	if builtinEntries, berr := fs.ReadDir(physpecs.BuiltinFS, "modules"); berr == nil {
 		for _, entry := range builtinEntries {
 			if !entry.IsDir() {
@@ -558,7 +558,7 @@ func (e *Engine) resolveCapabilityTokenString(raw string) (string, error) {
 	if b, err := e.ws.ReadFile(candPath); err == nil {
 		return strings.TrimSpace(string(b)), nil
 	}
-	// 僅允許讀取工作區根目錄（e.ws.RootDir()）之內的實體路徑，阻斷 HTTP / MCP 越權探測外部檔案
+	// Only allow reading real paths inside the workspace root (e.ws.RootDir()), blocking HTTP / MCP traversal to external files.
 	if filepath.IsAbs(candPath) {
 		rootAbs, errR := filepath.Abs(e.ws.RootDir())
 		candAbs, errC := filepath.Abs(candPath)
@@ -666,7 +666,7 @@ func hasElevatedRole(roles []string) bool {
 // & Golden-Mole seismic blast radius, Termite CO2 backpressure, zero-trust Ed25519
 // capability tokens, scoped idempotency, and atomic CAS+Fencing commit.
 func (e *Engine) Gate(runID, action string, params GateParams) (GateResult, error) {
-	// 1. 先載入 Run 並驗證 Module 與 TenantID，徹底杜絕跨租戶／跨 Run 冪等鍵碰撞洩漏。
+	// 1. Load the Run first and verify Module and TenantID to prevent cross-tenant / cross-Run idempotency key collision leaks.
 	run, err := e.store.LoadRun(runID)
 	if err != nil {
 		return GateResult{}, err
@@ -735,7 +735,7 @@ func (e *Engine) Gate(runID, action string, params GateParams) (GateResult, erro
 	}
 
 	now := e.nowFn()
-	// 目標子圖精確裁剪＋白蟻深度動態半徑＋金鼴震動波場掃描。
+	// Target subgraph pruning + termite depth-adaptive radius + golden-mole seismic wavefield scan.
 	blockRep, err := signal.CountBlockingForTargets(e.ws, run.Module, params.Targets, now, 0)
 	if err != nil {
 		return GateResult{}, err
@@ -937,7 +937,7 @@ func (e *Engine) Gate(runID, action string, params GateParams) (GateResult, erro
 		}, nil
 	}
 
-	// 金鼴低頻震動建設性共振硬阻斷（僅當多路下游微震疊加達 800,000 PPM 時預警隔離不可逆操作）。
+	// Golden-mole low-frequency seismic constructive resonance hard block (isolates irreversible operations when multipath downstream micro-seismics reach 800,000 PPM).
 	if stepOut.Irreversible && blockRep.SeismicQuarantined {
 		return GateResult{
 			Ok:                  false,
@@ -953,7 +953,7 @@ func (e *Engine) Gate(runID, action string, params GateParams) (GateResult, erro
 		}, nil
 	}
 
-	// 白蟻 CO2 巢室窒息背壓阻斷（>= 850,000 PPM）。
+	// Termite CO2 chamber asphyxiation backpressure block (>= 850,000 PPM).
 	if stepOut.Irreversible && blockRep.CO2Suffocated {
 		return GateResult{
 			Ok:                  false,
@@ -969,8 +969,8 @@ func (e *Engine) Gate(runID, action string, params GateParams) (GateResult, erro
 		}, nil
 	}
 
-	// 原子提交階段：以跨行程鎖串行化並「先 SaveRunCAS、成功後再 CommitFence 與 SaveIdempotent」，
-	// 徹底根除 CAS 衝突時提早推進 fencing.json 導致人類簽章憑證永久燒毀的地雷。
+	// Atomic commit phase: serialize with cross-process lock and execute SaveRunCAS first, then CommitFence and SaveIdempotent only on success,
+	// eliminating the bug where a CAS conflict prematurely advances fencing.json and permanently burns human-signed credentials.
 	prevState := run.State
 	candidateRun := run
 	if needsVow && maxFence > 0 {
@@ -980,7 +980,7 @@ func (e *Engine) Gate(runID, action string, params GateParams) (GateResult, erro
 	candidateRun.PassedGates = stepOut.PassedGates
 	candidateRun.PassedRules = stepOut.PassedRules
 	candidateRun.LoopCounts = stepOut.LoopCounts
-	// 若發生狀態重工退回先前階段，清空目標階段之已完成子步驟避免殘留過期紀錄
+	// When rework transitions back to an earlier stage, clear completed substeps for the target stage to avoid stale records.
 	if run.StageSteps != nil {
 		clonedSteps := make(map[string][]string, len(run.StageSteps))
 		for k, v := range run.StageSteps {
@@ -1019,7 +1019,7 @@ func (e *Engine) Gate(runID, action string, params GateParams) (GateResult, erro
 			}
 		}
 
-		// 先執行 MVCC CAS；若發生 ErrCASConflict 立即返回，絕不燒毀 Fencing 水位！
+		// Execute MVCC CAS first; return immediately on ErrCASConflict without burning the fencing watermark.
 		if err := e.store.SaveRunCAS(run.Version, candidateRun); err != nil {
 			return err
 		}
@@ -1524,7 +1524,7 @@ func isValidSHA256Hex(s string) bool {
 	return true
 }
 
-// computeRFC6962Root 依據 RFC-6962 標準計算可驗證日誌之二元 Merkle Tree 根雜湊。
+// computeRFC6962Root computes the binary Merkle Tree root hash for verifiable logs according to RFC-6962.
 func computeRFC6962Root(leaves [][]byte) string {
 	if len(leaves) == 0 {
 		empty := sha256.Sum256(nil)

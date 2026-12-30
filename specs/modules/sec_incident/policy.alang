@@ -1,4 +1,4 @@
-; Phycord 企業資安事件處置維度（sec_incident）不戰契約規格
+; Phycord enterprise security incident response dimension (sec_incident) zero-trust contract specification
 (module "phycord_module_sec_incident")
 
 (type SeverityLevel (int 0 5))
@@ -6,7 +6,7 @@
 (type RedSignalCount (int 0 100))
 (type EvidenceDigestLen (int 0 256))
 
-; 資安事件分級研判規則：須完成嚴重度分級、盤點受影響資產、確認 IOC 與爆炸半徑範圍
+; Security incident triage rule: severity classified, affected assets inventoried, IOC confirmed, and blast radius bounded
 (rule triage_severity_rule
   (inputs
     (severity_level SeverityLevel)
@@ -18,7 +18,7 @@
   (require (= iocs_verified true) "iocs_not_verified")
   (require (= blast_scope_mapped true) "blast_scope_not_mapped"))
 
-; 隔離與封鎖憑證不戰契約：須先防誤殺複核、評估核心服務影響、驗證者背書、人工簽核與零紅盾
+; Isolation and credential revocation zero-trust contract: requires false-positive review, core service impact assessment, verifier endorsement, human signoff, and zero red shields
 (rule containment_vow_rule
   (inputs
     (false_positive_checked bool)
@@ -32,7 +32,7 @@
   (require (= human_signoff true) "human_signoff_required")
   (require (= blocking_red_signals 0) "blocking_red_signals_present"))
 
-; 鑑識證據鎖定規則：未完成 WORM 鑑識快照、SHA-256 雜湊校驗與人間／驗證者授權前嚴禁銷毀或復原容器
+; Forensic evidence lock rule: destroying or recovering containers is strictly forbidden before WORM forensic snapshot, SHA-256 hash verification, and human/verifier authorization
 (rule forensic_lock_rule
   (inputs
     (worm_snapshot_locked bool)

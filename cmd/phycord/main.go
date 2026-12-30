@@ -287,7 +287,7 @@ func main() {
 		if !res.Ok {
 			os.Exit(2)
 		}
-		// 閘門通過後才執行 `-- <cmd...>` 綁定動作，徹底避免未過閘先部署
+		// Execute the bound `-- <cmd...>` action only after the gate passes, preventing unapproved deployment.
 		if len(execArgs) > 0 {
 			cmd := exec.Command(execArgs[0], execArgs[1:]...)
 			cmd.Stdout = os.Stdout

@@ -1,10 +1,10 @@
-; Phycord 通用生命週期與不戰契約規格
+; Phycord generic lifecycle and zero-trust gate contract specification
 (module "phycord_core_lifecycle")
 
 (type AttemptCount (int 1 10))
 (type RedSignalCount (int 0 100))
 
-; 步驟閘門規則：產物有效、無阻斷性紅盾、且在重試預算內
+; Step gate rule: artifact valid, zero blocking red shields, and within retry budget
 (rule step_gate_rule
   (inputs
     (artifacts_valid bool)
@@ -15,7 +15,7 @@
   (require (= blocking_red_signals 0) "blocking_red_signals_present")
   (require (<= attempt max_attempts) "attempt_budget_exceeded"))
 
-; 人工簽核與規格鎖定規則：規格雜湊必須吻合，若需人工簽核則必須已簽核
+; Human signoff and spec lock rule: spec hash must match, and if human signoff is required it must be granted
 (rule signoff_policy_rule
   (inputs
     (requires_human_signoff bool)

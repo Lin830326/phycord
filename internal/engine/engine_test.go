@@ -73,7 +73,7 @@ func TestRelease_HappyPathAndSparseFocus(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(f1.StageGuidance, "階段：draft") {
+	if !strings.Contains(f1.StageGuidance, "draft") {
 		t.Fatalf("expected draft guidance, got %q", f1.StageGuidance)
 	}
 	if strings.Contains(f1.StageGuidance, "prod_deployed") {
@@ -744,7 +744,7 @@ func TestDimensions_DataETL_SecIncident_InfraChange_EndToEnd(t *testing.T) {
 }
 
 func TestMultiWorkspaceMCP_AndEmbeddedSpecsFallback(t *testing.T) {
-	// 建立兩個完全空白的目標工作區（不含任何 specs/ 檔案），驗證全域 MCP 跨專案與內嵌規格回退。
+	// Create two completely empty target workspaces (no specs/ files) to verify global MCP cross-project support and embedded spec fallback.
 	defaultDir := t.TempDir()
 	dirA := t.TempDir()
 	dirB := t.TempDir()
@@ -756,13 +756,13 @@ func TestMultiWorkspaceMCP_AndEmbeddedSpecsFallback(t *testing.T) {
 	t.Cleanup(func() { _ = defaultWS.Close() })
 	defaultEng := New(defaultWS, store.NewFileStore(defaultWS))
 
-	// 1. 驗證一般 HTTP 鎖定模式（NewMCPService）嚴格拒收動態 workspace 覆寫。
+	// 1. Verify standard HTTP locked mode (NewMCPService) strictly rejects dynamic workspace overrides.
 	pinnedSvc := NewMCPService(defaultEng)
 	if _, err := pinnedSvc.ListModules(context.Background(), mcpserver.ModulesRequest{Workspace: dirA}); !errors.Is(err, ErrWorkspaceOverrideDisabled) {
 		t.Fatalf("expected ErrWorkspaceOverrideDisabled on pinned service, got %v", err)
 	}
 
-	// 2. 驗證多工作區 stdio MCP 模式（NewMultiWorkspaceMCPService）可在無 specs/ 的空白專案開箱即用。
+	// 2. Verify multi-workspace stdio MCP mode (NewMultiWorkspaceMCPService) works out of the box in an empty project without specs/.
 	multiSvc := NewMultiWorkspaceMCPService(defaultEng)
 	modsRaw, err := multiSvc.ListModules(context.Background(), mcpserver.ModulesRequest{Workspace: dirA})
 	if err != nil {
@@ -805,7 +805,7 @@ func TestMultiWorkspaceMCP_AndEmbeddedSpecsFallback(t *testing.T) {
 		t.Fatalf("unexpected GateResult on dirA: %+v", gateRaw)
 	}
 
-	// 3. 驗證 dirB 與 dirA 狀態完全隔離，且 dirB 亦可獨立使用內嵌規格初始化。
+	// 3. Verify dirB and dirA state are completely isolated, and dirB can also initialize independently using embedded specs.
 	if _, err := multiSvc.Focus(context.Background(), mcpserver.FocusRequest{
 		Workspace: dirB,
 		Module:    "release",

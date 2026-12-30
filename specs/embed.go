@@ -2,8 +2,8 @@ package specs
 
 import "embed"
 
-// BuiltinFS 內嵌 Phycord v3.0 官方四維度形式化規格、RUNBOOK 與 Farkas 憑證，
-// 讓全域安裝的 phycord CLI / MCP 在任何新專案皆可開箱即用，同時仍優先讀取工作區自訂 specs/ 覆寫。
+// BuiltinFS embeds the official Phycord v3.0 formal specs, RUNBOOKs, and Farkas certificates for all four dimensions,
+// enabling globally installed phycord CLI / MCP binaries to work out of the box in any new project while still preferring workspace-local specs/ overrides.
 //
 //go:embed core/* certs/* modules/*/*
 var BuiltinFS embed.FS

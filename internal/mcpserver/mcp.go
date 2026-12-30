@@ -197,7 +197,7 @@ type CASStatusRequest struct {
 	StoreDir  string `json:"store_dir,omitempty"`
 }
 
-// NavigateRequest 封裝第 15 支 MCP 工具 phycord_navigate 之輸入參數。
+// NavigateRequest encapsulates the input parameters for the 15th MCP tool, phycord_navigate.
 type NavigateRequest struct {
 	Workspace           string   `json:"workspace,omitempty"`
 	Op                  string   `json:"op"`

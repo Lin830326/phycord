@@ -19,7 +19,7 @@ var (
 	ErrCASUnverified     = errors.New("engine: .alang-cas integrity check failed; epoch rotation denied")
 )
 
-// NavigateRequest 封裝地下仿生空間導航（地磁羅盤、路徑整合、囊鼠回退、環境梯度與金鼴震動掃描）之請求參數。
+// NavigateRequest encapsulates request parameters for subterranean bionic spatial navigation (geomagnetic compass, path integration, gopher backtrack, environmental gradient, and golden-mole seismic scan).
 type NavigateRequest struct {
 	Op                  string   `json:"op"` // align | advance | fork_branch | gopher_backtrack | landmark_fix | rotate_epoch | seismic_scan
 	Module              string   `json:"module,omitempty"`
@@ -41,7 +41,7 @@ type NavigateRequest struct {
 	MaxHops             int      `json:"max_hops,omitempty"`
 }
 
-// NavigateResult 回傳地下仿生空間導航的執行結果、生物物理遙測、白蟻環境梯度與金鼴震動報告。
+// NavigateResult returns the execution result, biophysical telemetry, termite environmental gradients, and golden-mole seismic report from subterranean bionic navigation.
 type NavigateResult struct {
 	Ok             bool                           `json:"ok"`
 	Op             string                         `json:"op"`
@@ -168,7 +168,7 @@ func (e *Engine) buildEnvAndSeismic(mod, target string, maxHops int) (bionav.Env
 			totalCount = 1
 		}
 		g := bionav.ComputeNodeGradient(n, depths[n], activeRuns, negCount, totalCount)
-		// 若 SenseWithTopology 依歷史負向事件算出更高的 CO2 或熱度，保留較嚴格值。
+		// If SenseWithTopology computed a higher CO2 or thermal churn from historical negative events, retain the stricter value.
 		if hasSum && s.CO2ConcentrationPPM > g.CO2ConcentrationPPM {
 			g.CO2ConcentrationPPM = s.CO2ConcentrationPPM
 			g.VentilationZone = bionav.ClassifyVentilationZone(g.CO2ConcentrationPPM)
@@ -211,10 +211,10 @@ func (e *Engine) buildEnvAndSeismic(mod, target string, maxHops int) (bionav.Env
 	return env, seis, blockingReds, allGrads, allSeismic, nil
 }
 
-// Navigate 統一入口執行地下仿生空間導航作業：
-// align（地磁錨定）、advance（前庭路徑整合推進）、fork_branch（歐洲鼴鼠覓食支道）、
-// gopher_backtrack（囊鼠無損逆向倒車）、landmark_fix（驗證者地標歸零與支道晉升）、
-// rotate_epoch（裸鼴鼠授權磁極旋轉遷移）與 seismic_scan（白蟻梯度與金鼴波場全圖掃描）。
+// Navigate is the unified entry point for subterranean bionic spatial navigation operations:
+// align (geomagnetic anchoring), advance (vestibular path integration step), fork_branch (European-mole foraging branch),
+// gopher_backtrack (pocket-gopher lossless reverse backtrack), landmark_fix (verifier landmark reset and branch promotion),
+// rotate_epoch (naked mole-rat authorized magnetic pole rotation), and seismic_scan (full-graph termite gradient and golden-mole wavefield scan).
 func (e *Engine) Navigate(req NavigateRequest) (NavigateResult, error) {
 	op := strings.ToLower(strings.TrimSpace(req.Op))
 	now := e.nowFn()
@@ -437,7 +437,7 @@ func (e *Engine) Navigate(req NavigateRequest) (NavigateResult, error) {
 			if err != nil {
 				return err
 			}
-			// 囊鼠逆向還原主幹道 RunState（受 NavSession.TotalBacktracks <= MaxTotalBacktracks 有界保護）。
+			// Pocket-gopher reverse restoration of main trunk RunState (bounded by NavSession.TotalBacktracks <= MaxTotalBacktracks).
 			run.State = cp.JunctionRunState.State
 			run.PassedGates = append([]string(nil), cp.JunctionRunState.PassedGates...)
 			run.PassedRules = append([]string(nil), cp.JunctionRunState.PassedRules...)
@@ -511,8 +511,8 @@ func (e *Engine) Navigate(req NavigateRequest) (NavigateResult, error) {
 		return out, err
 
 	case "rotate_epoch":
-		// 裸鼴鼠磁場旋轉：當 policy.alang 經授權收緊更新後，檢核 .alang-cas 完整性與授權憑證，
-		// 平滑旋轉在途 Run 的 SpecSHA256 與地磁座標軸，免於報廢已通過之前置階段。
+		// Naked mole-rat magnetic field rotation: when policy.alang evolves with authorization, verify .alang-cas integrity and authorization credentials,
+		// smoothly rotating the in-flight Run's SpecSHA256 and geomagnetic axis without discarding previously passed stages.
 		run, err := e.store.LoadRun(strings.TrimSpace(req.RunID))
 		if err != nil {
 			return NavigateResult{}, err
@@ -535,7 +535,7 @@ func (e *Engine) Navigate(req NavigateRequest) (NavigateResult, error) {
 			}, fmt.Errorf("%w: rotate_epoch requires human_signoff or signed capability token", ErrCapabilityRequired)
 		}
 
-		// 若工作區存在 .alang-cas，必須通過 RFC-6962 Merkle 完整性檢核才允許磁極旋轉。
+		// If .alang-cas exists in the workspace, it must pass RFC-6962 Merkle integrity verification before magnetic epoch rotation is allowed.
 		casRes, err := e.CASStatus(".alang-cas")
 		if err != nil {
 			return NavigateResult{}, err
