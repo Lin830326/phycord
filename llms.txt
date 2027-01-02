@@ -53,19 +53,19 @@
 - **`os.Root` sandbox confinement**: All specs, trust keys, and `graphify-out/graph.json` must live inside the opened workspace root; external paths are rejected by design.
 
 ## Canonical References
-- [README.md](README.md) · [繁體中文 README](docs/translations/README.zh-TW.md)
+- [AGENTS.md](AGENTS.md) · [README.md](README.md) · [繁體中文 README](docs/translations/README.zh-TW.md)
 - [skills/phycord/SKILL.md](skills/phycord/SKILL.md)
 - [docs/benchmarks/AB_BENCHMARK_REPORT.md](docs/benchmarks/AB_BENCHMARK_REPORT.md) · [docs/benchmarks/ab_telemetry.json](docs/benchmarks/ab_telemetry.json)
 - [specs/core/coordinate_omega.alang](specs/core/coordinate_omega.alang) · [specs/core/subterranean_bio_omega.alang](specs/core/subterranean_bio_omega.alang)
 - [SECURITY.md](SECURITY.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## State-Loop x A-Lang Omega Ecosystem
-- **State-Loop** (`v0.10.2`, Flagship Node.js >= 22.13 / 24 transactional fuse & CaMeL kernel): https://github.com/Lin830326/state-loop
-- **A-Lang Omega** (`v2.4.2`, Z3 formal policy language & 5-target compiler): https://github.com/Lin830326/alang
+- **State-Loop** (`engine-v0.1.0`, Flagship single-binary Rust + SQLite WAL transactional engine & `state-loop-client@0.1.0` on npm/PyPI): https://github.com/Lin830326/state-loop
+- **A-Lang Omega** (`v2.6.0`, Z3 formal policy language & 5-target compiler): https://github.com/Lin830326/alang
 - **Phycord** (this repo, Go single-binary multi-window gates & biomimetic nav): https://github.com/Lin830326/phycord
 - **UI Geometry Audit** (`v0.4.0`, screenshot-free Chrome CDP UI & causal auditor): https://github.com/Lin830326/ui-geometry-audit
 - **Gemcast** (`v0.2.0`, zero-browser-token Gemini Web CDP worker + A-Lang Z3): https://github.com/Lin830326/gemcast
 - **Agy Doctor** (`v0.3.0`, Antigravity customization diagnostic & MCP App): https://github.com/Lin830326/agy-doctor
-- **Architect Skill** (`v1.0.0`, empirical `/architect` skill + A-Lang Z3): https://github.com/Lin830326/architect-skill
+- **Architect Skill** (`v1.1.0`, empirical `/architect` skill + A-Lang Z3): https://github.com/Lin830326/architect-skill
 - **Eng Toolkit** (`v0.0.1`, unit-checked reproducible engineering MCP): https://github.com/Lin830326/eng-toolkit
 - **Tactile HTML Editor** (`v0.1.0`, offline human-AI HTML + spreadsheet lineage): https://github.com/Lin830326/tactile-html-editor
